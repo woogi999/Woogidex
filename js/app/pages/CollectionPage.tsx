@@ -106,7 +106,7 @@ function TabStage({ view, children }: { view: CollectionTab; children: ReactNode
     // a click on the empty space takes the focus, so the keys below work there too
     return (
         <>
-            <SelectionBar view={view} />
+            <SelectionBar view={view} listing={box as React.RefObject<HTMLElement | null>} />
             <div ref={box} id="collection-listing" tabIndex={-1} onContextMenu={e => backgroundMenu(e, view)}
                 onKeyDown={e => { if (!selectionKeys(e, view, box.current)) listingKeys(e, view); }}>
                 {children}

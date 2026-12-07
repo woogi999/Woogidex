@@ -3,7 +3,8 @@
 //   * mouse: drag on empty space to draw a box (Ctrl or Shift adds to the
 //     selection), Ctrl or Cmd + click adds or removes a card, Shift + click
 //     selects a range
-//   * touch: a long press selects a card, then each tap adds or removes one
+//   * touch: a long press selects a card, then each tap adds or removes one,
+//     and the bar's Select all takes them all
 //   * keys: Ctrl + A, Escape, Delete, Ctrl + X and Ctrl + C act on the selection
 //   * a right-click on a selected card opens the selection's menu
 //   * the bar on top shows how many are selected, with the same actions
@@ -195,6 +196,16 @@ export function useSelection(listing: RefObject<HTMLElement | null>, view: Entry
             setTimeout(() => { if (press.current === p) press.current = null; }, 400);
         };
 
+        // Ctrl + A anywhere on the page selects the listing, unless you are typing or a dialog is open
+        const onKey = (e: KeyboardEvent) => {
+            if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'a' || e.defaultPrevented || !root.isConnected) return;
+            const t = e.target as HTMLElement | null;
+            if (t?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+            if (document.querySelector('.modal-overlay.active, [role="dialog"][aria-modal="true"]') || document.body.classList.contains('editor-sheet-open')) return;
+            e.preventDefault();
+            setSelection(view, entriesIn(root).map(idOf));
+        };
+        document.addEventListener('keydown', onKey);
         root.addEventListener('click', onClick, true);
         root.addEventListener('contextmenu', onMenu, true);
         root.addEventListener('pointerdown', onDown);
@@ -205,6 +216,7 @@ export function useSelection(listing: RefObject<HTMLElement | null>, view: Entry
         root.addEventListener('pointerup', pressEnd);
         root.addEventListener('pointercancel', pressEnd);
         return () => {
+            document.removeEventListener('keydown', onKey);
             root.removeEventListener('click', onClick, true);
             root.removeEventListener('contextmenu', onMenu, true);
             root.removeEventListener('pointerdown', onDown);
@@ -239,13 +251,15 @@ export function selectionKeys(e: React.KeyboardEvent, view: EntryKind, listing: 
 }
 
 /** "3 selected" and what you can do with them, above the listing. */
-export function SelectionBar({ view }: { view: EntryKind }) {
+export function SelectionBar({ view, listing }: { view: EntryKind; listing?: RefObject<HTMLElement | null> }) {
     const n = selectionKind() === view ? selectionSize() : 0;
     if (!n) return null;
+    const all = listing?.current ? entriesIn(listing.current).map(idOf) : [];
     return (
         <div className="selection-bar" role="toolbar" aria-label={`${n} selected`}>
             <button type="button" className="selection-bar-clear" onClick={clearSelection} aria-label="Clear selection" title="Clear selection (Esc)"><Icon name="x" size={16} /></button>
             <strong className="selection-bar-count" aria-live="polite">{n} selected</strong>
+            {all.length > n && <button type="button" className="link-btn selection-bar-all" onClick={() => setSelection(view, all)} title="Select all (Ctrl+A)">Select all {all.length}</button>}
             <span className="selection-bar-spacer" />
             <button type="button" className="btn btn-secondary btn-sm" onClick={cutSelection}><Icon name="scissors" size={14} /><span>Cut</span></button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={copySelection}><Icon name="document-duplicate" size={14} /><span>Copy</span></button>
