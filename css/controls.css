@@ -236,9 +236,7 @@ html.type-icons :is(.type-badge, .type-pill):is(.type-bug, .type-dark, .type-dra
     font: 700 10.5px/1 var(--font-sans); letter-spacing: .02em; color: #fff; white-space: nowrap;
     background: var(--cat-status);
 }
-.cat-badge.is-badge { min-width: 72px; height: 24px; padding: 0 10px 0 8px; font-size: 12px; gap: 5px; }
 .cat-badge.is-icon { min-width: 0; width: 22px; padding: 0; gap: 0; }
-.cat-badge.is-badge.is-icon { width: 26px; }
 .cat-badge .cat-icon, .cat-pill .cat-icon, .cat-pill img { flex: 0 0 auto; color: currentColor; }
 .cat-physical { background: var(--cat-physical); }
 .cat-special { background: var(--cat-special); }

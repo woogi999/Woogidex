@@ -1,0 +1,15 @@
+/* ==================== pills ====================
+   Every small label pill has the type pill's box (css/controls.css): the same
+   height, text and corners, so a row of type, category and status pills
+   lines up in a table and on a card. Loaded after the page files and before
+   mobile.css and phone.css, so it wins over each file's own sizes. */
+:is(.cat-badge, .cat-pill, .status-badge, .ab-group-tag, .ls-chip, .tf-chip, .ev-line-stage, .ev-winner-chip, .community-open-badge, .ability-code-badge, .cond-chip) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    box-sizing: border-box; flex: 0 0 auto; height: var(--type-pill-h); padding: 0 6px;
+    border-radius: 4px; font: 700 10px/1 var(--font-sans); letter-spacing: .02em;
+    white-space: nowrap; vertical-align: middle;
+}
+/* a category pill stands beside the type pills: the same width too */
+:is(.cat-badge, .cat-pill):not(.is-icon) { width: var(--type-pill-w); min-width: var(--type-pill-w); max-width: var(--type-pill-w); overflow: hidden; }
+.cat-badge.is-icon { width: var(--type-pill-h); min-width: 0; padding: 0; }
+:is(.cat-badge, .cat-pill, .status-badge, .ability-code-badge) :is(.cat-icon, .status-icon, img, svg, i) { width: 11px !important; height: 11px !important; flex: 0 0 auto; }
