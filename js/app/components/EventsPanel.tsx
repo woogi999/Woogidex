@@ -53,6 +53,7 @@ import { EditorBoard } from './board/EditorBoard.tsx';
 import { ThumbImg } from './ThumbImg.tsx';
 import { SkeletonRows } from './Skeleton.tsx';
 import { scrollPageTo } from '../../core/scroll-root.ts';
+import { HelpTip } from './HelpTip.tsx';
 
 export function EventsPanel() {
     useStore();
@@ -2329,7 +2330,7 @@ function Overview({ ev, d }: { ev: EventRow; d: Detail }) {
                         </label>
                     </div>
                 )}
-                <p className="ev-hint">"Go live" puts the event on the Events page and makes its link work, with entries closed until their open date (or until you open them). Dates move the event along by themselves; setting a phase by hand happens now and clears dates that would undo it.</p>
+                <div className="ev-hint">Phases move the event along. <HelpTip><p><strong>Go live</strong> puts the event on the Events page and makes its link work. Entries stay closed until their open date, or until you open them.</p><p>Dates move the event along by themselves. Setting a phase by hand happens now, and clears dates that would undo it.</p></HelpTip></div>
                 <p className="ev-hint">You and your team can enter and vote too, from the <button type="button" className="ev-link" onClick={() => showEventView({ kind: 'event', id: ev.id })}>event page</button>. {ev.allow_self_vote ? 'This event lets people vote on their own entries.' : 'Nobody can vote on their own entry.'}</p>
                 <dl className="ev-stats">
                     <div><dt>Entries</dt><dd>{d.entries.length}</dd></div>
@@ -2827,7 +2828,7 @@ function AuditLogTab({ ev, d }: { ev: EventRow; d: Detail }) {
                 <h3><Icon name="clipboard-document-list" size={16} />Audit log</h3>
                 <button className="btn btn-secondary btn-sm" type="button" onClick={() => load()} disabled={busy}><Icon name="arrow-path" size={14} className={busy ? 'spin' : ''} />Refresh</button>
             </div>
-            <p className="ev-hint">Everything done on this event and by whom, newest first: settings, phases, the team, codes, entries, announcements and votes. The database writes it as things happen, so nobody on the team (the organizer included) can change or remove a line.</p>
+            <div className="ev-hint">Everything done on this event and by whom, newest first. <HelpTip><p>It lists settings, phases, the team, codes, entries, announcements and votes.</p><p>The database writes it as things happen, so nobody on the team (the organizer included) can change or remove a line.</p></HelpTip></div>
             <div className="ev-segmented ev-responses-tabs" role="tablist" aria-label="Which actions">
                 {AUDIT_FILTERS.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={filter === key} className={filter === key ? 'active' : ''} onClick={() => setFilter(key)}>{label}</button>)}
             </div>
@@ -2875,7 +2876,7 @@ function VoterFeedback({ ev, d, perms, at, onAt }: { ev: EventRow; d: Detail; pe
     async function send() { setBusy(true); await sendFeedback(en, text); setBusy(false); }
     return (
         <div className="ev-individual ev-voter-feedback">
-            <p className="ev-hint">What voters wrote about each entry, from your voter questions and their remarks. It starts compiled; edit it, then send it to the entry's creator (they get a notification, and read it with their entry) or copy it. {plural(withWords, 'entry has', 'entries have')} written feedback so far.</p>
+            <div className="ev-hint">{plural(withWords, 'entry has', 'entries have')} written feedback so far. <HelpTip><p>What voters wrote about each entry, from your voter questions and their remarks.</p><p>It starts compiled. Edit it, then send it to the entry's creator or copy it. They get a notification, and read it with their entry.</p></HelpTip></div>
             <div className="ev-pager">
                 <button type="button" className="ev-icon-btn" disabled={at === 0} onClick={() => onAt(at - 1)} aria-label="Previous entry"><Icon name="chevron-left" size={16} /></button>
                 <select value={en.id} onChange={e => onAt(d.entries.findIndex(x => x.id === e.target.value))} aria-label="Entry">
@@ -3938,7 +3939,7 @@ function TemplateSaveDialog({ close, name, values }: DialogProps<{ name: string;
     return (
         <Modal onClose={close} title="Save as template" className="ev-template-modal">
             <form onSubmit={save}>
-                <p className="ev-hint">Keeps the form, voting, rules, about text and the team list, but not the dates or link. It's saved to your account, so it's there on every device: load it with "Templates" when you make an event.</p>
+                <div className="ev-hint">Saves this event as a template. <HelpTip><p>It keeps the form, voting, rules, about text and the team list, but not the dates or the link.</p><p>It is saved to your account, so it is on every device. Load it with <strong>Templates</strong> when you make an event.</p></HelpTip></div>
                 <div className="ev-field"><label className="ev-field-label" htmlFor="ev-template-name">Template name</label>
                     <input id="ev-template-name" maxLength={60} value={value} onChange={e => setValue(e.target.value)} placeholder="Monthly PoA contest" autoFocus />
                     {taken && <small className="ev-field-help">You have a template with this name. Saving replaces it.</small>}</div>
@@ -4197,13 +4198,13 @@ function EventEditor({ event }: { event: EventRow | null }) {
                         <h3>What entrants send in</h3>
                         <button type="button" className="ev-link" onClick={() => openDialog('event-templates', { onLoad: applyTemplate })}><Icon name="folder-open" size={13} />Start from a template</button>
                     </div>
-                    <p className="ev-hint">Email answers are always private and Discord ones are private unless you untick it. Both fill in by themselves for people who have them on their account. A Fakémon question takes the whole Fakémon, from the entrant's collection or a file they upload.</p>
+                    <div className="ev-hint">Some answers are private. <HelpTip><p>Email answers are always private. Discord answers are private unless you untick it.</p><p>Both fill in by themselves for people who have them on their account.</p><p>A Fakémon question takes the whole Fakémon, from the entrant's collection or a file they upload.</p></HelpTip></div>
                     <FormBuilder form={f.form} onChange={form => set({ form })} types={FIELD_TYPES.map(t => t[0])} />
                 </section>
 
                 <section className="ev-block">
                     <h3>Schedule</h3>
-                    <p className="ev-hint">All optional. With dates set, the event opens entries, closes them and opens voting by itself. Leave "Voting opens" empty and voting starts the moment entries close.</p>
+                    <div className="ev-hint">All optional. <HelpTip><p>With dates set, the event opens entries, closes them and opens voting by itself.</p><p>Leave <strong>Voting opens</strong> empty and voting starts the moment entries close.</p></HelpTip></div>
                     <p className="ev-tz-note"><Icon name="globe-alt" size={13} />Shown in {tz.replace(/_/g, ' ')} ({zoneLabel(tz)}). Change it in any date's picker; everyone else sees the times in their own zone.</p>
                     <div className="ev-two">
                         <DateField id="ev-sopen" label="Entries open" value={f.submissions_open_at} onChange={v => set({ submissions_open_at: v })} timeZone={tz} onTimeZone={setTz} />

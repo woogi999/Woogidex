@@ -11,6 +11,7 @@
 import { useState, type ReactNode } from 'react';
 import { api } from '../../../core/app.ts';
 import { Icon } from '../Icon.tsx';
+import { HelpTip } from '../HelpTip.tsx';
 
 export type BattleKind = 'move' | 'ability' | 'item' | 'condition';
 
@@ -99,22 +100,40 @@ export function BattleEffect({ kind, blocks, code, setCode, openBlocks, modifier
                 </div>
             ) : (
                 <div className="battle-effect-pane" role="tabpanel">
-                    <p className="battle-effect-help">
-                        Paste Showdown hook code: the bare hooks, a whole <code>{'{ ... }'}</code> entry, an <code>export const</code> off GitHub or one entry out of a dex table. TypeScript annotations are fine.
-                        {kind === 'condition'
-                            ? ' It goes into conditions.ts as written.'
-                            : ' It runs in battles against the bot. A battle against another player skips it on both sides.'}
-                    </p>
+                    <div className="battle-effect-help battle-effect-code-head">
+                        Paste Showdown code here.
+                        <HelpTip label="What code works here" wide>
+                            <h5>What you can paste</h5>
+                            <ul>
+                                <li>Bare hooks, like <code>onHit(target, source) {'{ ... }'}</code></li>
+                                <li>A whole entry: <code>{'{ name: ..., onHit() { ... } }'}</code></li>
+                                <li>An <code>export const</code> copied off GitHub</li>
+                                <li>One entry out of a dex table (<code>{'thunderfang: { ... }'}</code>)</li>
+                                <li>TypeScript type annotations (they are removed)</li>
+                            </ul>
+                            <h5>What does not work</h5>
+                            <ul>
+                                <li>Imports, and calls to code outside the entry</li>
+                                <li>More than one entry at once</li>
+                                <li>Hooks this engine does not know (they export, but do not run here)</li>
+                            </ul>
+                            <h5>Where it runs</h5>
+                            <p>{kind === 'condition'
+                                ? 'It goes into conditions.ts as written.'
+                                : 'It goes into the Showdown export, and runs in battles against the bot. A battle against another player skips it on both sides.'}</p>
+                            {kind === 'move' && <>
+                                <h5>Move fields</h5>
+                                <p>A move also gets the move pipeline: <code>basePowerCallback</code>, <code>onModifyMove</code>, <code>onBasePower</code>, <code>onTry</code>, <code>onHit</code>, and data fields like <code>secondaries</code>, <code>drain</code> and <code>multihit</code>.</p>
+                            </>}
+                            <h5>Hooks this engine can run</h5>
+                            <div className="battle-effect-hooks">{(api.rawCodeHooks(checkAs) as string[]).map(h => <code key={h}>{h}</code>)}</div>
+                        </HelpTip>
+                    </div>
                     <textarea className="battle-effect-code" rows={10} spellCheck={false} value={code} aria-label="Battle code"
                         placeholder={PLACEHOLDER[kind]}
                         onChange={e => setCode(e.target.value)}
                         onBlur={() => { const fixed = api.rawCodeReport(code, checkAs, true).fixed; if (fixed) setCode(fixed); }} />
                     <div className={`battle-effect-status ${report?.tone || ''}`.trim()} aria-live="polite">{report?.text}</div>
-                    <details className="battle-effect-ref">
-                        <summary>Hooks this engine can run</summary>
-                        {kind === 'move' && <p className="battle-effect-help">A move also gets the move pipeline: <code>basePowerCallback</code>, <code>onModifyMove</code>, <code>onBasePower</code>, <code>onTry</code>, <code>onHit</code>, and data fields like <code>secondaries</code>, <code>drain</code> and <code>multihit</code>.</p>}
-                        <div className="battle-effect-hooks">{(api.rawCodeHooks(checkAs) as string[]).map(h => <code key={h}>{h}</code>)}</div>
-                    </details>
                 </div>
             )}
         </section>

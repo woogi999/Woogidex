@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { api } from '../../../core/app.ts';
 import { STAT_KEYS, clampBaseStat, form, formBst, parseStatLine, setForm, setStat, setStatLine, statLine, type StatKey } from '../../../editor/draft.ts';
 import { Icon } from '../Icon.tsx';
+import { HelpTip } from '../HelpTip.tsx';
 import { CommitInput } from '../CommitInput.tsx';
 import { AbilityList, AbilitySearch } from './lists.tsx';
 import { EvolutionBoard, EvolutionStatus } from './EvolutionBoard.tsx';
@@ -169,9 +170,9 @@ export function StatsTab({ evolutions = true }: { evolutions?: boolean } = {}) {
             <BulkComparison />
             <div className="section-divider" />
             <div className="form-group">
-                <label htmlFor="ability-input">Abilities <span className="label-note">(up to 4)</span></label>
+                <label htmlFor="ability-input">Abilities <span className="label-note">(up to 4)</span>
+                    <HelpTip label="How ability slots work"><p>Drag the abilities to reorder them.</p><p>With 2 or 3 abilities, the last one is the Hidden Ability.</p><p>With 4, the 3rd one is the Hidden Ability and the last one is the Event Ability.</p></HelpTip></label>
                 <AbilitySearch />
-                <p className="field-hint">Drag the abilities to reorder. If you have more than 1 ability, the last one will be the Hidden Ability. If you have 4, the 3rd one is the Hidden Ability, the last one is Event Ability.</p>
                 <AbilityList />
                 <div className="ability-actions">
                     <button className="btn btn-secondary btn-sm" type="button" onClick={() => api.openAbilityBrowserModal()}><Icon name="list-filter" size={14} /> Browse Abilities</button>

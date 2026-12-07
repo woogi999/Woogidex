@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, state } from '../../../core/app.ts';
 import { useStore } from '../../store.ts';
 import { Icon } from '../Icon.tsx';
+import { HelpTip } from '../HelpTip.tsx';
 import {
     CRITS, STATS, STATUSES, TOGGLES, VOLATILES, modifierSummary, modifiersFromShowdown,
     type CritLevel, type ModEffect, type MoveModifiers, type StatId
@@ -106,7 +107,7 @@ export function ModifiersField({ value, category, onChange }: { value: MoveModif
     );
     return (
             <div className="mod-panel">
-                <p className="battle-effect-help">Pick what the move does from lists. Only one of Modifiers and Blocks runs in battle: the tab marked Runs. Code always runs on top.</p>
+                <div className="battle-effect-help">Pick what the move does from lists. <HelpTip><p>Only one of Modifiers and Blocks runs in battle: the tab marked <strong>Runs</strong>, which is the one you picked last.</p><p>Code from the Code tab always runs on top of it.</p></HelpTip></div>
 
                 <section className="mod-section" aria-label="Effects">
                     <h5>Effects{statusMove ? '' : ' on a hit'}</h5>
