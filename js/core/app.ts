@@ -43,6 +43,7 @@ import { cancelSheetOut, sheetIn, sheetOut, slideIn } from './motion.ts';
 import { ext } from './extend.ts';
 // the site's pages, routes and settings on top of the app (js/core/extend.ts)
 import { installHost } from '../host.ts';
+import { watchExternalLinks } from './leave-site.ts';
 
 import { state } from '../app/state.ts';
 export { state };
@@ -624,6 +625,9 @@ document.addEventListener('click', (event) => {
     event.preventDefault();
     openPath(path).catch(e => log.error('ROUTER', 'Could not open that link', e));
 });
+
+// a link to another site asks first (js/core/leave-site.ts)
+watchExternalLinks();
 
 // a click on the dimmed page beside the sheet lands on #editor-view itself
 // (its ::before is the scrim), and closes the editor like the X does

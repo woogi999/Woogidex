@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
 import { Icon } from '../Icon.tsx';
+import { CreditText } from './CreditText.tsx';
 import { reducedMotion } from '../../../core/motion.ts';
 import { effectiveZoom } from '../../../core/ui-scale.ts';
 import type { ArtImage, ArtKind } from '../../../editor/art-sets.ts';
@@ -201,7 +202,7 @@ export function ArtViewer({ name, frames, start, startShiny, draw, onClose }: {
                 {many && <button type="button" className="art-viewer-btn art-viewer-nav is-next" onClick={() => go(1)} aria-label="Next picture" title="Next (→)"><Icon name="chevron-right" /></button>}
             </div>
             <div className="art-viewer-bottom">
-                {credit && <p className="art-viewer-credit"><Icon name="paint-brush" size={14} /><span>{credit}</span></p>}
+                {credit && <p className="art-viewer-credit"><Icon name="paint-brush" size={14} /><span><CreditText credit={credit} /></span></p>}
                 {image.description && <p className="art-viewer-desc">{image.description}</p>}
                 <div className="art-viewer-tools" role="group" aria-label="View">
                     {frame.shiny && (
