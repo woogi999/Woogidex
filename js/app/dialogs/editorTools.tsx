@@ -60,27 +60,88 @@ function methodLabel(method: string, level: number | null) {
     return method || '-';
 }
 
-function GeneratedLearnsetDialog({ added, woven, similar, close }: DialogProps<{ added: any[]; woven: any[]; similar: string }>) {
-    const byLevelThenName = (a: any, b: any) => (a.learnMethod === 'level' && b.learnMethod === 'level' ? (a.level || 0) - (b.level || 0) : a.move.name.localeCompare(b.move.name));
-    const grid = (rows: any[]) => (
-        <div className="gl-grid">
-            {[...rows].sort(byLevelThenName).map(({ move, learnMethod, level }) => (
-                <div key={move.name} className="gl-item" role="button" tabIndex={0} onClick={() => api.showMoveDetail(move.name)}>
-                    <span className={`type-pill type-${String(move.type || 'normal').toLowerCase()}`}>{move.type}</span>
-                    <span className="move-name">{move.name}</span>
-                    <div className="move-meta">
-                        <CategoryBadge category={move.category} />
-                        <span className="method-text">{methodLabel(learnMethod, level)}</span>
-                    </div>
-                </div>
-            ))}
-        </div>
-    );
+/**
+ * Levels for the n level-up moves you keep, read off the generated curve
+ * (every generated level, low to high). With all of them kept nothing
+ * changes. With fewer, the kept moves stretch over the same curve, from its
+ * first level to its last. Each is at least one level after the one before.
+ */
+export function spreadLevels(curve: number[], n: number): number[] {
+    if (!curve.length || n <= 0) return [];
+    if (n === 1) return [curve[0]];
+    const out: number[] = [];
+    for (let i = 0; i < n; i++) {
+        const at = (i * (curve.length - 1)) / (n - 1);
+        const a = Math.floor(at), b = Math.min(curve.length - 1, a + 1);
+        let lvl = Math.round(curve[a] + (curve[b] - curve[a]) * (at - a));
+        if (i > 0 && lvl <= out[i - 1]) lvl = Math.min(100, out[i - 1] + 1);
+        out.push(lvl);
+    }
+    return out;
+}
+
+type Placement = { move: any; learnMethod: string; level: number | null };
+const GL_SECTIONS: Array<[string, string]> = [['level', 'Level-up'], ['egg', 'Egg moves'], ['tm', 'TMs and tutors']];
+
+/**
+ * A generated learnset, before it goes in: every move is picked to start
+ * with. Untick the ones you do not want, and the level-up moves you keep
+ * spread their levels over the curve again.
+ */
+function GeneratedLearnsetDialog({ placements, similar, inLearnset, close }: DialogProps<{ placements: Placement[]; similar: string; inLearnset: string[] }>) {
+    const [off, setOff] = useState<Set<string>>(() => new Set());
+    const has = new Set(inLearnset || []);
+    const kept = placements.filter(p => !off.has(p.move.name));
+    // the levels of the kept level-up moves, spread again
+    const levelOf = new Map<string, number>();
+    const keptLevels = kept.filter(p => p.learnMethod === 'level').sort((a, b) => (a.level || 0) - (b.level || 0));
+    const curve = placements.filter(p => p.learnMethod === 'level').map(p => p.level || 1).sort((a, b) => a - b);
+    spreadLevels(curve, keptLevels.length).forEach((lvl, i) => levelOf.set(keptLevels[i].move.name, lvl));
+    const flip = (name: string) => setOff(s => { const n = new Set(s); if (n.has(name)) n.delete(name); else n.add(name); return n; });
+    const setAll = (on: boolean) => setOff(on ? new Set() : new Set(placements.map(p => p.move.name)));
+    const apply = () => {
+        api.applyGeneratedLearnset(kept.map(p => ({ ...p, level: p.learnMethod === 'level' ? levelOf.get(p.move.name) ?? p.level : null })), similar);
+        close();
+    };
     return (
         <Modal onClose={close} title="Generated Learnset" className="generated-learnset-dialog" labelledBy="generated-title">
-            <p className="dialog-hint">Based on Pokémon like {similar}.</p>
-            {added.length > 0 && <><div className="gl-section-label">Added ({added.length})</div>{grid(added)}</>}
-            {woven.length > 0 && <><div className="gl-section-label">Updated Existing Moves ({woven.length})</div>{grid(woven)}</>}
+            <p className="dialog-hint">Based on Pokémon like {similar}. Untick the moves you do not want. The levels spread again over the moves you keep.</p>
+            <div className="gl-tools">
+                <span>{kept.length} of {placements.length} picked</span>
+                <button type="button" className="link-btn" onClick={() => setAll(true)} disabled={!off.size}>Pick all</button>
+                <button type="button" className="link-btn" onClick={() => setAll(false)} disabled={!kept.length}>Pick none</button>
+            </div>
+            {GL_SECTIONS.map(([method, label]) => {
+                const rows = placements.filter(p => p.learnMethod === method)
+                    .sort((a, b) => (method === 'level' ? (a.level || 0) - (b.level || 0) : 0) || a.move.name.localeCompare(b.move.name));
+                if (!rows.length) return null;
+                return (
+                    <section key={method}>
+                        <div className="gl-section-label">{label} ({rows.filter(p => !off.has(p.move.name)).length} of {rows.length})</div>
+                        <div className="gl-grid">
+                            {rows.map(({ move }) => {
+                                const on = !off.has(move.name);
+                                const lvl = levelOf.get(move.name);
+                                return (
+                                    <label key={move.name} className={`gl-item gl-pick${on ? ' is-on' : ''}`}>
+                                        <input type="checkbox" checked={on} onChange={() => flip(move.name)} />
+                                        <span className={`type-pill type-${String(move.type || 'normal').toLowerCase()}`}>{move.type}</span>
+                                        <span className="move-name">{move.name}{has.has(move.name) && <span className="gl-has" title="Already in the learnset. It takes this method and level.">In learnset</span>}</span>
+                                        <div className="move-meta">
+                                            <CategoryBadge category={move.category} />
+                                            <span className="method-text">{on ? methodLabel(method, method === 'level' ? lvl ?? null : null) : 'Left out'}</span>
+                                        </div>
+                                    </label>
+                                );
+                            })}
+                        </div>
+                    </section>
+                );
+            })}
+            <div className="modal-actions">
+                <button type="button" className="btn btn-secondary" onClick={close}>Cancel</button>
+                <button type="button" className="btn btn-primary" disabled={!kept.length} onClick={apply}>Add {kept.length === 1 ? '1 move' : `${kept.length} moves`}</button>
+            </div>
         </Modal>
     );
 }
