@@ -201,9 +201,7 @@
     flex-wrap: wrap;
     justify-content: center;
 }
-/* type-pill sizing lives in css/controls.css; its 56px min-width puts two
-   pills over a card's width, which wrapped them and squashed the name away */
-.preview-evo-types .type-pill { min-width: 0; padding: 2px 6px; }
+
 /* when a card is tight, the sprite gives way, never the text */
 .preview-evo-node > .preview-evo-stage,
 .preview-evo-node > .preview-evo-name,

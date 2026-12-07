@@ -90,7 +90,7 @@
 .ls-head .ls-name { display: block; }
 .ls-head .ls-learn { padding-left: 2px; }
 .ls-cat { display: flex; }
-.ls-type .type-pill { min-width: 58px; }
+
 .ls-method { display: flex; gap: 4px; align-items: center; }
 .ls .ls-method-select, .ls .ls-level {
     height: 26px; min-width: 0; padding: 0 6px; border: 1px solid var(--border); border-radius: 6px;
@@ -132,7 +132,7 @@
 .ls-card:hover { background: color-mix(in srgb, var(--text-primary) 6%, var(--bg-panel)); }
 .ls-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ls-card-top { display: flex; align-items: center; gap: 5px; min-height: 22px; }
-.ls-card-top .type-pill { min-width: 56px; }
+
 .ls-card-top .ls-remove { margin-left: auto; width: 24px; height: 24px; }
 .ls-card-name { font: 700 14px var(--font-sans); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ls-card-nums { display: flex; flex-wrap: wrap; gap: 2px 10px; font: 600 12.5px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-primary); }
@@ -181,7 +181,7 @@
     .ls-row:not(.ls-head) .ls-prio { display: none; }
     .ls-row:not(.ls-head) .ls-num { text-align: left; color: var(--text-primary); }
     .ls-row:not(.ls-head) .ls-num::before { content: attr(data-label) " "; font-size: 11px; font-weight: 600; color: var(--text-muted); }
-    .ls-row:not(.ls-head) .ls-type .type-pill { min-width: 54px; }
+
     /* room for the 16px text a phone needs in a field (css/phone.css) */
     .ls .ls-method-select, .ls .ls-level { height: 32px; }
     .ls .ls-method-select { width: 84px; }

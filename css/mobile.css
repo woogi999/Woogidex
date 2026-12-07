@@ -86,7 +86,6 @@
     .collection-grid:not(.collection-list) .collection-card .card-bst em { font-size: 8px; margin-right: 2px; }
     .collection-grid:not(.collection-list) .collection-card .card-date { display: none; }
     .collection-grid:not(.collection-list) .collection-card .card-types { gap: 3px; margin-top: 2px; flex-wrap: nowrap; overflow: hidden; }
-    .collection-grid:not(.collection-list) .collection-card .card-types .type-badge,
     .collection-grid:not(.collection-list) .collection-card .library-tag {
         min-width: 0; flex: 1 1 0; padding: 1px 3px;
         font-size: 9px; text-align: center;
@@ -122,7 +121,7 @@
     .community-landing-name { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .community-landing-body > :not(.community-landing-name):not(.community-landing-foot) { font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .community-landing-foot { flex-direction: column; align-items: stretch; gap: 3px; margin-top: 3px; }
-    .community-landing-types .type-badge { flex: 1 1 0; padding: 1px 3px; font-size: 9px; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+    .community-landing-types .type-badge { text-align: center; overflow: hidden; text-overflow: ellipsis; }
     .community-landing-stats { font-size: 10px; gap: 6px; }
     .community-landing-stats svg { width: 11px; height: 11px; }
 
@@ -161,7 +160,7 @@
     /* ---- analytics bars: the label column shrinks before the bar does ---- */
     .an-grid { grid-template-columns: minmax(0, 1fr); }
     .an-bar-row { grid-template-columns: minmax(64px, 96px) minmax(0, 1fr) 40px; gap: 8px; font-size: 12px; }
-    .an-bar-label .type-badge { min-width: 0; width: 100%; }
+
     .an-card { padding: var(--sp-4); }
 }
 

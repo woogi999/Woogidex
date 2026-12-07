@@ -427,11 +427,17 @@ import { multihitText, parseMultihitText } from '../features/multihit.ts';
             const board = document.getElementById('pokedex-board-export');
             if (!board) { api.showToast('Nothing to export!', 'error'); return; }
             let wrap: any = null;
+            let hiddenIcons = false;
             try {
                 api.showToast('Generating PNG...', 'info');
                 const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
                 const bg = isDark ? '#0f0f12' : '#fafafa';
 
+                // the type icons are CSS masks, which html2canvas does not draw
+                if (document.documentElement.classList.contains('type-icons')) {
+                    document.documentElement.classList.remove('type-icons');
+                    hiddenIcons = true;
+                }
                 const clone = board.cloneNode(true) as HTMLElement;
                 clone.removeAttribute('id');
                 // cloneNode copies a <canvas> element but not its pixels, and
@@ -478,7 +484,10 @@ import { multihitText, parseMultihitText } from '../features/multihit.ts';
                 document.body.appendChild(link); link.click(); document.body.removeChild(link);
                 api.showToast('PNG exported!', 'success');
             } catch (err: any) { api.showToast('Export failed!', 'error'); }
-            finally { if (wrap) document.body.removeChild(wrap); }
+            finally {
+                if (wrap) document.body.removeChild(wrap);
+                if (hiddenIcons) document.documentElement.classList.add('type-icons');
+            }
         }
 
 

@@ -60,6 +60,7 @@ const CORE_SECTIONS: Section[] = [
             {
                 id: 'cards', title: 'Collection cards',
                 items: [
+                    { id: 'type-icons', setting: 'TypeIcons', label: 'Type icons in type pills', desc: 'Shows the icon of each type before its name, in the same colour as the name.' },
                     { id: 'date', setting: 'ShowCollectionCardDate', label: 'Show creation date on cards', desc: 'Shows the day you made each Fakémon on its card in My Collection. Handy for finding an old one.' }
                 ]
             }

@@ -160,7 +160,7 @@
 .type-chart .type-chart-corner span { display: block; }
 .type-chart .type-chart-corner span + span { text-align: right; }
 .type-chart-col { padding: 6px 4px; vertical-align: bottom; }
-.type-chart .type-badge { min-width: 64px; text-align: center; }
+.type-chart .type-badge { text-align: center; }
 /* every pill in the chart, row or column, is the ordinary type pill */
 .type-chart-col .type-badge { display: inline-block; }
 .chart-cell { width: 30px; min-width: 30px; height: 28px; text-align: center; font-weight: 800; font-family: var(--font-sans); }
@@ -196,7 +196,7 @@
 }
 .type-matchup-head { background: var(--bg-panel); font-size: 11px; font-weight: 700; color: var(--text-muted); position: sticky; top: 0; }
 .type-matchup-row { border-top: 1px solid var(--border-light); }
-.type-matchup-row .type-badge { min-width: 0; text-align: center; font-size: 11px; }
+.type-matchup-row .type-badge { text-align: center; }
 .type-matchup-same { font-size: 12px; color: var(--text-muted); font-style: italic; }
 .type-mult-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 5px; background: var(--bg-panel); }
 .type-mult {
@@ -378,7 +378,7 @@
 .an-bars { display: flex; flex-direction: column; gap: 5px; }
 .an-bar-row { display: grid; grid-template-columns: minmax(72px, 128px) minmax(0, 1fr) 44px; align-items: center; gap: var(--sp-3); font-size: 13px; }
 .an-bar-label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.an-bar-label .type-badge { min-width: 72px; text-align: center; font-size: 11px; }
+.an-bar-label .type-badge { text-align: center; }
 .an-bar-track { display: flex; height: 10px; border-radius: 999px; background: var(--bg-panel); overflow: hidden; }
 /* the accent is only for bars with no type: .type-* (css/controls.css) comes
    earlier in the cascade, so a plain default here used to paint over every
@@ -389,7 +389,7 @@
 .an-bar-value { text-align: right; font: 700 13px var(--font-sans); font-variant-numeric: tabular-nums; }
 .an-bar-value small { color: var(--text-muted); font-weight: 400; }
 .an-notes { margin-top: var(--sp-4); display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--text-secondary); }
-.an-notes .type-badge { font-size: 10.5px; margin: 1px 0; }
+.an-notes .type-badge { margin: 1px 0; }
 .an-split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--sp-5); }
 .an-list { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .an-list h4 { margin-top: var(--sp-2); font-size: 11px; font-weight: 700; color: var(--text-muted); }
@@ -401,7 +401,7 @@
 .an-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .an-table th { position: sticky; top: 0; background: var(--bg-card); text-align: left; font-size: 11px; font-weight: 700; color: var(--text-muted); padding: 6px 8px; border-bottom: 1px solid var(--border); }
 .an-table td { padding: 5px 8px; border-bottom: 1px solid var(--border-light); }
-.an-table .type-badge { min-width: 76px; text-align: center; font-size: 11px; }
+.an-table .type-badge { text-align: center; }
 .an-num { text-align: right; font: 700 13px var(--font-sans); }
 .an-bad { color: var(--danger); }
 .an-good { color: var(--success); }
@@ -416,7 +416,7 @@
     .an-bar-row { grid-template-columns: minmax(70px, 110px) minmax(0, 1fr) 48px; }
 }
 .an-part { margin: var(--sp-6) 0 var(--sp-3); font-size: 13px; font-weight: 800; color: var(--text-muted); }
-.an-stat strong .type-badge { font-size: 13px; padding: 3px 10px; vertical-align: middle; }
+.an-stat strong .type-badge { vertical-align: middle; }
 
 /* ==================== type matchups: groups ==================== */
 .type-group-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
@@ -468,7 +468,7 @@
 }
 .an-diverge-row:last-child { border-bottom: 0; }
 .an-diverge-head { font-size: 11px; font-weight: 700; color: var(--text-muted); padding-bottom: 6px; border-bottom-color: var(--border); }
-.an-diverge-row .type-badge { min-width: 76px; text-align: center; font-size: 11px; }
+.an-diverge-row .type-badge { text-align: center; }
 .an-diverge-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; height: 10px; }
 .an-diverge-side { display: flex; height: 100%; background: var(--bg-panel); }
 .an-diverge-side.left { justify-content: flex-end; border-radius: 999px 0 0 999px; }

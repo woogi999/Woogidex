@@ -113,10 +113,8 @@
 /* type badges inside cards: the base .type-badge is sized for a dex page
    (72px minimum), which crammed and overflowed at feed size */
 .feed-card .card-types, .repost-embed .card-types { display: flex; flex-wrap: wrap; gap: 6px; }
-.feed-card .type-badge, .repost-embed .type-badge {
-    min-width: 0; padding: 2px 8px; font-size: 10.5px; line-height: 1.4; border-radius: 3px;
-}
-.post-mon-types .type-badge { padding: 1px 6px; font-size: 9.5px; }
+
+
 .post-mon:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* ---- reactions ---- */
@@ -325,7 +323,7 @@
 .inherited-moves-from { font-size: 11px; font-weight: 800; color: var(--text-muted); margin-bottom: 4px; }
 .inherited-moves-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .inherited-move { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 3px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border); font-size: 12px; cursor: pointer; }
-.inherited-move .type-pill { font-size: 9px; padding: 2px 6px; }
+
 .inherited-moves-empty { margin: 0; }
 
 @media (max-width: 640px) {

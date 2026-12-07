@@ -443,7 +443,7 @@ button.community-detail-stat:focus-visible {
 .community-landing-name { font-weight: 700; font-size: 15px; }
 .community-landing-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; min-width: 0; }
 .community-landing-types { flex-wrap: nowrap; min-width: 0; overflow: hidden; }
-.community-landing-types .type-badge { min-width: 0; padding: 2px 7px; font-size: 10.5px; border-radius: 3px; }
+
 .community-landing-stats { flex: none; gap: 8px; }
 .community-landing-card.skel-card { padding: 0; }
 .community-landing-card.skel-card .skel-text { margin: var(--sp-3); }
@@ -534,7 +534,7 @@ button.community-detail-stat:focus-visible {
 .community-update-mon-info { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px 10px; min-width: 0; }
 .community-update-mon-info strong { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .community-update-mon-types { display: flex; gap: 3px; flex-wrap: wrap; min-height: 16px; }
-.community-update-mon-types .type-pill { min-width: 0; padding: 1px 6px; font-size: 9.5px; }
+
 .community-update-mon-info small { color: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .community-update-empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 12px; color: var(--text-muted); text-align: center; font-size: 13px; }
 .community-update-actions {

@@ -135,8 +135,37 @@
     font-weight: 700; color: #fff; white-space: nowrap;
     border-radius: 4px;
 }
-.type-badge { min-width: 72px; padding: 4px 12px; font-size: 12px; letter-spacing: .02em; }
-.type-pill { min-width: 54px; padding: 2px 8px; font-size: 10.5px; letter-spacing: .02em; }
+/* one size everywhere: a pill does not change with its place or its word.
+   Long custom type names clip at the edge. */
+:root { --type-pill-w: 64px; --type-pill-h: 20px; }
+.type-badge, .type-pill {
+    width: var(--type-pill-w); min-width: var(--type-pill-w); max-width: var(--type-pill-w); height: var(--type-pill-h);
+    padding: 0 4px; gap: 3px; font-size: 10px; line-height: 1; letter-spacing: .02em;
+    overflow: hidden; flex: 0 0 auto; vertical-align: middle;
+}
+/* Settings > Appearance > Type icons: the type's icon before its name, in the text colour */
+.type-bug { --type-icon: url("/assets/types/bug.svg"); }
+.type-dark { --type-icon: url("/assets/types/dark.svg"); }
+.type-dragon { --type-icon: url("/assets/types/dragon.svg"); }
+.type-electric { --type-icon: url("/assets/types/electric.svg"); }
+.type-fairy { --type-icon: url("/assets/types/fairy.svg"); }
+.type-fighting { --type-icon: url("/assets/types/fighting.svg"); }
+.type-fire { --type-icon: url("/assets/types/fire.svg"); }
+.type-flying { --type-icon: url("/assets/types/flying.svg"); }
+.type-ghost { --type-icon: url("/assets/types/ghost.svg"); }
+.type-grass { --type-icon: url("/assets/types/grass.svg"); }
+.type-ground { --type-icon: url("/assets/types/ground.svg"); }
+.type-ice { --type-icon: url("/assets/types/ice.svg"); }
+.type-normal { --type-icon: url("/assets/types/normal.svg"); }
+.type-poison { --type-icon: url("/assets/types/poison.svg"); }
+.type-psychic { --type-icon: url("/assets/types/psychic.svg"); }
+.type-rock { --type-icon: url("/assets/types/rock.svg"); }
+.type-steel { --type-icon: url("/assets/types/steel.svg"); }
+.type-water { --type-icon: url("/assets/types/water.svg"); }
+html.type-icons :is(.type-badge, .type-pill):is(.type-bug, .type-dark, .type-dragon, .type-electric, .type-fairy, .type-fighting, .type-fire, .type-flying, .type-ghost, .type-grass, .type-ground, .type-ice, .type-normal, .type-poison, .type-psychic, .type-rock, .type-steel, .type-water)::before {
+    content: ''; width: 11px; height: 11px; flex: 0 0 auto; background: currentColor;
+    -webkit-mask: var(--type-icon) center / contain no-repeat; mask: var(--type-icon) center / contain no-repeat;
+}
 .type-normal { background: #A8A878; }
 .type-fire { background: #F08030; }
 .type-water { background: #6890F0; }

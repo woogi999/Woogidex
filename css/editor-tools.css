@@ -354,7 +354,7 @@
 .mb-card.is-locked { cursor: not-allowed; opacity: .42; filter: grayscale(.85); }
 .mb-card.is-added:hover, .mb-card.is-locked:hover { background: var(--bg-panel); }
 .mb-card-top { display: flex; align-items: center; gap: 5px; min-height: 22px; }
-.mb-card-top .type-pill { min-width: 56px; }
+
 .mb-card-end { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; }
 .mb-card-end .mb-keep-out { width: 22px; height: 22px; margin-right: -4px; }
 .mb-card-name { font-weight: 700; font-size: 14px; line-height: 1.25; }

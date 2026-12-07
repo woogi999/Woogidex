@@ -129,6 +129,11 @@ const BOOLEAN_SETTINGS = {
         storageKey: 'woogidex-show-card-date', defaultValue: true,
         onChange: () => api.renderCollection?.()
     },
+    // a small icon before each type's name in its pill (css/controls.css)
+    TypeIcons: {
+        storageKey: 'woogidex-type-icons', defaultValue: false,
+        apply: (enabled) => document.documentElement.classList.toggle('type-icons', enabled)
+    },
     ReduceMotion: {
         storageKey: 'woogidex-reduce-motion', defaultValue: false,
         apply: (enabled) => document.documentElement.classList.toggle('reduce-motion', enabled)
