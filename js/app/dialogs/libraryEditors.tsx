@@ -7,7 +7,7 @@ import { registerDialog, type DialogProps } from '../dialogs.tsx';
 import { Modal } from '../components/Modal.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { RegionAssign } from '../components/RegionAssign.tsx';
-import { TypeDropdown, useClickAway } from '../components/editor/fields.tsx';
+import { TypeDropdown, useClickAway, usePickListKeys } from '../components/editor/fields.tsx';
 import { CategoryBadge } from '../components/MoveCategory.tsx';
 import { FlagPicker } from '../components/editor/FlagPicker.tsx';
 import { BattleEffect } from '../components/editor/BattleEffect.tsx';
@@ -166,14 +166,16 @@ function CategoryPicker({ value, onPick }: { value: string; onPick: (c: string) 
     const [open, setOpen] = useState(false);
     const ref = useClickAway(open, () => setOpen(false));
     const pill = (c: string) => <CategoryBadge category={c} />;
+    const pick = (c: string) => { setOpen(false); onPick(c); };
+    const keys = usePickListKeys({ options: CATEGORIES, open, setOpen, value, onPick: pick });
     return (
-        <div className={`cat-dropdown${open ? ' open' : ''}`} ref={ref}>
+        <div className={`cat-dropdown${open ? ' open' : ''}`} ref={ref} onKeyDown={keys.onKeyDown}>
             <button className="cat-dropdown-trigger" type="button" onClick={() => setOpen(v => !v)} aria-expanded={open}>
                 <span className="cat-dropdown-value">{pill(value)}</span>
                 <span className="type-dropdown-arrow"><Icon name="chevron-down" size={12} /></span>
             </button>
             <div className="cat-dropdown-menu">
-                {CATEGORIES.map(c => <div key={c} className="cat-dropdown-option" onClick={() => { setOpen(false); onPick(c); }}>{pill(c)}</div>)}
+                {CATEGORIES.map(c => <div key={c} className={`cat-dropdown-option${open && c === keys.active ? ' is-active' : ''}`} onClick={() => pick(c)}>{pill(c)}</div>)}
             </div>
         </div>
     );

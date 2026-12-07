@@ -1,7 +1,7 @@
 // Small editor widgets: the type picker, the Pokédex colour swatches, a
 // dice button for the rollers, and a click-away hook they share.
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { POKEMON_COLORS, SELECTABLE_TYPES } from '../../../core/data.ts';
 import { Icon } from '../Icon.tsx';
 
@@ -19,6 +19,45 @@ export function useClickAway(open: boolean, close: () => void) {
     return ref;
 }
 
+/**
+ * Type to jump, as in a native <select>: letters typed on a pick list find the
+ * first option that starts with them ("fly" finds Flying; a pause starts a new
+ * search). Returns a keydown handler; it calls onMatch with the option found.
+ */
+export function useTypeahead(options: string[], onMatch: (option: string) => void) {
+    const typed = useRef('');
+    const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    return (e: ReactKeyboardEvent): boolean => {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || (e.key === ' ' && !typed.current)) return false;
+        typed.current += e.key.toLowerCase();
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => { typed.current = ''; }, 800);
+        const q = typed.current;
+        const hit = options.find(o => o.toLowerCase().startsWith(q)) || options.find(o => o.toLowerCase().includes(q));
+        if (hit) onMatch(hit);
+        e.preventDefault();
+        return true;
+    };
+}
+
+/** Keys for a pick list: type to jump, arrows to move, Enter to choose, Escape to close. */
+export function usePickListKeys({ options, open, setOpen, value, onPick }: { options: string[]; open: boolean; setOpen: (v: boolean) => void; value: string; onPick: (o: string) => void }) {
+    const [active, setActive] = useState('');
+    useEffect(() => { if (open) setActive(value || options[0] || ''); }, [open]);
+    const jump = useTypeahead(options, hit => { setOpen(true); setActive(hit); });
+    const onKeyDown = (e: ReactKeyboardEvent) => {
+        if (jump(e)) return;
+        const at = Math.max(0, options.indexOf(active));
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (!open) { setOpen(true); return; }
+            setActive(options[Math.min(options.length - 1, Math.max(0, at + (e.key === 'ArrowDown' ? 1 : -1)))]);
+        } else if (e.key === 'Enter' && open) { e.preventDefault(); onPick(active); }
+        else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); }
+    };
+    return { active, onKeyDown };
+}
+
 export function TypePill({ type }: { type: string }) {
     return <span className={`type-pill type-${type.toLowerCase()}`}>{type}</span>;
 }
@@ -30,16 +69,20 @@ export function TypeDropdown({ id, value, placeholder, allowNone, onPick }: {
     const [open, setOpen] = useState(false);
     const ref = useClickAway(open, () => setOpen(false));
     const pick = (type: string) => { setOpen(false); onPick(type); };
+    const types = SELECTABLE_TYPES as string[];
+    const keys = usePickListKeys({ options: types, open, setOpen, value, onPick: pick });
+    // the option the keys are on stays in view
+    useEffect(() => { if (open) ref.current?.querySelector('.type-dropdown-option.is-active')?.scrollIntoView({ block: 'nearest' }); }, [keys.active, open]);
     return (
-        <div className={`type-dropdown${open ? ' open' : ''}`} id={`${id}-dropdown`} ref={ref}>
+        <div className={`type-dropdown${open ? ' open' : ''}`} id={`${id}-dropdown`} ref={ref} onKeyDown={keys.onKeyDown}>
             <button className="type-dropdown-trigger" type="button" onClick={() => setOpen(v => !v)} aria-haspopup="listbox" aria-expanded={open}>
                 <span className="type-dropdown-value">{value ? <TypePill type={value} /> : placeholder}</span>
                 <span className="type-dropdown-arrow"><Icon name="chevron-down" size={12} /></span>
             </button>
             <div className="type-dropdown-menu" role="listbox">
                 {allowNone !== false && <div className="type-dropdown-option" role="option" aria-selected={!value} onClick={() => pick('')}><span>None</span></div>}
-                {(SELECTABLE_TYPES as string[]).map(t => (
-                    <div key={t} className="type-dropdown-option" role="option" aria-selected={t === value} onClick={() => pick(t)}><TypePill type={t} /></div>
+                {types.map(t => (
+                    <div key={t} className={`type-dropdown-option${open && t === keys.active ? ' is-active' : ''}`} role="option" aria-selected={t === value} onClick={() => pick(t)}><TypePill type={t} /></div>
                 ))}
             </div>
         </div>

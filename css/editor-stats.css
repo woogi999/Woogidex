@@ -31,7 +31,7 @@
             transition: background 0.15s; color: var(--text-primary);
         }
         .type-dropdown-option:hover { background: var(--bg-panel); }
-        .type-dropdown-option.selected { background: var(--accent-glow); }
+        .type-dropdown-option.selected, .type-dropdown-option.is-active { background: var(--accent-glow); }
 
         /* category dropdown styles (mirrors type dropdown) */
         .cat-dropdown { position: relative; }
@@ -61,7 +61,7 @@
             transition: background 0.15s; color: var(--text-primary);
         }
         .cat-dropdown-option:hover { background: var(--bg-panel); }
-        .cat-dropdown-option.selected { background: var(--accent-glow); }
+        .cat-dropdown-option.selected, .cat-dropdown-option.is-active { background: var(--accent-glow); }
 
         /* stat templates */
         .stat-toolbar-row {
