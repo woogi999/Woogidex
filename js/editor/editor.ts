@@ -2161,7 +2161,7 @@ function editCustomItemLibrary(id) { openCustomItemModal(id); }
                 // 0 in the editor means it never misses
                 accuracy: !m || m.accuracy === undefined ? 100 : (m.accuracy === true || m.accuracy === false ? 0 : (m.accuracy ?? 100)),
                 target: m?.target || 'normal',
-                pp: m?.pp || 10, priority: m?.priority || 0, desc: m?.desc || '', rawCode: m?.rawCode || '',
+                pp: m?.pp || 10, noPPBoosts: !!m?.noPPBoosts, priority: m?.priority || 0, desc: m?.desc || '', rawCode: m?.rawCode || '',
                 multihit: readMultihit(m),
                 // a move made before modifiers (or from a main-game template) keeps its Showdown fields as modifiers
                 modifiers: m?.modifiers ? readModifiers(m) : modifiersFromShowdown(m),
@@ -2196,7 +2196,9 @@ function editCustomItemLibrary(id) { openCustomItemModal(id); }
                 ...hitFields,
                 ...modifierFields(draft.modifiers, category),
                 rawCode: repairRawCode(draft.rawCode, 'move'), name, type: draft.type || 'Normal', category,
-                basePower: parseInt(draft.basePower) || 0, accuracy: parseInt(draft.accuracy) === 0 ? true : (parseInt(draft.accuracy) || 100), pp: parseInt(draft.pp) || 10,
+                basePower: parseInt(draft.basePower) || 0, accuracy: parseInt(draft.accuracy) === 0 ? true : (parseInt(draft.accuracy) || 100), pp: Math.max(1, Math.min(64, parseInt(draft.pp) || 10)),
+                // Showdown's flag for a move PP Ups cannot raise; undefined clears it on an edit
+                noPPBoosts: draft.noPPBoosts ? true : undefined,
                 priority: parseInt(draft.priority) || 0, flags, desc: String(draft.desc || '').trim(),
                 target: MOVE_TARGET_IDS.has(draft.target) ? draft.target : 'normal',
                 ...(draft.blocks ? { blocks: draft.blocks } : {})

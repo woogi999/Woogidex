@@ -2075,6 +2075,7 @@ function compileShowdownMove(move) {
         `\t\tbasePower: ${Number(move.basePower) || 0},`,
         `\t\taccuracy: ${move.accuracy === true || move.accuracy === null ? 'true' : (Number(move.accuracy) || 100)},`,
         `\t\tpp: ${Number(move.pp) || 10},`,
+        ...(move.noPPBoosts ? [`\t\tnoPPBoosts: true,`] : []),
         `\t\tpriority: ${Number(move.priority) || 0},`,
         `\t\tflags: ${JSON.stringify(showdownMoveFlags(move))},`,
         `\t\tshortDesc: "${esc(move.desc)}",`,

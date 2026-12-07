@@ -181,6 +181,48 @@ function CategoryPicker({ value, onPick }: { value: string; onPick: (c: string) 
     );
 }
 
+// ---- PP ----
+// the PP values main-game moves use (Revival Blessing has 1); PP Ups raise a
+// move's PP by a fifth of its base each, three times: max = base * 8 / 5
+const PP_SETS = [1, 5, 10, 15, 20, 25, 30, 35, 40];
+const maxPP = (pp: number, boosts = true) => boosts ? Math.floor(pp * 8 / 5) : pp;
+
+const ppOf = (pp: unknown) => Math.max(1, Math.min(64, Number(pp) || 10));
+
+/** PP as the games' sets, each with its range with PP Ups, or a custom number. */
+function PPField({ pp, noBoosts, onChange }: { pp: number; noBoosts: boolean; onChange: (patch: { pp?: number }) => void }) {
+    const value = ppOf(pp);
+    const [custom, setCustom] = useState(!PP_SETS.includes(value));
+    const range = (n: number) => noBoosts || maxPP(n) === n ? `${n}` : `${n} (${n} to ${maxPP(n)})`;
+    return (
+        <div className="form-group pp-field">
+            <label htmlFor="custom-move-pp">PP</label>
+            <div className={`pp-inputs${custom ? ' is-custom' : ''}`}>
+                <select id="custom-move-pp" value={custom ? 'custom' : String(value)}
+                    onChange={e => { if (e.target.value === 'custom') setCustom(true); else { setCustom(false); onChange({ pp: Number(e.target.value) }); } }}>
+                    {PP_SETS.map(n => <option key={n} value={n}>{range(n)}</option>)}
+                    <option value="custom">Custom</option>
+                </select>
+                {custom && <input type="number" min={1} max={64} aria-label="Custom PP" value={pp} onChange={e => onChange({ pp: e.target.value as any })} />}
+            </div>
+        </div>
+    );
+}
+
+/** Under the row: the PP range, and whether PP Ups work on the move. */
+function PPMeta({ pp, noBoosts, onChange }: { pp: number; noBoosts: boolean; onChange: (patch: { noPPBoosts: boolean }) => void }) {
+    const value = ppOf(pp);
+    return (
+        <div className="pp-meta">
+            <span className="pp-range">{noBoosts ? `Always ${value} PP` : `PP ${value} to ${maxPP(value)} (min without PP Ups, max with PP Max)`}</span>
+            <label className="pp-boost-toggle">
+                <input type="checkbox" checked={!noBoosts} onChange={e => onChange({ noPPBoosts: !e.target.checked })} />
+                PP Ups work on it
+            </label>
+        </div>
+    );
+}
+
 // Showdown's and Smogon's names for a move's target
 const MOVE_TARGETS: Array<[string, string]> = [
     ['normal', 'One Adjacent Pokémon'], ['self', 'Self'], ['allAdjacentFoes', 'All Adjacent Foes'], ['allAdjacent', 'All Adjacent Pokémon'],
@@ -225,8 +267,9 @@ function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index
             <div className="form-row-3">
                 {num('basePower', 'Base Power', 0, 250)}
                 {num('accuracy', 'Accuracy', 0, 100)}
-                {num('pp', 'PP', 1, 64)}
+                <PPField pp={draft.pp} noBoosts={!!draft.noPPBoosts} onChange={set} />
             </div>
+            <PPMeta pp={draft.pp} noBoosts={!!draft.noPPBoosts} onChange={set} />
             <p className="lib-hint">An accuracy of 0 means it never misses.</p>
             {!statusOnly && <MultihitField value={draft.multihit} basePower={draft.basePower} onChange={multihit => set({ multihit })} />}
             <div className="form-row">
