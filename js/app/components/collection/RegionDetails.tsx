@@ -3,6 +3,7 @@
 // what's in it and exporting it. The data and saving are js/features/regions.ts.
 
 import { api, state } from '../../../core/app.ts';
+import { HelpTip } from '../HelpTip.tsx';
 import {
     POOL_ICON, POOL_KINDS, POOL_LABEL, REGION_COLORS, poolOf, poolSummary, regionDetailsStatus
 } from '../../../features/regions.ts';
@@ -75,16 +76,14 @@ export function RegionDetails({ region }: { region: Region }) {
                     </section>
 
                     <section className="region-details-section" key={`${region.id}-notes`}>
-                        <header><h3>Notepad</h3></header>
-                        <p className="region-details-help">Your own notes for {region.name}: plot, gym order, map sketches. Only you see them.</p>
+                        <header><h3>Notepad<HelpTip label="About the notepad"><p>Your own notes for {region.name}: the plot, the gym order, map sketches. Only you can see them.</p></HelpTip></h3></header>
                         <NotesField notes={region.notes || ''} doodles={cleanDoodles(region.doodles)} label={`${region.name} notepad`}
                             placeholder="Routes, towns, the story so far…"
                             onNotes={notes => setRegionNotes(region.id, { notes })} onDoodles={doodles => setRegionNotes(region.id, { doodles })} />
                     </section>
 
                     <section className="region-details-section">
-                        <header><h3>From the main games</h3></header>
-                        <p className="region-details-help">What {region.name} brings over from the official games, next to what you make. It's included when you export the region.</p>
+                        <header><h3>From the main games<HelpTip label="About the main-game content"><p>What {region.name} takes from the official games, next to what you make.</p><p>The region export includes it.</p></HelpTip></h3></header>
                         <div className="region-pools">
                             {POOL_KINDS.map((kind: string) => {
                                 const { mode } = poolOf(region, kind);
@@ -107,8 +106,7 @@ export function RegionDetails({ region }: { region: Region }) {
                     </section>
 
                     <section className="region-details-section">
-                        <header><h3>Universal moves</h3></header>
-                        <p className="region-details-help">The moves nearly every Pokémon in {region.name} can learn. Browse Moves offers them as TMs.</p>
+                        <header><h3>Universal moves<HelpTip label="About universal moves"><p>The moves that almost every Pokémon in {region.name} can learn.</p><p>Browse Moves shows them as TMs.</p></HelpTip></h3></header>
                         <div className="region-pools">
                             <div className="region-pool-row">
                                 <span className="region-pool-icon"><Icon name="globe-alt" /></span>
@@ -130,8 +128,7 @@ export function RegionDetails({ region }: { region: Region }) {
                         </dl>
                     </section>
                     <section className="region-details-section">
-                        <header><h3>Export {region.name}</h3></header>
-                        <p className="region-details-help">Only this region: its Fakémon, moves, abilities, items and types.</p>
+                        <header><h3>Export {region.name}<HelpTip label="About the region export"><p>The export holds only this region: its Fakémon, moves, abilities, items and types.</p></HelpTip></h3></header>
                         <div className="region-export-list">
                             <button type="button" className="btn btn-secondary" onClick={() => api.exportCollection()}><Icon name="file-json" />JSON (to import)</button>
                             <button type="button" className="btn btn-secondary" onClick={() => api.exportCollectionAsShowdownMod()}><Icon name="package" />Showdown mod</button>

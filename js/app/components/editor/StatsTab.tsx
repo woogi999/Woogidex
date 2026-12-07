@@ -148,7 +148,12 @@ export function StatsTab({ evolutions = true }: { evolutions?: boolean } = {}) {
             {evolutions && <div className="evolution-section">
                 <div className="evolution-section-header">
                     <div>
-                        <div className="section-title">Evolutions and formes</div>
+                        <div className="section-title">Evolutions and formes<HelpTip label="How the evolution board works">
+                            <p>Drag a Pokémon to move it.</p>
+                            <p>To connect two Pokémon, drag from a right handle to a left handle.</p>
+                            <p>To cut a connection, put the pointer on it, then click the scissors.</p>
+                            <p>The stages update automatically.</p>
+                        </HelpTip></div>
                         <EvolutionStatus />
                     </div>
                     <div className="evolution-toolbar">
@@ -158,7 +163,6 @@ export function StatsTab({ evolutions = true }: { evolutions?: boolean } = {}) {
                     </div>
                 </div>
                 <EvolutionBoard />
-                <div className="evolution-help">Drag Pokémon to arrange them. Drag from a <strong>right handle</strong> to a <strong>left handle</strong> to connect them. Hover a connection and click the scissors to sever it. Stages are calculated automatically.</div>
             </div>}
         </>
     );

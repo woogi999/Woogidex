@@ -6,20 +6,19 @@ import { state } from '../../../core/app.ts';
 import { editForm, form } from '../../../editor/draft.ts';
 import { allTags } from '../../../features/notebook.ts';
 import { NotesField, StatusPicker, TagsInput } from '../notes/NotesField.tsx';
+import { HelpTip } from '../HelpTip.tsx';
 
 export function NotesTab() {
     const suggestions = allTags(state.fakemonDB || []).map(([t]) => t);
     return (
         <div className="notes-tab">
             <div className="form-group">
-                <label>Status</label>
+                <label>Status<HelpTip label="About the status"><p>A draft stays on the Unfinished shelf in My Collection until you mark it as done.</p></HelpTip></label>
                 <StatusPicker status={form.status} onStatus={status => editForm({ status })} />
-                <small className="field-hint">Drafts wait on the Unfinished shelf in My Collection until you mark them as done.</small>
             </div>
             <div className="form-group">
-                <label>Tags</label>
+                <label>Tags<HelpTip label="About tags"><p>Search My Collection for <code>#tag</code> to find every Fakémon with that tag.</p></HelpTip></label>
                 <TagsInput tags={form.tags} suggestions={suggestions} onTags={tags => editForm({ tags })} />
-                <small className="field-hint">Search My Collection for <code>#tag</code> to see every Fakémon with it.</small>
             </div>
             <div className="form-group">
                 <label>Notes</label>

@@ -8,6 +8,7 @@ import { LearnsetChart, LearnsetEditor } from './lists.tsx';
 import { SampleSets } from './SampleSets.tsx';
 import { Icon } from '../Icon.tsx';
 import '../../dialogs/sampleSets.tsx';
+import { HelpTip } from '../HelpTip.tsx';
 
 export function MovesTab() {
     return (
@@ -30,8 +31,7 @@ export function MovesTab() {
             </div>
             <div className="section-divider" />
             <div className="form-group">
-                <label>Sample Sets</label>
-                <p className="field-hint">Build competitive sets in Showdown export format</p>
+                <label>Sample Sets<HelpTip label="About sample sets"><p>Make competitive sets in the Showdown export format.</p></HelpTip></label>
                 <SampleSets />
                 <button className="sample-set-add" type="button" onClick={() => api.addSampleSet()}>+ Add Sample Set</button>
             </div>

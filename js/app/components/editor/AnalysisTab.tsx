@@ -7,6 +7,7 @@
 import { api } from '../../../core/app.ts';
 import { Icon } from '../Icon.tsx';
 import { Gauge, PercentileRows, Radar } from '../charts.tsx';
+import { HelpTip } from '../HelpTip.tsx';
 
 /** The results' shape while they load: the same cards, charts and dials, empty. */
 function Skeleton() {
@@ -178,14 +179,12 @@ function Results({ r }: { r: any }) {
             {c && (
                 <div className="analysis-two-col analysis-chart-row">
                     <div className="analysis-card panel-lite">
-                        <h3>Stat spread</h3>
-                        <p className="analysis-card-help">Its base stats against the average of the comparison pool.</p>
+                        <h3>Stat spread<HelpTip label="About the stat spread"><p>The base stats of this Fakémon, against the average of the comparison pool.</p></HelpTip></h3>
                         <Radar label="Base stats against the pool average" axes={STAT_AXES} max={Math.max(150, ...c.stats, ...c.poolAvg)}
                             series={[{ name: r.name || 'This Fakémon', kind: 'main', values: c.stats }, { name: 'Pool average', kind: 'ref', values: c.poolAvg }]} />
                     </div>
                     <div className="analysis-card panel-lite">
-                        <h3>Where it ranks</h3>
-                        <p className="analysis-card-help">Percentile in the pool. Higher is better. The hollow dot is the usage-weighted metagame.</p>
+                        <h3>Where it ranks<HelpTip label="About the ranks"><p>Each bar is the percentile in the pool. A higher number is better.</p><p>The hollow dot shows the metagame, weighted by usage.</p></HelpTip></h3>
                         <PercentileRows label="Percentiles" mainName="Pool" refName="Metagame" rows={[
                             { label: 'Bulk', value: c.pct.bulk, compare: c.meta.bulk },
                             { label: 'Offense', value: c.pct.offense, compare: c.meta.offense },
