@@ -93,6 +93,32 @@ export function setStat(key: StatKey, value: unknown): void {
     api.updateBulkComparison?.();
 }
 
+/**
+ * Base stats typed as one line: "60,60,60", "120/70/80", "80 90 100 ..." in
+ * the order HP, Atk, Def, SpA, SpD, Spe. Fewer than six numbers set the first
+ * ones. null when the text is not a list of numbers.
+ */
+export function parseStatLine(text: string): number[] | null {
+    const parts = String(text || '').trim().split(/[\s,/|;-]+/).filter(Boolean);
+    if (!parts.length || parts.length > 6 || parts.some(p => !/^\d{1,3}$/.test(p))) return null;
+    const nums = parts.map(Number);
+    return nums.some(n => n < 1 || n > 255) ? null : nums;
+}
+
+/** The stats as that one line, "80/90/100/60/70/55". */
+export const statLine = (stats: Partial<Record<StatKey, unknown>>): string => STAT_KEYS.map(k => clampBaseStat(stats[k])).join('/');
+
+/** Sets the first stats from a typed line (parseStatLine); false when it does not parse. */
+export function setStatLine(text: string): boolean {
+    const nums = parseStatLine(text);
+    if (!nums) return false;
+    const stats = { ...form.stats };
+    nums.forEach((n, i) => { stats[STAT_KEYS[i]] = n; });
+    editForm({ stats });
+    api.updateBulkComparison?.();
+    return true;
+}
+
 export function formBst(): number {
     return STAT_KEYS.reduce((sum, k) => sum + (Number(form.stats[k]) || 0), 0);
 }

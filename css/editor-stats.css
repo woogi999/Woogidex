@@ -336,3 +336,9 @@
     border-color: var(--text-secondary);
 }
 
+
+/* all six stats typed as one line, above the bars (StatLineInput in StatsTab.tsx) */
+.stat-line { margin-bottom: var(--sp-3); }
+.stat-line input { width: 100%; max-width: 320px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.stat-line input[aria-invalid="true"] { border-color: var(--danger, #d64545); }
+.stat-line-hint { margin: 4px 0 0; font-size: 12px; color: var(--danger, #d64545); }

@@ -4,7 +4,7 @@
 
 import { useRef, useState } from 'react';
 import { api } from '../../../core/app.ts';
-import { STAT_KEYS, clampBaseStat, form, formBst, setForm, setStat, type StatKey } from '../../../editor/draft.ts';
+import { STAT_KEYS, clampBaseStat, form, formBst, parseStatLine, setForm, setStat, setStatLine, statLine, type StatKey } from '../../../editor/draft.ts';
 import { Icon } from '../Icon.tsx';
 import { CommitInput } from '../CommitInput.tsx';
 import { AbilityList, AbilitySearch } from './lists.tsx';
@@ -127,6 +127,27 @@ function BulkComparison() {
     );
 }
 
+/**
+ * All six base stats as one line to type: "60,60,60" or "120/70/80/..." (HP,
+ * Atk, Def, SpA, SpD, Spe). It sets the bars as you type, and shows what the
+ * bars say whenever you are not typing in it.
+ */
+export function StatLineInput({ value, onChange, id = 'editor-stat-line' }: { value: string; onChange: (text: string) => boolean; id?: string }) {
+    const [text, setText] = useState<string | null>(null);   // null: not typing, show value
+    const shown = text ?? value;
+    const bad = text !== null && text.trim() !== '' && !parseStatLine(text);
+    return (
+        <div className="form-group stat-line">
+            <label htmlFor={id}>Type the stats <span className="label-note">HP, Atk, Def, SpA, SpD, Spe</span></label>
+            <input id={id} type="text" inputMode="numeric" autoComplete="off" spellCheck={false} placeholder="80/90/100/60/70/55"
+                value={shown} aria-invalid={bad || undefined}
+                onFocus={() => setText(value)} onBlur={() => setText(null)}
+                onChange={e => { setText(e.target.value); onChange(e.target.value); }} />
+            {bad && <p className="stat-line-hint">Use up to six numbers from 1 to 255, split by commas, slashes or spaces.</p>}
+        </div>
+    );
+}
+
 /** evolutions: false leaves out the evolution board (an event entry's line is edited on its form instead). */
 export function StatsTab({ evolutions = true }: { evolutions?: boolean } = {}) {
     return (
@@ -139,6 +160,7 @@ export function StatsTab({ evolutions = true }: { evolutions?: boolean } = {}) {
                 </div>
                 <StatTemplate />
             </div>
+            <StatLineInput value={statLine(form.stats)} onChange={setStatLine} />
             <div id="editor-stat-bars">{STAT_KEYS.map(k => <StatRow key={k} stat={k} />)}</div>
             <div className="bst-display">
                 <div className="label">Base Stat Total</div>
