@@ -3,24 +3,84 @@
 // The editor side of both is startNewFakemonEditor / usePokemonTemplate in
 // js/features/pokedex.ts.
 
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useEffect, useState } from 'react';
 import { api, state } from '../../core/app.ts';
 import { registerDialog, type DialogProps } from '../dialogs.tsx';
 import { Modal } from '../components/Modal.tsx';
 import { useStore } from '../store.ts';
 import { NAME_MAX } from '../../core/data.ts';
 import { StartOption, StartStep } from './newEntry.tsx';
+import { TypeDropdown } from '../components/editor/fields.tsx';
+import { Autocomplete } from '../components/editor/lists.tsx';
+import { StatLineInput } from '../components/editor/StatsTab.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { STAT_KEYS, editForm, form, parseStatLine } from '../../editor/draft.ts';
+
+const ABILITY_MAX = 3;
 
 function NewFakemonDialog({ close }: DialogProps) {
+    useStore();
     const [name, setName] = useState('');
-    const create = () => {
+    // optional: typing, abilities and stats to start with (a blank start only)
+    const [type1, setType1] = useState('');
+    const [type2, setType2] = useState('');
+    const [abilities, setAbilities] = useState<string[]>([]);
+    const [abilityText, setAbilityText] = useState('');
+    const [statText, setStatText] = useState('');
+    // ability suggestions need the main-game data
+    useEffect(() => { if (!state.sdLoaded) api.fetchShowdownData?.(); }, []);
+    const addAbility = (abilityName: string) => {
+        if (!abilityName || abilities.includes(abilityName) || abilities.length >= ABILITY_MAX) return false;
+        setAbilities([...abilities, abilityName]);
+        setAbilityText('');
+        return true;
+    };
+    const create = async () => {
         const clean = name.trim();
         if (!clean) { api.showToast('Please enter a Pokemon name first!', 'error'); return; }
-        api.startNewFakemonEditor(clean, null);
+        await api.startNewFakemonEditor(clean, null);
+        const nums = parseStatLine(statText);
+        const stats = { ...form.stats };
+        nums?.forEach((n, i) => { stats[STAT_KEYS[i]] = n; });
+        if (type1 || type2 || nums) editForm({ type1: type1 || type2, type2: type1 ? type2 : '', stats });
+        for (const a of abilities) api.addAbility(a, 'sd');
+        if (type1 || type2 || nums || abilities.length) { api.updateBulkComparison?.(); api.updatePreview?.(); }
     };
+    const details = (
+        <div className="new-fakemon-details">
+            <div className="form-row">
+                <div className="form-group">
+                    <label htmlFor="new-type1-dropdown">Type 1</label>
+                    <TypeDropdown id="new-type1" value={type1} placeholder="Select Type" onPick={setType1} />
+                </div>
+                <div className="form-group">
+                    <label htmlFor="new-type2-dropdown">Type 2</label>
+                    <TypeDropdown id="new-type2" value={type2} placeholder="None" onPick={setType2} />
+                </div>
+            </div>
+            <div className="form-group">
+                <label htmlFor="new-fakemon-ability">Abilities <span className="label-note">(up to {ABILITY_MAX}, more in the editor)</span></label>
+                {abilities.length > 0 && (
+                    <div className="new-fakemon-abilities">
+                        {abilities.map(a => (
+                            <span key={a} className="new-fakemon-ability">{a}
+                                <button type="button" aria-label={`Remove ${a}`} onClick={() => setAbilities(abilities.filter(x => x !== a))}><Icon name="x" size={12} /></button>
+                            </span>
+                        ))}
+                    </div>
+                )}
+                {abilities.length < ABILITY_MAX && (
+                    <Autocomplete id="new-fakemon-ability" placeholder="Search abilities..." text={abilityText} setText={setAbilityText} suggest={api.abilitySuggestions}
+                        onPick={item => addAbility(item.name)} onEnter={t => addAbility(api.findClosestAbility?.(t)?.name || '')} />
+                )}
+            </div>
+            <StatLineInput id="new-fakemon-stats" value={statText} onChange={t => { setStatText(t); return !!parseStatLine(t); }} />
+            <p className="new-fakemon-details-note">All optional. They fill in when you start blank. A template brings its own.</p>
+        </div>
+    );
     return (
         <Modal onClose={close} title="New Fakemon" className="start-modal new-fakemon-modal" labelledBy="new-fakemon-title">
-            <StartStep id="new-fakemon-name" label="Name" placeholder="e.g., Flareon" maxLength={NAME_MAX} name={name} setName={setName} onEnter={create}>
+            <StartStep id="new-fakemon-name" label="Name" placeholder="e.g., Flareon" maxLength={NAME_MAX} name={name} setName={setName} onEnter={create} extra={details}>
                 <StartOption icon="plus" title="Start blank" note="An empty Fakemon. You fill in everything." primary onClick={create} />
                 <StartOption icon="document-duplicate" title="Use a Pokemon as a template" note="Copies its stats, typing, abilities, size and learnset." onClick={() => api.openPokemonTemplateChooser(name)} />
             </StartStep>

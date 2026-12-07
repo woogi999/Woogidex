@@ -27,8 +27,8 @@ export function StartOption({ icon, title, note, primary = false, onClick }: { i
 }
 
 /** The first step of every "new" prompt: a name and two ways to start. */
-export function StartStep({ id, label, placeholder, maxLength, name, setName, onEnter, children }: {
-    id: string; label: string; placeholder: string; maxLength: number; name: string; setName: (v: string) => void; onEnter: () => void; children: ReactNode;
+export function StartStep({ id, label, placeholder, maxLength, name, setName, onEnter, extra, children }: {
+    id: string; label: string; placeholder: string; maxLength: number; name: string; setName: (v: string) => void; onEnter: () => void; extra?: ReactNode; children: ReactNode;
 }) {
     return (
         <>
@@ -37,6 +37,7 @@ export function StartStep({ id, label, placeholder, maxLength, name, setName, on
                 <input id={id} type="text" maxLength={maxLength} placeholder={placeholder} autoComplete="off" autoFocus value={name}
                     onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onEnter(); } }} />
             </div>
+            {extra}
             <div className="start-options">{children}</div>
         </>
     );
