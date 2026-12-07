@@ -3,8 +3,6 @@
 // links drop the ?mock from the address.
 //
 // In preview mode nothing that is not live yet needs the database:
-//   - Woobux and the streak run on local numbers, signed in or not, and a
-//     panel (js/app/shell/MockPanel.tsx) switches the streak's situation;
 //   - in any group you open, the Settings tab shows, and a new picture or
 //     banner stays in this tab only (js/features/groups.ts).
 // import.meta.env.DEV is false in a real build, so none of this ships.

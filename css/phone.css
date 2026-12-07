@@ -325,8 +325,6 @@
         left: 12px; right: 12px;
         bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 10px);
     }
-    /* the Woobux balance chip (css/woobux.css): lower left, above the tab bar */
-    .wbx-bank { left: 16px; bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 12px); }
     .toast { min-width: 0; width: 100%; font-size: 13px; }
 
     /* ==================== search: rows on the page, not in a box ==================== */

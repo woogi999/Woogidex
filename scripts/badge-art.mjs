@@ -1,4 +1,4 @@
-// Writes the built-in badge art and the Woobux pictures as SVG files.
+// Writes the built-in badge art as SVG files.
 // Style (after the owner's coin reference): a bevelled emblem, a lighter
 // face, a raised glyph with a soft shadow. Usage: node scripts/badge-art.mjs public/assets
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -87,10 +87,8 @@ const BADGES = [
     ['creator_1', 'circle', '#94a3b8', 'star'],
     ['creator_10', 'octagon', '#c47a35', 'star', { glyphColor: '#ffe6c7' }],
     ['creator_50', 'octagon', '#a8b3c2', 'star', { ring: true }],
-    ['creator_100', 'octagon', '#f5b301', 'star', { glyphColor: '#fff8d6', ring: true }],
-    ['streak_30', 'shield', '#f97316', 'flame', { glyphColor: '#fff1c2' }]
+    ['creator_100', 'octagon', '#f5b301', 'star', { glyphColor: '#fff8d6', ring: true }]
 ];
 for (const [name, shape, color, glyph, opts] of BADGES) writeFileSync(join(out, 'badges', `${name}.svg`), emblem(name, shape, color, glyph, opts));
 
-// the Woobux coin, the save pass and the shop cart: scripts/coin-art.mjs
 console.log('written', BADGES.length);

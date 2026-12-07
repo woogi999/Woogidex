@@ -219,8 +219,7 @@ const BADGES = {
     creator_1:       { label: 'First Fakémon',   icon: 'sparkles',      art: 'creator_1',       color: '#94a3b8', tooltip: 'Published a first Fakémon' },
     creator_10:      { label: 'Rising Creator',  icon: 'sparkles',      art: 'creator_10',      color: '#cd7f32', tooltip: 'Published 10 Fakémon' },
     creator_50:      { label: 'Dex Builder',     icon: 'sparkles',      art: 'creator_50',      color: '#c0c0c0', tooltip: 'Published 50 Fakémon' },
-    creator_100:     { label: 'Master Creator',  icon: 'sparkles',      art: 'creator_100',     color: '#f5b301', tooltip: 'Published 100 Fakémon' },
-    streak_30:       { label: 'Dedicated',       icon: 'fire',          art: 'streak_30',       color: '#f97316', tooltip: 'Kept a 30-day login streak' }
+    creator_100:     { label: 'Master Creator',  icon: 'sparkles',      art: 'creator_100',     color: '#f5b301', tooltip: 'Published 100 Fakémon' }
 };
 
 // BADGES is deliberately mutable so seed values can be replaced with live

@@ -10,11 +10,6 @@ import { Icon } from '../components/Icon.tsx';
 import { SkeletonDoc } from '../components/Skeleton.tsx';
 import { loadUpdates, type Update } from '../../features/updates.ts';
 import { openUpdates } from '../../features/whats-new.ts';
-import { acknowledgeUpdate, rewardedUpdates, woobux } from '../../features/woobux.ts';
-import { WoobuxIcon } from './woobux.tsx';
-import { coinBurst } from '../components/coinBurst.ts';
-import { useStore } from '../store.ts';
-import { state } from '../../core/app.ts';
 
 // **bold** and `code` become elements; everything else stays escaped text
 function Rich({ text }: { text: string }) {
@@ -30,42 +25,13 @@ function Rich({ text }: { text: string }) {
     );
 }
 
-/** "v1.20.0" -> "1.20.0", the key the server pays by (rewarded_updates). */
-const plainVersion = (v: string) => String(v || '').trim().replace(/^v/i, '');
-
-/**
- * "Got it", the one button that closes an update. When the update pays
- * Woobux (from v1.20.0 on) and you have not been paid for it, it reads
- * "Got it (+500 [coin])" and asks the server to pay as it closes; the coins
- * fly from it to your balance. The server pays once for each account.
- */
-function GotItButton({ version, close }: { version?: string; close?: () => void }) {
-    useStore();
-    const [reward, setReward] = useState(0);
-    const [busy, setBusy] = useState(false);
-    const v = plainVersion(version || '');
-    useEffect(() => { if (v) rewardedUpdates().then(r => setReward(r[v] || 0)); }, [v]);
-    const pays = !!reward && !!state.user && !woobux()?.acknowledged.includes(v);
-    return (
-        <button type="button" className="btn btn-primary update-got-it" disabled={busy}
-            onClick={async e => {
-                if (!pays) { close?.(); return; }
-                const btn = e.currentTarget;
-                const before = woobux()?.balance ?? 0;
-                setBusy(true);
-                const paid = await acknowledgeUpdate(v);
-                setBusy(false);
-                // the coins fly from this button to your balance (js/app/components/coinBurst.ts)
-                if (paid) coinBurst(btn, before, woobux()?.balance ?? before + paid);
-                close?.();
-            }}>
-            Got it{pays && <span className="update-got-it-reward">(+{reward.toLocaleString()} <WoobuxIcon size={16} />)</span>}
-        </button>
-    );
+/** "Got it", the one button that closes an update. */
+function GotItButton({ close }: { close?: () => void }) {
+    return <button type="button" className="btn btn-primary update-got-it" onClick={() => close?.()}>Got it</button>;
 }
 
-/** One update: its version, title and date, the note, then each section of changes. `gotIt`: its own "Got it" at the end (the Updates list). */
-export function UpdateEntry({ update, latest = false, gotIt = true }: { update: Update; latest?: boolean; gotIt?: boolean }) {
+/** One update: its version, title and date, the note, then each section of changes. */
+export function UpdateEntry({ update, latest = false }: { update: Update; latest?: boolean }) {
     return (
         <article className={`update-entry${latest ? ' is-latest' : ''}`}>
             <header className="update-entry-head">
@@ -80,28 +46,17 @@ export function UpdateEntry({ update, latest = false, gotIt = true }: { update: 
                     <ul>{s.items.map((item, j) => <li key={j}><Rich text={item} /></li>)}</ul>
                 </section>
             ))}
-            {gotIt && update.version && <UpdatePayRow version={update.version} />}
         </article>
     );
-}
-
-/** In the Updates list: the same "Got it (+500)" for an update that still pays, nothing otherwise. */
-function UpdatePayRow({ version }: { version: string }) {
-    useStore();
-    const [reward, setReward] = useState(0);
-    const v = plainVersion(version);
-    useEffect(() => { rewardedUpdates().then(r => setReward(r[v] || 0)); }, [v]);
-    if (!reward || !state.user || woobux()?.acknowledged.includes(v)) return null;
-    return <div className="update-entry-ack"><GotItButton version={version} /></div>;
 }
 
 function WhatsNewDialog({ item, close }: DialogProps<{ item: Update }>) {
     return (
         <Modal onClose={close} title="What's New" className="whats-new" labelledBy="whats-new-title">
-            <div className="whats-new-body"><UpdateEntry update={item} gotIt={false} /></div>
+            <div className="whats-new-body"><UpdateEntry update={item} /></div>
             <div className="whats-new-actions">
                 <button type="button" className="btn btn-secondary" onClick={() => { closeDialog('whats-new'); openUpdates(); }}><Icon name="newspaper" />Every update</button>
-                <GotItButton version={item.version} close={close} />
+                <GotItButton close={close} />
             </div>
         </Modal>
     );

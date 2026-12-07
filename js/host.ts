@@ -25,7 +25,6 @@ import * as feedback from './features/feedback.ts';
 import * as social from './features/social.ts';
 import * as groups from './features/groups.ts';
 import * as business from './features/business.ts';
-import * as woobux from './features/woobux.ts';
 import * as messaging from './features/messaging.ts';
 import * as safety from './features/safety.ts';
 
@@ -36,7 +35,6 @@ import './app/dialogs/feedback.tsx';
 import './app/dialogs/mfa.tsx';
 import './app/dialogs/safety.tsx';
 import './app/dialogs/whatsNew.tsx';
-import './app/dialogs/woobux.tsx';
 import { LegalPage } from './app/pages/LegalPage.tsx';
 import { MovePage } from './app/pages/MovePage.tsx';
 import { SearchPage } from './app/pages/SearchPage.tsx';
@@ -49,8 +47,6 @@ import { NotificationsPage } from './app/pages/NotificationsPage.tsx';
 import { TierMakerPage } from './app/pages/TierMakerPage.tsx';
 import { FunPage } from './app/pages/FunPage.tsx';
 import { maybeShowWhatsNew, openUpdates, openWhatsNew, updatePingShown } from './features/whats-new.ts';
-import { funPing } from './features/woobux.ts';
-import { DEV_MOCK } from './core/dev-mock.ts';
 import { resumeAddAccount } from './features/accounts.ts';
 import { LandingPage } from './app/pages/LandingPage.tsx';
 import { registerAccountSettings } from './app/pages/SettingsAccount.tsx';
@@ -66,7 +62,7 @@ import {
 import { MessagesDock } from './app/shell/MessagesDock.tsx';
 
 export function installHost(): void {
-    Object.assign(api, auth, community, notifications, moderation, events, cloudSave, legal, accountDeletion, oauth, globalSearch, feedback, social, messaging, safety, groups, business, woobux);
+    Object.assign(api, auth, community, notifications, moderation, events, cloudSave, legal, accountDeletion, oauth, globalSearch, feedback, social, messaging, safety, groups, business);
     // avatars come from the same masked pipe artwork does; this hands Core's
     // module a client getter rather than letting it import the account layer
     initAvatars(() => api.getClient());
@@ -105,7 +101,7 @@ export function installHost(): void {
             return true;
         }
     });
-    // /fun[/streak|shop|tier-maker|battle]: the Fun tab (js/app/pages/FunPage.tsx); works signed out too.
+    // /fun[/tier-maker|battle]: the Fun tab (js/app/pages/FunPage.tsx); works signed out too.
     // /fun/tier-maker/edit is the tier maker itself (TierMakerPage.tsx)
     registerRoute('fun', {
         open: async param => {
@@ -156,8 +152,8 @@ export function installHost(): void {
 
     // ---- the header ----
     registerNav({ page: 'community-view', label: 'Community', title: 'Community', icon: 'users', order: 20, path: 'community', alsoFor: ['community-detail-view', 'post-view'] });
-    // Fun: the login streak, the shop, the tier maker and battles; a red ping while today's reward waits
-    registerNav({ page: 'fun-view', label: 'Fun', title: 'Fun', icon: 'fun-box', order: 30, path: 'fun', alsoFor: ['battle-view', 'tier-maker-view'], ping: funPing });
+    // Fun: the tier maker and battles
+    registerNav({ page: 'fun-view', label: 'Fun', title: 'Fun', icon: 'fun-box', order: 30, path: 'fun', alsoFor: ['battle-view', 'tier-maker-view'] });
     // the game picker leads, and the search sits beside the bell (js/app/shell/GameSwitcher.tsx)
     ext.headerLeft.push(GameSwitcher);
     ext.headerActions.push(GlobalSearch, MessagesButton, Notifications, SignInButton);
@@ -228,10 +224,6 @@ export function installHost(): void {
         mountIsland(document.body.appendChild(Object.assign(document.createElement('div'), { id: 'messages-dock-root' })), MessagesDock);
         // Ctrl+K: a layer of its own, above the page and the dialogs
         mountIsland(document.body.appendChild(Object.assign(document.createElement('div'), { id: 'quick-search-root' })), QuickSearch);
-        // preview mode on the dev server (?mock, js/core/dev-mock.ts); a real build drops this
-        if (import.meta.env.DEV && DEV_MOCK) {
-            import('./app/shell/MockPanel.tsx').then(m => mountIsland(document.body.appendChild(Object.assign(document.createElement('div'), { id: 'mock-panel-root' })), m.MockPanel));
-        }
         return api.initAuth();
     });
 }
