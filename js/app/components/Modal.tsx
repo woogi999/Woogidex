@@ -40,7 +40,7 @@ export function Modal({ onClose, title, className = '', overlayClassName = '', c
         // focus the dialog so Escape and Tab start inside it, unless a field's
         // autoFocus already has (React focuses those before this runs)
         if (!box.current?.contains(document.activeElement)) {
-            const first = box.current?.querySelector<HTMLElement>('input, textarea, select, button:not(.modal-close)');
+            const first = box.current?.querySelector<HTMLElement>('input, textarea, select, button:not(.modal-close):not(.help-tip)');
             (first || box.current)?.focus?.();
         }
         const onKey = (event: KeyboardEvent) => {

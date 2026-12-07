@@ -12,6 +12,7 @@ import { CategoryBadge } from '../components/MoveCategory.tsx';
 import { BattleEffect } from '../components/editor/BattleEffect.tsx';
 import { MultihitField } from '../components/editor/MultihitField.tsx';
 import { ModifiersField } from '../components/editor/ModifiersField.tsx';
+import { FlagsField } from '../components/editor/FlagsField.tsx';
 import { modifierDataFields, modifierSummary, type EffectSource } from '../../features/move-modifiers.ts';
 import { confirmDialog } from '../../core/confirm-dialog.ts';
 import { TemplateNote } from '../components/editor/TemplateNote.tsx';
@@ -331,9 +332,10 @@ function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index
                     Show this move's card on the preview graphic
                 </label>
             </div>
+            <FlagsField flags={draft.flags || {}} category={draft.category} onChange={flags => set({ flags })} />
             {/* what the move does: modifiers picked from lists, blocks, or code (one section, three tabs) */}
             <BattleEffect kind="move" blocks={blocks} code={draft.rawCode || ''} setCode={rawCode => set({ rawCode })} openBlocks={openBlocks}
-                hasModifiers={hasMods || Object.values(draft.flags || {}).some(Boolean)} source={draft.effectSource} setSource={(effectSource: EffectSource) => set({ effectSource })}
+                hasModifiers={hasMods} source={draft.effectSource} setSource={(effectSource: EffectSource) => set({ effectSource })}
                 modifiers={<ModifiersField value={draft.modifiers} flags={draft.flags} category={draft.category} onChange={set} />} />
             <Actions close={close} save={save} label="Save Move" />
         </Modal>

@@ -367,6 +367,8 @@ body.card-dragging .region-row { transition: background-color var(--dur-fast) ea
 .dex-table-moves .col-types { width: 104px; }
 .dex-table .col-abilities { width: 170px; }
 .dex-table .col-cat { width: 100px; }
+.dex-table .col-tag { width: 76px; }
+.dex-table .col-tag .vanilla-card-tag-inline { margin-left: 0; }
 .dex-table .col-stat { width: 50px; }
 .dex-table-types .col-stat, .dex-table-conditions .col-stat { width: 84px; }
 .dex-table .col-desc { width: auto; }
@@ -406,7 +408,7 @@ body.card-dragging .region-row { transition: background-color var(--dur-fast) ea
 .dex-name { display: inline-flex; align-items: center; gap: 6px; max-width: 280px; min-width: 0; }
 .dex-name-text { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
 .dex-row.is-vanilla .dex-name-text { font-weight: 600; }
-.dex-name .vanilla-card-tag-inline { margin-left: 0; }
+
 .dex-pin { color: var(--accent); flex: 0 0 auto; }
 .dex-muted { color: var(--text-muted); font-size: 12px; }
 

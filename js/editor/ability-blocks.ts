@@ -8,10 +8,10 @@ import { SELECTABLE_TYPES } from '../core/data.ts';
 // the same parser the battle engine uses, so exporters and pasted code can
 // never disagree about what a paste means
 import { parseRawEntry } from '../battle/engine/sd-hooks.ts';
-import { readMultihit, showdownMultihitLines } from '../features/multihit.ts';
-import { behavesLikeOf, critSentence, drainSentence, effectSentence, effectSourceOf, hasModifiers, healSentence, modifierSummary, readModifiers, recoilSentence, showdownModifierHandlers, showdownModifierLines } from '../features/move-modifiers.ts';
+import { multihitDescription, readMultihit, showdownMultihitLines } from '../features/multihit.ts';
+import { behavesLikeOf, critDetail, critSentence, drainDetail, drainSentence, effectDetail, effectSentence, effectSourceOf, hasModifiers, healDetail, healSentence, modifierDetail, modifierSummary, readModifiers, recoilDetail, recoilSentence, showdownModifierHandlers, showdownModifierLines } from '../features/move-modifiers.ts';
 import { allFlags, flagSentences } from '../features/move-flags.ts';
-import { holdsFunction, moveDataFields, moveDataLines, toSource, translateEntry, type BlockCompiler, type EntryKind } from './code-to-blocks.ts';
+import { flagsFromBlocks, holdsFunction, moveDataFields, syncFlagBlocks, moveDataLines, toSource, translateEntry, type BlockCompiler, type EntryKind } from './code-to-blocks.ts';
 
 // ==================== ability block coding ====================
 // small Scratch-style visual coding surface for custom ability battle logic.
@@ -2040,41 +2040,44 @@ function describeBlockList(list) {
 }
 /**
  * A "Move effects" block in Smogon's words ("10% chance to burn the target.",
- * "Has 33% recoil."), or '' for a block with no such sentence.
+ * "Has 33% recoil."), or '' for a block with no such sentence. `detailed`
+ * gives Smogon's long words ("Has a 10% chance to burn the target.").
  */
-function moveEffectSentence(b, statusMove: boolean): string {
+function moveEffectSentence(b, statusMove: boolean, detailed = false): string {
     const def = ACTIONS[b?.action];
     if (!def || def.category !== 'Move effects') return '';
     const v = (key: string) => b.params?.[key] ?? def.params.find(x => x.key === key)?.default;
     const pctOf = () => Math.round((Number(v('num')) / Math.max(1, Number(v('den')))) * 100);
     const named = (id: string) => (state.sdMoves as any)?.[id]?.name || id;
+    const effect = detailed ? effectDetail : effectSentence;
     switch (b.action) {
-        case 'moveStatus': return effectSentence({ kind: 'status', status: v('status') }, 100, true);
-        case 'moveVolatile': return effectSentence({ kind: 'volatile', volatile: v('volatile') }, 100, true);
-        case 'moveBoost': return effectSentence({ kind: 'boost', who: 'target', stat: v('stat'), stages: Number(v('stages')) }, 100, true);
-        case 'moveSelfBoost': return effectSentence({ kind: 'boost', who: 'self', stat: v('stat'), stages: Number(v('stages')) }, 100, true);
-        case 'moveChanceStatus': return effectSentence({ kind: 'status', status: v('status') }, Number(v('chance')), statusMove);
-        case 'moveChanceVolatile': return effectSentence({ kind: 'volatile', volatile: v('volatile') }, Number(v('chance')), statusMove);
-        case 'moveChanceBoost': return effectSentence({ kind: 'boost', who: v('target') === 'self' ? 'self' : 'target', stat: v('stat'), stages: Number(v('stages')) }, Number(v('chance')), statusMove);
-        case 'moveDrain': return drainSentence(pctOf());
-        case 'moveRecoil': return recoilSentence(pctOf());
-        case 'moveHeal': return healSentence(pctOf());
-        case 'moveCritRatio': return critSentence(Number(v('ratio')));
-        case 'moveWeather': case 'moveTerrain': return `Starts ${named(v('id'))}.`;
-        case 'moveSideCondition': return `Sets ${named(v('id'))}.`;
-        case 'moveSwitchUser': return statusMove ? 'User switches out.' : 'User switches out after damaging the target.';
-        case 'moveForceSwitch': return 'Forces the target to switch to a random ally.';
+        case 'moveStatus': return effect({ kind: 'status', status: v('status') }, 100, true);
+        case 'moveVolatile': return effect({ kind: 'volatile', volatile: v('volatile') }, 100, true);
+        case 'moveBoost': return effect({ kind: 'boost', who: 'target', stat: v('stat'), stages: Number(v('stages')) }, 100, true);
+        case 'moveSelfBoost': return effect({ kind: 'boost', who: 'self', stat: v('stat'), stages: Number(v('stages')) }, 100, true);
+        case 'moveChanceStatus': return effect({ kind: 'status', status: v('status') }, Number(v('chance')), statusMove);
+        case 'moveChanceVolatile': return effect({ kind: 'volatile', volatile: v('volatile') }, Number(v('chance')), statusMove);
+        case 'moveChanceBoost': return effect({ kind: 'boost', who: v('target') === 'self' ? 'self' : 'target', stat: v('stat'), stages: Number(v('stages')) }, Number(v('chance')), statusMove);
+        case 'moveDrain': return (detailed ? drainDetail : drainSentence)(pctOf());
+        case 'moveRecoil': return (detailed ? recoilDetail : recoilSentence)(pctOf());
+        case 'moveHeal': return detailed ? healDetail(pctOf(), statusMove) : healSentence(pctOf());
+        case 'moveCritRatio': return (detailed ? critDetail : critSentence)(Number(v('ratio')));
+        case 'moveWeather': case 'moveTerrain': return detailed ? `If this move is successful, it starts ${named(v('id'))}.` : `Starts ${named(v('id'))}.`;
+        case 'moveSideCondition': return detailed ? `If this move is successful, it sets ${named(v('id'))}.` : `Sets ${named(v('id'))}.`;
+        case 'moveSwitchUser': return detailed ? 'If this move is successful and the user has not fainted, the user switches out and is replaced immediately by a selected party member.'
+            : statusMove ? 'User switches out.' : 'User switches out after damaging the target.';
+        case 'moveForceSwitch': return detailed ? 'The target is forced to switch out and be replaced with a random unfainted ally.' : 'Forces the target to switch to a random ally.';
         default: return '';
     }
 }
 /** What a saved block program does, in words: one sentence per trigger. */
-function describeBlockProgram(ast, category = ''): string[] {
+function describeBlockProgram(ast, category = '', detailed = false): string[] {
     return getAbilityEvents(ast).filter(ev => TRIGGERS[ev.trigger]).map(ev => {
         // "What this move does" is the move itself, not a moment in battle:
         // each block is its own sentence, Smogon's where it has one
         if (TRIGGERS[ev.trigger].dataOnly) {
             // flags are described with the move's other flags (autoMoveDesc)
-            return (Array.isArray(ev.body) ? ev.body : []).filter(b => b?.action !== 'moveFlag').map(b => moveEffectSentence(b, category === 'Status')
+            return (Array.isArray(ev.body) ? ev.body : []).filter(b => b?.action !== 'moveFlag').map(b => moveEffectSentence(b, category === 'Status', detailed)
                 || describeBlockList([b]).replace(/^./, c => c.toUpperCase()).replace(/.$/, c => (c ? `${c}.` : ''))).filter(Boolean).join(' ');
         }
         const body = describeBlockList(ev.body);
@@ -2087,21 +2090,27 @@ function describeBlockProgram(ast, category = ''): string[] {
  * The move's description, written from what it does, the way Smogon writes
  * them: priority, then the hit count, then the chosen effect source
  * (modifiers or blocks), then the flags. "No additional effect." when it does
- * nothing more. The short one names only the flags that change what the move
- * does. The `detailed` one names every flag, and your own flags with their meaning.
+ * nothing more. The short one is Smogon's short description and names only
+ * the flags that change what the move does. The `detailed` one is Smogon's
+ * long description: whole sentences, every flag, and your own flags.
  */
 function autoMoveDesc(draft: any, blocks: any, detailed = false): string {
     const parts: string[] = [];
     const fromBlocks = draft.effectSource === 'blocks';
     // Showdown puts priority first: "Usually goes first. Hits 2-5 times in one turn." (Water Shuriken)
     const priority = Number(draft.priority) || 0;
-    if (priority) parts.push(priority >= 2 ? 'Nearly always goes first.' : priority > 0 ? 'Usually goes first.' : 'Usually goes last.');
+    if (priority) {
+        parts.push(detailed ? `This move has a priority of ${priority > 0 ? `+${priority}` : priority}, so it ${priority > 0 ? 'usually goes before' : 'usually goes after'} moves of a lower priority.`
+            : priority >= 2 ? 'Nearly always goes first.' : priority > 0 ? 'Usually goes first.' : 'Usually goes last.');
+    }
     const mh = draft.multihit && typeof draft.multihit === 'object' && 'on' in draft.multihit ? draft.multihit : readMultihit(draft);
-    if (mh?.on && draft.category !== 'Status') parts.push(mh.min === mh.max ? `Hits ${mh.min} times in one turn.` : `Hits ${mh.min}-${mh.max} times in one turn.`);
-    if (fromBlocks) parts.push(...(describeBlockProgram(blocks, draft.category)));
+    // the hit count, the odds, rising power and the accuracy checks (js/features/multihit.ts)
+    if (mh?.on && draft.category !== 'Status') parts.push(multihitDescription({ ...readMultihit({}), ...mh }, draft.basePower, detailed));
+    if (fromBlocks) parts.push(...(describeBlockProgram(blocks, draft.category, detailed)));
     else {
         const like = draft.modifiers?.behavesLike;
-        parts.push(...modifierSummary(draft.modifiers, draft.category, like ? (state.sdMoves as any)?.[like]?.name || like : ''));
+        const likeName = like ? (state.sdMoves as any)?.[like]?.name || like : '';
+        parts.push(...(detailed ? modifierDetail : modifierSummary)(draft.modifiers, draft.category, likeName));
     }
     // the move's flags, and the ones its "What this move does" blocks add
     const flags = { ...(fromBlocks ? moveDataFields(blocks).flags : null), ...(draft.flags || {}) };
@@ -2497,7 +2506,8 @@ function openAbilityBlockEditor(customAbilityId, kind: 'ability' | 'move' | 'ite
     if (!ability) { api.showToast(`Could not find that ${info.noun}.`, 'error'); return; }
     abKind = kind;
     abAbilityId = customAbilityId;
-    abState = normalizeAbilityBlocks(ability.blocks, firstTrigger(kind));
+    // a move's flags show as its flag blocks (js/editor/code-to-blocks.ts syncFlagBlocks)
+    abState = normalizeAbilityBlocks(kind === 'move' ? syncFlagBlocks(ability.blocks, ability.flags) : ability.blocks, firstTrigger(kind));
     getAbilityRootEvents().forEach(ev => normalizeAbilityIfBranches(ev.body));
     abPreviewTab = 'sd';
     abOpenSnapshot = JSON.stringify(abState);
@@ -2573,11 +2583,15 @@ function saveAbilityBlockEditor() {
     entry.blocks = JSON.parse(JSON.stringify(normalizeAbilityBlocks(abState, firstTrigger(abKind))));
     if (abPendingRawCode) entry.rawCode = entry.rawCode ? `${entry.rawCode},\n${abPendingRawCode}` : abPendingRawCode;
     abPendingRawCode = '';
-    // a move that describes itself follows its new blocks, in the library and in every learnset
-    if (abKind === 'move' && entry.autoDesc && effectSourceOf(entry) === 'blocks') {
-        entry.desc = autoMoveDesc(entry, entry.blocks);
-        entry.longDesc = autoMoveDesc(entry, entry.blocks, true);
-        const follow = (m: any) => { if (m && m.customId === entry.id) { m.desc = entry.desc; m.longDesc = entry.longDesc; } };
+    if (abKind === 'move') {
+        // the flag blocks are the move's flags now, in the library and in every learnset
+        entry.flags = flagsFromBlocks(entry.blocks, entry.flags);
+        // a move that describes itself follows its new blocks and flags
+        if (entry.autoDesc) {
+            entry.desc = autoMoveDesc(entry, entry.blocks);
+            entry.longDesc = autoMoveDesc(entry, entry.blocks, true);
+        }
+        const follow = (m: any) => { if (m && m.customId === entry.id) { m.flags = { ...entry.flags }; m.desc = entry.desc; m.longDesc = entry.longDesc; } };
         (state.fakemonDB || []).forEach((f: any) => (f.learnset || []).forEach(follow));
         (state.learnset || []).forEach(follow);
         api.updatePreview?.();

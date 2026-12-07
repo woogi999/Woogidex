@@ -14,6 +14,7 @@ import { closeDialog, openDialog } from '../app/dialogs.tsx';
 import { abilityRole, prepareLearnset } from './learnset-model.ts';
 import { multihitFields, parseMultihitText, readMultihit } from '../features/multihit.ts';
 import { effectSourceOf, modifierFields, modifiersFromShowdown, readModifiers } from '../features/move-modifiers.ts';
+import { syncFlagBlocks } from './code-to-blocks.ts';
 import { isFilterQuery, moveMatches, parseMoveQuery } from '../features/move-query.ts';
 import { universalForEditing } from '../features/universal-moves.ts';
 import { hasKeywords, keywordFit, keywordsOf } from '../features/keywords.ts';
@@ -2267,6 +2268,9 @@ function editCustomItemLibrary(id) { openCustomItemModal(id); }
             });
             const hitFields = multihitFields(draft.multihit, category);
             if (hitFields.multihit != null) flags.multihit = 1;
+            // a move with blocks keeps its flag blocks the same as its flags (code-to-blocks.ts)
+            const hadBlocks = draft.blocks || (libraryId ? state.customMoves.find(m => m.id === libraryId)?.blocks : null);
+            const blocks = Array.isArray(hadBlocks?.triggers) && hadBlocks.triggers.length ? syncFlagBlocks(hadBlocks, flags) : draft.blocks;
             const move = {
                 ...hitFields,
                 // blocks chosen: the modifiers are kept for a switch back, but set no battle fields
@@ -2282,7 +2286,7 @@ function editCustomItemLibrary(id) { openCustomItemModal(id); }
                 // the detailed description (Showdown's desc); '' clears it on an edit
                 longDesc: String(draft.longDesc || '').trim().slice(0, 2000) || undefined,
                 target: MOVE_TARGET_IDS.has(draft.target) ? draft.target : 'normal',
-                ...(draft.blocks ? { blocks: draft.blocks } : {})
+                ...(blocks ? { blocks } : {})
             };
             const inherit = id => ({ source: 'custom', custom: true, customId: id, learnMethod: 'none', level: null as any });
             if (libraryId) {

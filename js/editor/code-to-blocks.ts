@@ -209,6 +209,43 @@ export function sameCode(a: string, b: string): boolean {
 
 const newBlockId = (() => { let n = 0; return () => `blk_${Date.now().toString(36)}${(n++).toString(36)}${Math.random().toString(36).slice(2, 6)}`; })();
 
+// ==================== a move's flags <-> its flag blocks ====================
+// The flags in the move dialog and the "The move has the flag __" blocks are
+// one set. The dialog writes its flags into the blocks on a save, and the
+// block editor writes its flag blocks back as the move's flags.
+
+const FLAG_KEY = /^[a-z0-9_]{1,40}$/;
+
+/**
+ * The program with one flag block for each flag, in the first "What this move
+ * does" event, and no flag block for a flag the move does not have. Other
+ * blocks stay as they are. Multihit is left out: the Multi-hit field sets it.
+ */
+export function syncFlagBlocks(blocks: any, flags: Record<string, any> | null | undefined): any {
+    const keys = Object.keys(flags || {}).filter(k => flags![k] && k !== 'multihit' && FLAG_KEY.test(k));
+    const triggers: any[] = Array.isArray(blocks?.triggers) ? blocks.triggers : [];
+    const flagBlock = (flag: string) => ({ id: newBlockId(), kind: 'action', action: 'moveFlag', params: { flag } });
+    let placed = false;
+    const next = triggers.map(ev => {
+        if (ev?.trigger !== 'moveData') return ev;
+        const body: any[] = Array.isArray(ev.body) ? ev.body : [];
+        const others = body.filter(b => b?.action !== 'moveFlag');
+        if (placed) return { ...ev, body: others };
+        placed = true;
+        const kept = body.filter(b => b?.action === 'moveFlag' && keys.includes(String(b.params?.flag)));
+        const have = new Set(kept.map(b => String(b.params.flag)));
+        return { ...ev, body: [...kept, ...keys.filter(k => !have.has(k)).map(flagBlock), ...others] };
+    });
+    if (!placed && keys.length) next.unshift({ id: newBlockId(), kind: 'event', trigger: 'moveData', triggerParams: {}, body: keys.map(flagBlock) });
+    return { ...(blocks && typeof blocks === 'object' ? blocks : {}), triggers: next };
+}
+
+/** The move's flags after a block editor save: the flag blocks, plus the Multi-hit field's own flag. */
+export function flagsFromBlocks(blocks: any, previous: Record<string, any> | null | undefined): Record<string, any> {
+    const fromBlocks = moveDataFields(blocks).flags || {};
+    return { ...(previous?.multihit ? { multihit: 1 } : {}), ...Object.fromEntries(Object.keys(fromBlocks).map(k => [k, 1])) };
+}
+
 // ==================== move data <-> Move effect blocks ====================
 // Each Move effect block stands for a data field of the Showdown move. This
 // table is the one place that says which, for the export and for the battle.

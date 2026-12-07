@@ -99,3 +99,20 @@ test('the export skips a field the code already sets', () => {
     assert.match(all, /recoil: \[1,4\],/);
     assert.doesNotMatch(showdownModifierLines(move, 'recoil: [1, 3]').join('\n'), /recoil/);
 });
+
+test('the detailed description uses Smogon\'s long words', async () => {
+    const { modifierDetail } = await import('../js/features/move-modifiers.ts');
+    const lines = modifierDetail(withEffects([
+        { kind: 'status', who: 'target', status: 'tox', chance: 100 },
+        { kind: 'boost', who: 'self', stat: 'def', stages: -1, chance: 100 },
+        { kind: 'boost', who: 'self', stat: 'spd', stages: -1, chance: 100 },
+        { kind: 'volatile', who: 'target', volatile: 'flinch', chance: 30 }
+    ], { knockOff: 1.5, noRepeat: 2 }), 'Physical');
+    assert.deepEqual(lines.slice(0, 3), [
+        'Badly poisons the target.',
+        "Lowers the user's Defense and Special Defense by 1 stage.",
+        'Has a 30% chance to make the target flinch.'
+    ]);
+    assert.ok(lines.some(l => l.startsWith('If the target is holding an item that can be removed, it is lost and this move\'s power is multiplied by 1.5.')));
+    assert.ok(lines.includes('This move cannot be selected if it was the last move used by the user.'));
+});

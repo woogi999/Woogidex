@@ -29,32 +29,35 @@ import type { CollectionTab, Fakemon, Folder, LibraryKind } from '../../types.ts
  */
 export type Column = { label: string; cls: string; sort?: string; high?: boolean };
 
+// Draft, Vanilla or Edited: a column of its own, never inside the name cell
+const STATUS_COL: Column = { label: '', cls: 'col-tag' };
+
 const STATS: Array<[string, string]> = [['hp', 'HP'], ['atk', 'Atk'], ['def', 'Def'], ['spa', 'SpA'], ['spd', 'SpD'], ['spe', 'Spe']];
 
 export const COLUMNS: Record<CollectionTab, Column[]> = {
     fakemon: [
-        { label: '', cls: 'col-icon' }, { label: '#', cls: 'col-num', sort: 'number' }, { label: 'Name', cls: 'col-name', sort: 'name' },
+        { label: '', cls: 'col-icon' }, { label: '#', cls: 'col-num', sort: 'number' }, { label: 'Name', cls: 'col-name', sort: 'name' }, STATUS_COL,
         { label: 'Types', cls: 'col-types' }, { label: 'Abilities', cls: 'col-abilities' },
         ...STATS.map(([key, label]) => ({ label, cls: 'col-stat', sort: key, high: true })), { label: 'BST', cls: 'col-stat col-bst', sort: 'bst', high: true }
     ],
     // moves and abilities are text only, as their grid tiles are: no icon column
     moves: [
-        { label: 'Name', cls: 'col-name', sort: 'name' }, { label: 'Type', cls: 'col-types', sort: 'type' },
+        { label: 'Name', cls: 'col-name', sort: 'name' }, STATUS_COL, { label: 'Type', cls: 'col-types', sort: 'type' },
         { label: 'Cat.', cls: 'col-cat', sort: 'category' }, { label: 'Power', cls: 'col-stat', sort: 'power', high: true },
         { label: 'Acc.', cls: 'col-stat', sort: 'accuracy', high: true }, { label: 'PP', cls: 'col-stat', sort: 'pp', high: true },
         { label: 'Description', cls: 'col-desc' }
     ],
-    abilities: [{ label: 'Name', cls: 'col-name', sort: 'name' }, { label: 'Description', cls: 'col-desc' }],
+    abilities: [{ label: 'Name', cls: 'col-name', sort: 'name' }, STATUS_COL, { label: 'Description', cls: 'col-desc' }],
     items: [
-        { label: '', cls: 'col-icon' }, { label: 'Name', cls: 'col-name', sort: 'name' }, { label: 'Kind', cls: 'col-cat' },
+        { label: '', cls: 'col-icon' }, { label: 'Name', cls: 'col-name', sort: 'name' }, STATUS_COL, { label: 'Kind', cls: 'col-cat' },
         { label: 'Description', cls: 'col-desc' }
     ],
     types: [
-        { label: '', cls: 'col-icon' }, { label: 'Name', cls: 'col-name', sort: 'name' }, { label: 'Strong vs', cls: 'col-stat' },
+        { label: '', cls: 'col-icon' }, { label: 'Name', cls: 'col-name', sort: 'name' }, STATUS_COL, { label: 'Strong vs', cls: 'col-stat' },
         { label: 'Weak to', cls: 'col-stat' }, { label: 'Fakémon', cls: 'col-stat' }, { label: 'Description', cls: 'col-desc' }
     ],
     conditions: [
-        { label: '', cls: 'col-icon' }, { label: 'Name', cls: 'col-name', sort: 'name' }, { label: 'Lasts', cls: 'col-stat' },
+        { label: '', cls: 'col-icon' }, { label: 'Name', cls: 'col-name', sort: 'name' }, STATUS_COL, { label: 'Lasts', cls: 'col-stat' },
         { label: 'Fakémon', cls: 'col-stat' }, { label: 'Description', cls: 'col-desc' }
     ]
 };
@@ -96,17 +99,21 @@ export function IconCell({ children, plain }: { children: ReactNode; plain?: boo
     return <td className="col-icon"><span className={`card-art dex-art${plain ? ' dex-art-plain' : ''}`}>{children}</span></td>;
 }
 
-/** The name, then what it is: its status, "Vanilla" or "Edited", and a pin. */
+/** Two cells: the name with its pin, then the Status column (Draft, "Vanilla" or "Edited"). */
 export function NameCell({ name, status, tag, pinned }: { name: string; status?: ReactNode; tag?: string; pinned?: boolean }) {
     return (
-        <td className="col-name">
-            <span className="dex-name">
-                <span className="card-name dex-name-text" title={name}>{name || 'Unnamed'}</span>
+        <>
+            <td className="col-name">
+                <span className="dex-name">
+                    <span className="card-name dex-name-text" title={name}>{name || 'Unnamed'}</span>
+                    {pinned && <Icon name="pin" size={12} className="dex-pin" aria-label="Pinned" />}
+                </span>
+            </td>
+            <td className="col-tag">
                 {status}
                 {tag && <span className="vanilla-card-tag vanilla-card-tag-inline">{tag}</span>}
-                {pinned && <Icon name="pin" size={12} className="dex-pin" aria-label="Pinned" />}
-            </span>
-        </td>
+            </td>
+        </>
     );
 }
 

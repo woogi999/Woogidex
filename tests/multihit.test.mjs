@@ -87,3 +87,14 @@ test('a damage estimate uses the mainline average', () => {
     assert.equal(multihitPowerFactor({ multihit: 3, multihitStyle: 'rising' }), 6);
     assert.equal(multihitPowerFactor({}), 1);
 });
+
+test('the multi-hit description follows each form, in Smogon\'s words', async () => {
+    const { multihitDescription, readMultihit } = await import('../js/features/multihit.ts');
+    const s = (patch) => ({ ...readMultihit({}), on: true, ...patch });
+    assert.equal(multihitDescription(s({ min: 2, max: 5 }), 25), 'Hits 2-5 times in one turn.');
+    assert.equal(multihitDescription(s({ min: 3, max: 3, style: 'rising', everyHit: true }), 20), 'Hits 3 times. Each hit can miss, but power rises.');
+    assert.equal(multihitDescription(s({ min: 10, max: 10, everyHit: true }), 20), 'Hits 10 times. Each hit can miss.');
+    const long = multihitDescription(s({ min: 3, max: 3, style: 'rising', growth: 'linear' }), 20, true);
+    assert.match(long, /^Hits three times\. Power increases to 40 for the second hit and 60 for the third hit\./);
+    assert.match(multihitDescription(s({ min: 2, max: 5 }), 25, true), /35% chance to hit two or three times.*Skill Link Ability, this move will always hit five times\.$/);
+});

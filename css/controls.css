@@ -137,7 +137,7 @@
 }
 /* one size everywhere: a pill does not change with its place or its word.
    Long custom type names clip at the edge. */
-:root { --type-pill-w: 64px; --type-pill-h: 20px; }
+:root { --type-pill-w: 72px; --type-pill-h: 20px; }
 .type-badge, .type-pill {
     width: var(--type-pill-w); min-width: var(--type-pill-w); max-width: var(--type-pill-w); height: var(--type-pill-h);
     padding: 0 4px; gap: 3px; font-size: 10px; line-height: 1; letter-spacing: .02em;
@@ -266,13 +266,17 @@ html.type-icons :is(.type-badge, .type-pill):is(.type-bug, .type-dark, .type-dra
    the (?) beside a label; its panel holds the longer explanation
    (js/app/components/HelpTip.tsx) */
 .help-tip {
-    display: inline-grid; place-items: center; flex: 0 0 auto;
-    width: 17px; height: 17px; margin: 0 0 0 5px; padding: 0;
-    border: 1.5px solid currentColor; border-radius: 50%;
+    position: relative; display: inline-grid; place-items: center; flex: 0 0 auto; align-self: center;
+    width: 15px; height: 15px; margin: 0 0 0 6px; padding: 0;
+    border: 1.25px solid currentColor; border-radius: 50%;
     background: none; color: var(--text-muted); cursor: help;
-    font: 800 10.5px/1 var(--font-sans); vertical-align: -3px;
+    font: 700 9.5px/1 var(--font-sans); vertical-align: -2px;
     transition: var(--t-ui);
 }
+/* a 27px touch target, with no change to the layout */
+.help-tip::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+/* the first thing on a line: no gap in front of it */
+.help-tip:first-child { margin-left: 0; }
 .help-tip:hover, .help-tip[aria-expanded="true"] { color: var(--accent); }
 .help-tip.is-pinned { background: var(--accent); border-color: var(--accent); color: #fff; }
 .help-tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -1,9 +1,8 @@
 // What a quick command shows in the palette (js/app/shell/QuickSearch.tsx):
-// types as the site's type pills with their icons, move categories as the
+// types as the site's type pills (Settings > Type icons decides the icon), move categories as the
 // category badges, a damage calc as a card with HP bars, and a sum as a big
 // answer. The data is js/features/commands-model.ts.
 
-import { TYPE_ICON_FILES } from '../../features/custom-types.ts';
 import type { CalcOut, Result, Row, TypeGroup } from '../../features/commands-model.ts';
 import { CategoryBadge } from '../components/MoveCategory.tsx';
 import { Icon } from '../components/Icon.tsx';
@@ -14,12 +13,11 @@ export const COMMAND_ICONS: Record<string, string> = {
     coverage: 'bolt', learn: 'academic-cap', randpoke: 'sparkles', calc: 'calculator', bulk: 'scale'
 };
 
-/** A type pill with the type's symbol in it. */
+/** The site's own type pill: the same box and the same Type icons setting as every other page. */
 export function QsType({ type }: { type: string }) {
     const key = type.toLowerCase();
     return (
-        <span className={`type-pill type-${key} qs-type`}>
-            {TYPE_ICON_FILES.has(key) && <img src={`assets/types/${key}.svg`} alt="" draggable={false} />}
+        <span className={`type-pill type-${key}`}>
             {type}
         </span>
     );

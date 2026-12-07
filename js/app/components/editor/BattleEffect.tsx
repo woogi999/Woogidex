@@ -64,10 +64,9 @@ export function BattleEffect({ kind, blocks, code, setCode, openBlocks, modifier
             <div className="battle-effect-head">
                 <h4 id={`battle-effect-${kind}`}>Battle effect</h4>
                 <div className="segmented battle-effect-tabs" role="tablist" aria-label="How to make it">
-                    {tabs.map(([id, label, icon, filled]) => (
+                    {tabs.map(([id, label, icon]) => (
                         <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => pick(id)}>
                             <Icon name={icon} size={15} />{label}
-                            {filled && <span className="battle-effect-dot" aria-label="(has something)" />}
                         </button>
                     ))}
                 </div>

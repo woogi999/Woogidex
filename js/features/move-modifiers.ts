@@ -366,6 +366,95 @@ export function modifierSummary(mods: MoveModifiers, category: string, behavesLi
     return out;
 }
 
+// ==================== the detailed description ====================
+// Smogon's long descriptions (Showdown's `desc`): whole sentences, the full
+// stat names and the edge cases a player asks about. The short ones above
+// are Showdown's `shortDesc`.
+
+const LONG_STAT: Record<string, string> = {
+    atk: 'Attack', def: 'Defense', spa: 'Special Attack', spd: 'Special Defense', spe: 'Speed', accuracy: 'accuracy', evasion: 'evasiveness'
+};
+const LONG_STATUS: Record<StatusId, string> = {
+    brn: 'burn the target', par: 'paralyze the target', psn: 'poison the target', tox: 'badly poison the target', slp: 'cause the target to fall asleep', frz: 'freeze the target'
+};
+const LONG_VOLATILE: Record<VolatileId, string> = {
+    flinch: 'make the target flinch', confusion: 'confuse the target', attract: 'cause the target to become infatuated',
+    taunt: 'taunt the target for 3 turns', encore: 'make the target repeat its last move for 3 turns', torment: 'torment the target',
+    healblock: 'prevent the target from healing for 5 turns', embargo: 'prevent the target from using its item for 5 turns',
+    leechseed: 'seed the target, which drains 1/8 of its maximum HP each turn', yawn: 'make the target drowsy, so it falls asleep at the end of the next turn',
+    partiallytrapped: 'trap the target for 4 or 5 turns and deal 1/8 of its maximum HP at the end of each turn',
+    nightmare: 'give a sleeping target a nightmare, which deals 1/4 of its maximum HP each turn', curse: 'curse the target, which deals 1/4 of its maximum HP each turn'
+};
+const longList = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]);
+const stageWord = (n: number) => `${Math.abs(n)} stage${Math.abs(n) === 1 ? '' : 's'}`;
+const longBoost = (who: Who, stats: string[], stages: number) =>
+    `${stages > 0 ? 'raise' : 'lower'} the ${who === 'self' ? 'user' : 'target'}'s ${longList(stats.map(s => LONG_STAT[s] || s))} by ${stageWord(stages)}`;
+
+/** One effect in Smogon's long words: "Has a 10% chance to burn the target." */
+export function effectDetail(e: { kind: string; who?: Who; status?: string; volatile?: string; stat?: string; stages?: number }, chance: number, statusMove: boolean): string {
+    const phrase = e.kind === 'boost' ? longBoost(e.who || 'target', [e.stat || 'atk'], e.stages || 0)
+        : e.kind === 'status' ? LONG_STATUS[e.status as StatusId] || `give the target ${e.status}`
+        : LONG_VOLATILE[e.volatile as VolatileId] || `give the target ${e.volatile}`;
+    // "burn the target" becomes "Burns the target." and "badly poison" becomes "Badly poisons"
+    if (statusMove || chance >= 100) return `${upper(phrase).replace(/^(Badly )?([A-Za-z]+)/, (_, badly = '', verb) => `${badly}${verb}s`)}.`;
+    return `Has a ${chance}% chance to ${phrase}.`;
+}
+export const drainDetail = (p: number) => `The user recovers ${p}% of the HP lost by the target, rounded half up. If Big Root is held by the user, the HP recovered is 1.3x normal, rounded half down.`;
+export const recoilDetail = (p: number) => `If the target lost HP, the user takes recoil damage equal to ${p}% of the HP lost by the target, rounded half up, but not less than 1 HP.`;
+export const healDetail = (p: number, statusMove: boolean) => (statusMove
+    ? `The user restores ${p}% of its maximum HP, rounded half up.`
+    : `After it hits, the user restores ${p}% of its maximum HP, rounded half up.`);
+export const critDetail = (level: CritLevel | number) => (level === 'always' ? 'This move is always a critical hit unless the target is under the effect of Lucky Chant or has the Battle Armor or Shell Armor Abilities.'
+    : level === 'veryhigh' || Number(level) >= 3 ? 'Has a very high chance for a critical hit.' : 'Has a higher chance for a critical hit.');
+const TOGGLE_DETAIL: Partial<Record<keyof MoveModifiers, string>> = {
+    forceSwitch: 'The target is forced to switch out and be replaced with a random unfainted ally. Fails if the target is the last unfainted Pokémon in its party, or if the target used Ingrain previously or has the Suction Cups Ability.',
+    breaksProtect: 'If this move is successful, it breaks through the target\'s Baneful Bunker, Detect, King\'s Shield, Protect, or Spiky Shield for this turn, allowing other Pokémon to attack the target normally. Quick Guard and Wide Guard on the target\'s side also break for this turn.',
+    ohko: 'Deals damage to the target equal to the target\'s maximum HP. Ignores accuracy and evasiveness modifiers. This attack\'s accuracy is equal to (user\'s level - target\'s level + 30)%, and fails if the target is at a higher level. Pokémon with the Sturdy Ability are immune.',
+    selfdestruct: 'The user faints after using this move, even if this move fails for having no target.',
+    thawsTarget: 'The target thaws out if it is frozen.',
+    sleepUsable: 'This move can be used while the user is asleep.'
+};
+export const knockOffDetail = (x: number) => `If the target is holding an item that can be removed, it is lost and this move's power is multiplied by ${x}. This move cannot cause Pokémon with the Sticky Hold Ability to lose their held item. Items like Mega Stones and Z-Crystals cannot be removed.`;
+export const pursuitDetail = (x: number) => `If an opposing Pokémon switches out this turn, this move hits that Pokémon before it leaves the field, even if it was not the original target. Power is multiplied by ${x} and no accuracy check is done if the user hits an opponent switching out.`;
+export const noRepeatDetail = (n: number) => (n <= 2 ? 'This move cannot be selected if it was the last move used by the user.'
+    : `This move cannot be selected if the user used it in each of its last ${n - 1} turns. Switching out resets the count.`);
+
+/** Each modifier in Smogon's long words, for the detailed description. */
+export function modifierDetail(mods: MoveModifiers, category: string, behavesLikeName = ''): string[] {
+    const m = readModifiers({ modifiers: mods });
+    const status = category === 'Status';
+    const out: string[] = [];
+    // sure stat changes for the same Pokémon by the same amount share a sentence (Close Combat)
+    const merged = new Map<string, { who: Who; stages: number; stats: string[]; at: number }>();
+    for (const e of m.effects) {
+        if (e.kind === 'boost' && (status || e.chance >= 100)) {
+            const key = `${e.who}|${e.stages}`;
+            const g = merged.get(key);
+            if (g) { g.stats.push(e.stat!); continue; }
+            merged.set(key, { who: e.who, stages: e.stages || 0, stats: [e.stat!], at: out.length });
+            out.push('');
+            continue;
+        }
+        out.push(effectDetail(e, e.chance, status));
+    }
+    for (const g of merged.values()) out[g.at] = `${upper(longBoost(g.who, g.stats, g.stages)).replace(/^(Raise|Lower)/, '$1s')}.`;
+    if (!status && m.drain) out.push(drainDetail(m.drain));
+    if (!status && m.recoil) out.push(recoilDetail(m.recoil));
+    if (m.heal) out.push(healDetail(m.heal, status));
+    if (!status && m.crit !== 'normal') out.push(critDetail(m.crit));
+    if (!status && m.ignoreDefensive) out.push('Ignores the target\'s stat stage changes, including evasiveness.');
+    else if (!status && m.ignoreEvasion) out.push('Ignores the target\'s evasiveness.');
+    for (const [key, words] of Object.entries(TOGGLE_DETAIL) as Array<[keyof MoveModifiers, string]>) {
+        if (!m[key] || (status && (key === 'ohko' || key === 'thawsTarget'))) continue;
+        out.push(words);
+    }
+    if (!status && m.knockOff) out.push(knockOffDetail(m.knockOff));
+    if (!status && m.pursuit) out.push(pursuitDetail(m.pursuit));
+    if (m.noRepeat) out.push(noRepeatDetail(m.noRepeat));
+    if (m.behavesLike) out.push(`Has the same effects as ${behavesLikeName || m.behavesLike}.`);
+    return out;
+}
+
 const SKIP_WHEN_WRITTEN = ['secondaries', 'status', 'volatileStatus', 'boosts', 'self', 'drain', 'recoil', 'heal', 'critRatio', 'willCrit',
     'breaksProtect', 'ohko', 'selfSwitch', 'forceSwitch', 'ignoreDefensive', 'ignoreEvasion', 'thawsTarget', 'sleepUsable', 'selfdestruct'];
 
@@ -423,13 +512,15 @@ export const hasModifiers = (move: any) => modifierFields(readModifiers(move), m
 export type EffectSource = 'modifiers' | 'blocks';
 /**
  * Which one runs in battle and goes into the export: the Modifiers or the
- * Blocks, never both. The move editor's Battle effect switch picks it. A move
- * saved before the switch existed uses its modifiers when it has any.
- * Hand-written code (the Code tab) always runs on top.
+ * Blocks, never both. The move editor's Battle effect switch picks it.
+ * Modifiers is the default: a move saved before the switch existed uses its
+ * blocks only when it has blocks and no modifiers. Hand-written code (the
+ * Code tab) always runs on top.
  */
 export function effectSourceOf(move: any): EffectSource {
     if (move?.effectSource === 'modifiers' || move?.effectSource === 'blocks') return move.effectSource;
-    return hasModifiers(move) ? 'modifiers' : 'blocks';
+    const triggers = move?.blocks?.triggers;
+    return !hasModifiers(move) && Array.isArray(triggers) && triggers.length > 0 ? 'blocks' : 'modifiers';
 }
 
 /** The Showdown data fields the modifiers set, for turning them into blocks. */

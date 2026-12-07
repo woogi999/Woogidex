@@ -130,26 +130,26 @@ export function deleteCustomFlag(key: string) {
 
 /** [short, detailed] for each built-in flag. An empty short leaves it to the detailed one. */
 const FLAG_WORDS: Record<string, [string, string]> = {
-    pivot: ['User switches out after damaging the target.', 'After it hits, the user switches out to a Pokémon of its choice.'],
-    charge: ['Charges turn 1. Hits turn 2.', 'The user charges on the first turn and attacks on the second.'],
-    recharge: ['User cannot move next turn.', 'The user must recharge and cannot move on the turn after.'],
-    thawing: ['Thaws user.', 'If the user is frozen, this move thaws it out.'],
-    protect: ['Bypasses Protect and Detect.', 'Goes through Protect, Detect and similar moves.'],
-    bypasssub: ['Hits through Substitute.', 'Goes through a Substitute.'],
-    highcrit: ['High critical hit ratio.', 'Has a higher chance to land a critical hit.'],
-    reflectable: ['', 'Magic Coat and Magic Bounce cannot reflect it.'],
-    snatch: ['', 'Snatch cannot steal it.'],
-    contact: ['', 'Makes contact, so Rough Skin, Static and similar effects trigger.'],
-    punch: ['', 'A punching move: Iron Fist boosts it.'],
-    slicing: ['', 'A slicing move: Sharpness boosts it.'],
-    sound: ['', 'A sound move: it goes through Substitute, and Soundproof blocks it.'],
-    bite: ['', 'A biting move: Strong Jaw boosts it.'],
-    bullet: ['', 'A ball or bomb move: Bulletproof blocks it.'],
-    pulse: ['', 'A pulse or aura move: Mega Launcher boosts it.'],
-    wind: ['', 'A wind move: it triggers Wind Rider and Wind Power.'],
-    dance: ['', 'A dance move: Dancer copies it.'],
-    powder: ['', 'A powder move: Grass types and Overcoat ignore it.'],
-    heal: ['', 'A healing move: Heal Block stops it.']
+    pivot: ['User switches out after damaging the target.', 'If this move is successful and the user has not fainted, the user switches out even if it is trapped and is replaced immediately by a selected party member. The user does not switch out if there are no unfainted party members.'],
+    charge: ['Charges turn 1. Hits turn 2.', 'This attack charges on the first turn and executes on the second. If the user is holding a Power Herb, the move completes in one turn.'],
+    recharge: ['User cannot move next turn.', 'If this move is successful, the user must recharge on the following turn and cannot select a move.'],
+    thawing: ['Thaws user.', 'The user thaws out if it is frozen.'],
+    protect: ['Bypasses Protect and Detect.', 'This move is not blocked by Detect, Protect, or similar moves.'],
+    bypasssub: ['Hits through Substitute.', 'This move ignores a substitute.'],
+    highcrit: ['High critical hit ratio.', 'Has a higher chance for a critical hit.'],
+    reflectable: ['', 'This move is not bounced back by Magic Coat or the Magic Bounce Ability.'],
+    snatch: ['', 'This move cannot be stolen by Snatch.'],
+    contact: ['', 'Makes contact with the target.'],
+    punch: ['', 'The power of this move is boosted by the Iron Fist Ability.'],
+    slicing: ['', 'The power of this move is boosted by the Sharpness Ability.'],
+    sound: ['', 'This is a sound-based move: it ignores a substitute, and Pokémon with the Soundproof Ability are immune.'],
+    bite: ['', 'The power of this move is boosted by the Strong Jaw Ability.'],
+    bullet: ['', 'Pokémon with the Bulletproof Ability are immune.'],
+    pulse: ['', 'The power of this move is boosted by the Mega Launcher Ability.'],
+    wind: ['', 'This is a wind move: it activates the Wind Power and Wind Rider Abilities.'],
+    dance: ['', 'This is a dance move: the Dancer Ability copies it.'],
+    powder: ['', 'This is a powder move: Grass-type Pokémon and Pokémon with the Overcoat Ability or Safety Goggles are immune.'],
+    heal: ['', 'This move cannot be used while the user is affected by Heal Block.']
 };
 // only a status move can be reflected or snatched; the Multi-hit field writes its own words
 const STATUS_ONLY_FLAGS = new Set(['reflectable', 'snatch']);
@@ -166,7 +166,7 @@ export function flagSentences(flags: Record<string, any> | null | undefined, cat
         if (!on(f.key) || f.key === 'multihit') continue;
         const words = FLAG_WORDS[f.key];
         let line = words ? words[detailed ? 1 : 0] : (detailed ? f.desc : '');
-        if (f.key === 'pivot' && category === 'Status') line = detailed ? 'The user switches out to a Pokémon of its choice.' : 'User switches out.';
+        if (f.key === 'pivot' && category === 'Status' && !detailed) line = 'User switches out.';
         if (line) out.push(line);
     }
     if (detailed) {

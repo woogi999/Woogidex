@@ -103,6 +103,43 @@ export function multihitSummary(setting: MultihitSetting, basePower: unknown): s
     return `${count}${odds} Power by hit: ${shown}.${miss}`;
 }
 
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const word = (n: number) => NUMBER_WORDS[n] || String(n);
+
+/**
+ * The multi-hit part of a move's description, in Smogon's words. The short
+ * one is Showdown's shortDesc ("Hits 2-5 times in one turn."), the detailed
+ * one its desc, with the odds, Skill Link, the accuracy checks and the power
+ * of each hit when it rises.
+ */
+export function multihitDescription(setting: MultihitSetting, basePower: unknown, detailed = false): string {
+    if (!setting.on) return '';
+    const { min, max } = setting;
+    const fixed = min === max;
+    const rising = setting.style === 'rising';
+    const bp = Math.max(0, Number(basePower) || 0);
+    const step = cleanStep(setting.growth, setting.step);
+    const powers = bp ? Array.from({ length: max }, (_, i) => risingPower(bp, i + 1, setting.growth, step)) : [];
+    if (!detailed) {
+        const count = fixed ? `Hits ${min} times` : `Hits ${min}-${max} times`;
+        if (rising && setting.everyHit) return `${count}. Each hit can miss, but power rises.`;
+        if (rising) return `${count}. Power rises with each hit.`;
+        if (setting.everyHit) return `${count}. Each hit can miss.`;
+        return `${count} in one turn.`;
+    }
+    const parts: string[] = [fixed ? `Hits ${word(min)} times.` : `Hits ${word(min)} to ${word(max)} times.`];
+    if (min === 2 && max === 5) parts.push('Has a 35% chance to hit two or three times and a 15% chance to hit four or five times.');
+    if (rising && powers.length > 1) {
+        const later = powers.slice(1).map((p, i) => `${p} for the ${['second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][i]} hit`);
+        parts.push(`Power increases to ${later.length > 1 ? `${later.slice(0, -1).join(', ')} and ${later[later.length - 1]}` : later[0]}.`);
+    } else if (rising) parts.push('Power increases with each hit.');
+    if (setting.everyHit) parts.push('This move checks accuracy for each hit, and the attack ends if the target avoids a hit.');
+    parts.push('If one of the hits breaks the target\'s substitute, it will take damage for the remaining hits.');
+    if (!fixed) parts.push(`If the user has the Skill Link Ability, this move will always hit ${word(max)} times.`);
+    else if (setting.everyHit) parts.push('If the user has the Skill Link Ability, this move will only check accuracy once.');
+    return parts.join(' ');
+}
+
 /** The hit count for a damage estimate, and how much base power it is worth in total. */
 export function multihitPowerFactor(move: any): number {
     const s = readMultihit(move);

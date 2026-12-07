@@ -148,3 +148,22 @@ test('a bad field name in move data is left out', () => {
     const blocks = { triggers: [{ trigger: 'moveData', body: [{ action: 'moveDataRaw', params: { field: 'a}; evil(); ({b', value: '1' } }] }] };
     assert.deepEqual(moveDataFields(blocks), {});
 });
+
+test('a move\'s flags become flag blocks, and the blocks give the flags back', async () => {
+    const { syncFlagBlocks, flagsFromBlocks } = await import('../js/editor/code-to-blocks.ts');
+    const burn = { id: 'b1', kind: 'action', action: 'moveStatus', params: { status: 'brn' } };
+    const old = { id: 'b2', kind: 'action', action: 'moveFlag', params: { flag: 'sound' } };
+    const blocks = { triggers: [{ id: 'e1', kind: 'event', trigger: 'moveData', triggerParams: {}, body: [old, burn] }] };
+    const synced = syncFlagBlocks(blocks, { contact: 1, punch: 1, multihit: 1 });
+    const body = synced.triggers[0].body;
+    // the lost flag goes, the new ones come in, other blocks stay, multihit stays out
+    assert.deepEqual(body.filter(b => b.action === 'moveFlag').map(b => b.params.flag).sort(), ['contact', 'punch']);
+    assert.ok(body.includes(burn));
+    assert.deepEqual(flagsFromBlocks(synced, { multihit: 1, sound: 1 }), { multihit: 1, contact: 1, punch: 1 });
+    // no "What this move does" event yet: one is made for the flags
+    const made = syncFlagBlocks({ triggers: [] }, { pivot: 1 });
+    assert.equal(made.triggers[0].trigger, 'moveData');
+    assert.deepEqual(made.triggers[0].body.map(b => b.params.flag), ['pivot']);
+    // a bad key is never written into a block
+    assert.equal(syncFlagBlocks({ triggers: [] }, { 'bad key!': 1 }).triggers.length, 0);
+});
