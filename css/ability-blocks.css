@@ -3,12 +3,29 @@
    link order in index.html = cascade order; later files override earlier ones.
    ==================== */
 
-/* explicit in-app reduce-motion toggle, independent of the OS-level prefers-reduced-motion query */
-html.reduce-motion, html.reduce-motion * {
+/* reduced motion (the in-app setting or the system preference): no UI
+   animation at all, fades included; each one ends on its last frame at once
+   (js/core/motion.ts stops the scripted ones). Art that animates itself keeps
+   going: data-own-motion. */
+html.reduce-motion :not([data-own-motion], [data-own-motion] *),
+html.reduce-motion :not([data-own-motion], [data-own-motion] *)::before,
+html.reduce-motion :not([data-own-motion], [data-own-motion] *)::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    :not([data-own-motion], [data-own-motion] *), :not([data-own-motion], [data-own-motion] *)::before, :not([data-own-motion], [data-own-motion] *)::after {
+        animation-duration: 0.001ms !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        transition-delay: 0s !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 .ability-code-badge { display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(168,85,247,.15);color:#a855f7;vertical-align:middle; }

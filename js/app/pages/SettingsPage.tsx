@@ -21,6 +21,7 @@ import { openUniversalMoves } from '../dialogs/universalMoves.tsx';
 import { openTierLists } from '../dialogs/tierMaker.tsx';
 import { PHONE_TAB_CHOICES, barLimits, barTabs, resetBarTabs, toggleBarTab } from '../shell/phoneTabs.ts';
 import { scrollPageTo } from '../../core/scroll-root.ts';
+import { ANIMATION_SPEEDS, animationSpeed, setAnimationSpeed } from '../../core/motion.ts';
 
 // A row: `setting` names a boolean in app.ts's BOOLEAN_SETTINGS (it gets a
 // switch); otherwise `control` draws whatever sits on the right. A group is
@@ -41,7 +42,8 @@ const CORE_SECTIONS: Section[] = [
                     ? `This device looks low-powered, so ${LANDING_PAGE ? "the front page's paint smudge starts off and " : ''}flat sprites start on to keep things smooth. Change them whenever you like.`
                     : null,
                 items: [
-                    { id: 'motion', setting: 'ReduceMotion', label: 'Reduce motion', desc: 'Stops the slides, fades and bounces. Turn it on if motion on screen makes you dizzy, or if pages feel slow.' },
+                    { id: 'motion', setting: 'ReduceMotion', label: 'Reduce motion', desc: 'Turns off every animation: slides, fades, bounces, menus and buttons. Turn it on if motion on screen makes you dizzy, or if pages feel slow.' },
+                    { id: 'speed', label: 'Animation speed', desc: 'How long animations take, like the setting in a phone\'s Developer Options. 2x takes twice as long. Videos, GIFs and animated art keep their own speed.', text: 'animation speed scale slow fast duration transition developer options', control: () => <AnimationSpeedSelect /> },
                     { id: 'blur', setting: 'OverlayBlur', label: 'Dim effects', desc: 'Darkens the page behind menus, the editor and windows, so what is in front is easier to read.' },
                     { id: 'sprites', setting: 'Use2DSprites', label: 'Use 2D sprites', desc: 'Shows flat pictures in place of the moving 3D models. They load faster and use less battery, so try it if an older phone gets slow or warm.' },
                     // the landing page's setting shows once the landing page does (js/core/flags.ts)
@@ -351,6 +353,18 @@ const THEMES = [
     { dark: false, label: 'Light', note: 'Bright and clean. Easy to read in daylight.' },
     { dark: true, label: 'Dark', note: 'Easy on the eyes at night.' }
 ];
+
+/** Animation speed: a duration multiplier for every UI animation (js/core/motion.ts). */
+function AnimationSpeedSelect() {
+    const [speed, setSpeed] = useState(animationSpeed);
+    const off = !!api.getReduceMotion?.();
+    return (
+        <select aria-label="Animation speed" value={speed} disabled={off} title={off ? 'Reduce motion is on, so nothing animates' : undefined}
+            onChange={e => { const v = Number(e.target.value); setAnimationSpeed(v); setSpeed(v); }}>
+            {ANIMATION_SPEEDS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+        </select>
+    );
+}
 
 function ThemePicker() {
     const dark = !!api.isDarkModeEnabled?.();

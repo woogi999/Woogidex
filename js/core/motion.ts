@@ -7,8 +7,12 @@
 // The thesis: motion explains where things come from and go to. It is quick
 // feedback, and nothing waits on an animation.
 //
-// Reduced motion (the setting or the system preference) keeps fades and
-// drops movement. .low-end drops the staggers.
+// Reduced motion (the setting or the system preference) stops every UI
+// animation, fades included (animationScale() is 0). The Animation speed
+// setting stretches or shortens all of them, like the animator duration
+// scale in a phone's Developer Options. .low-end drops the staggers.
+// Videos, GIFs and art that animates itself are not UI and keep their speed;
+// mark such an element data-own-motion.
 
 import { effectiveZoom } from './ui-scale.ts';
 import { gsap } from 'gsap';
@@ -28,8 +32,54 @@ const entering = new WeakMap<Element, Animation>();
 /** Plays one entrance on `el`, stopping the one before it. */
 function enter(el: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
     entering.get(el)?.cancel();
-    const run = (el as HTMLElement).animate?.(frames, options);
+    const scale = animationScale();
+    if (scale === 0) return;
+    const run = (el as HTMLElement).animate?.(frames, { ...options, duration: Number(options.duration || 0) * scale, delay: (options.delay || 0) * scale });
     if (run) entering.set(el, run);
+}
+
+// ==================== animation speed ====================
+const SPEED_KEY = 'woogidex-animation-speed';
+/** The choices, as duration multipliers: 2 makes every animation take twice as long. */
+export const ANIMATION_SPEEDS: Array<[number, string]> = [[0.5, '0.5x (faster)'], [1, '1x (normal)'], [1.5, '1.5x'], [2, '2x'], [5, '5x'], [10, '10x (slowest)']];
+
+/** The chosen speed, saved on this device. */
+export function animationSpeed(): number {
+    const v = Number(localStorage.getItem(SPEED_KEY));
+    return ANIMATION_SPEEDS.some(([s]) => s === v) ? v : 1;
+}
+/** How long animations take, as a multiplier: 0 with reduced motion (no animation at all). */
+export function animationScale(): number {
+    return reducedMotion() ? 0 : animationSpeed();
+}
+export function setAnimationSpeed(v: number) {
+    if (v === 1) localStorage.removeItem(SPEED_KEY); else localStorage.setItem(SPEED_KEY, String(v));
+    applyMotion();
+}
+
+// GSAP through its global clock; CSS through each transition and animation as it starts
+function applyMotion() {
+    const scale = animationScale();
+    gsap.globalTimeline.timeScale(scale === 0 ? 1000 : 1 / scale);
+}
+function pace(event: Event) {
+    const scale = animationScale();
+    // 1: nothing to change. 0: the reduce-motion CSS (css/ability-blocks.css) already ends them at once
+    if (scale === 1 || scale === 0) return;
+    const el = event.target;
+    if (!(el instanceof Element) || el.closest('[data-own-motion]')) return;
+    for (const run of el.getAnimations({ subtree: true })) {
+        if ((run.effect as KeyframeEffect | null)?.target !== el || run.playbackRate !== 1) continue;
+        if (run instanceof CSSTransition || run instanceof CSSAnimation) run.playbackRate = 1 / scale;
+    }
+}
+if (typeof document !== 'undefined') {
+    document.addEventListener('transitionrun', pace, true);
+    document.addEventListener('animationstart', pace, true);
+    // the Reduce motion setting is a class on <html>; the system preference can change too
+    new MutationObserver(applyMotion).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', applyMotion);
+    applyMotion();
 }
 
 // A click that blocks the page for a moment (React drawing a new page) must
