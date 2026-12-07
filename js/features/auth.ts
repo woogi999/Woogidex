@@ -1262,6 +1262,22 @@ function avatarFileProblem(file) {
     return '';
 }
 
+/** Whether badges you are given go on your profile by themselves. null when it cannot be read. */
+async function loadShowNewBadges(): Promise<boolean | null> {
+    if (!state.user) return null;
+    const client = await getClient();
+    const { data, error } = await client.from('profiles').select('show_new_badges').eq('id', state.user.id).maybeSingle();
+    return error || !data ? null : data.show_new_badges !== false;
+}
+
+/** Turns showing new badges on or off. Throws on failure. */
+async function saveShowNewBadges(on: boolean) {
+    if (!state.user) return;
+    const client = await getClient();
+    const { error } = await client.from('profiles').update({ show_new_badges: !!on }).eq('id', state.user.id);
+    if (error) throw error;
+}
+
 /** Saves which of your badges show beside your name. Throws on failure. */
 async function saveDisplayedBadges(keys) {
     if (!state.user) return;
@@ -1454,7 +1470,7 @@ export {
     openChangePasswordModal, closeChangePasswordModal, submitChangePasswordForm,
     requireAccount, invalidateProfile,
     showProfileView, showUserProfile, handleProfileRoute, exitProfileRoute, editOwnProfile, cancelEditOwnProfile, openProfileModal, closeProfileModal, renderProfilePage, renderProfileLoading,
-    saveProfileDetails, saveUsername, saveEmail, removeAccountEmail, saveDisplayedBadges, avatarFileProblem, bannerFileProblem, usernameChangesRemainingText,
+    saveProfileDetails, saveUsername, saveEmail, removeAccountEmail, saveDisplayedBadges, loadShowNewBadges, saveShowNewBadges, avatarFileProblem, bannerFileProblem, usernameChangesRemainingText,
     handleSignOutClick, updateAuthUI, promptUsernameIfMissing, submitAccountSetup, closeAccountSetupModal,
     fetchBadges, loadBadgeRows, currentRole, isStaff, isAdminOrDev, canDeleteAnyContent,
     fetchPermissions, recordAuthEvent

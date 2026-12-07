@@ -22,6 +22,7 @@ import { BANNER_PRESETS, BadgePicker, ProfileMons, bannerBackground } from '../c
 import { LazyArt } from '../components/community.tsx';
 import { ShieldedArt } from '../components/ShieldedArt.tsx';
 import { useStore } from '../store.ts';
+import { Switch } from './SettingsPage.tsx';
 import { useSlide, useSwipeTabs } from '../hooks.ts';
 import { RichText } from '../components/EmojiInput.tsx';
 import { Modal } from '../components/Modal.tsx';
@@ -692,6 +693,13 @@ function BadgesCard() {
     const [selected, setSelected] = useState<Set<string>>(() => new Set(initial));
     const [msg, setMsg] = useState<Message | null>(null);
     const [busy, setBusy] = useState(false);
+    // null until read, and when the database does not have the setting yet
+    const [autoShow, setAutoShow] = useState<boolean | null>(null);
+    useEffect(() => { api.loadShowNewBadges().then(setAutoShow, () => setAutoShow(null)); }, []);
+    async function toggleAutoShow(on: boolean) {
+        setAutoShow(on);
+        try { await api.saveShowNewBadges(on); } catch (e: any) { setAutoShow(!on); setMsg({ text: e?.message || 'Could not save that setting.' }); }
+    }
     async function save() {
         setBusy(true);
         setMsg(null);
@@ -711,6 +719,13 @@ function BadgesCard() {
                 <span className="profile-badge-count">{owned.filter(k => selected.has(k)).length} of {owned.length} shown</span>
             </div>
             <div className="profile-badges-selection"><BadgePicker owned={owned} selected={selected} onChange={setSelected} /></div>
+            {autoShow !== null && <div className="st-row st-row-static badge-auto-show">
+                <span className="st-row-text">
+                    <span className="st-label" id="badge-auto-show">Show new badges</span>
+                    <span className="st-desc">Badges you are given go on your profile by themselves.</span>
+                </span>
+                <span className="st-row-control"><Switch checked={autoShow} onChange={toggleAutoShow} labelledBy="badge-auto-show" /></span>
+            </div>}
             <Note message={msg} />
             <button className="btn btn-primary auth-submit-btn" type="button" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save Badge Display'}</button>
         </section>
