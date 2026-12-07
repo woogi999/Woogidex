@@ -7,6 +7,7 @@ import '../app/dialogs/community.tsx';
 import { getCommunityDexNumber } from './community-feed-model.ts';
 import { getCachedArt, getCachedArtBatch, putCachedArt, dropCachedArt } from '../core/art-cache.ts';
 import { artworkBlob, frameCount, maskedArtwork, artworkDataUri, isMaskedArtwork } from '../core/art-shield.ts';
+import { halvingStep } from '../core/thumbs.ts';
 import { confirmDialog } from '../core/confirm-dialog.ts';
 import { refreshCloudLimits } from './cloud-save.ts';
 import { cleanArtSets } from '../editor/art-sets.ts';
@@ -155,8 +156,11 @@ async function publishableSetImage(src: string, pixel: boolean): Promise<string>
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
     if (pixel) return canvas.toDataURL('image/png');
+    // lossless when it fits: WebP leaves blocks and halos around hard edges
+    const png = canvas.toDataURL('image/png');
+    if (png.length <= SET_IMAGE_MAX_CHARS) return png;
     let out = '';
-    for (const q of [0.9, 0.8, 0.7, 0.6]) {
+    for (const q of [0.92, 0.85, 0.75, 0.6]) {
         out = canvas.toDataURL('image/webp', q);
         if (!out.startsWith('data:image/webp')) return canvas.toDataURL('image/png');   // no WebP encoder
         if (out.length <= SET_IMAGE_MAX_CHARS) break;
@@ -1021,9 +1025,11 @@ function renderCommunityLanding() {
 // real artwork (see js/core/art-shield.ts on what protecting it can't mean).
 // rows from before this existed have no thumbnail and fall through to
 // observeCardArtwork()'s lazy path.
-// 384: a card shows about 185px, so 370 device pixels on a sharp screen.
-// It is also a whole multiple of the usual sprite sizes (96, 128, 192).
-const THUMB_MAX_PX = 384;
+// A card shows about 185px, so 370 device pixels on a sharp screen. The
+// thumbnail is the art halved until it is 512px or less (js/core/thumbs.ts).
+const THUMB_MAX_PX = 512;
+// set_mon_thumbnail() in Postgres refuses a thumbnail longer than 65536
+const THUMB_MAX_CHARS = 65_000;
 
 async function withThumbnail(mon) {
     mon = withoutNotebook(mon);
@@ -1088,21 +1094,28 @@ async function makeThumbnail(dataUri) {
         const blob = await artworkBlob(dataUri);
         if (!blob) return '';
         const bitmap = await createImageBitmap(blob);
-        // a whole-number step down (1/2, 1/3, ...): pixel art keeps every block the same size
-        const scale = 1 / Math.ceil(Math.max(bitmap.width, bitmap.height) / THUMB_MAX_PX);
-        const w = Math.max(1, Math.round(bitmap.width * scale));
-        const h = Math.max(1, Math.round(bitmap.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d')!;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(bitmap, 0, 0, w, h);
-        bitmap.close();
-        // Browsers that cannot encode webp silently return a png here, which at
-        // this size is still small enough to be worth it. 0.9: lower blurs the
-        // hard edges of pixel art.
-        return canvas.toDataURL('image/webp', 0.9);
+        try {
+            // halved again only when the picture cannot fit the cap
+            for (let step = halvingStep(Math.max(bitmap.width, bitmap.height), THUMB_MAX_PX); ; step *= 2) {
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(bitmap.width / step));
+                canvas.height = Math.max(1, Math.round(bitmap.height / step));
+                const ctx = canvas.getContext('2d')!;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                // lossless first: WebP leaves blocks and halos around hard edges
+                const png = canvas.toDataURL('image/png');
+                if (png.length <= THUMB_MAX_CHARS) return png;
+                for (const q of [0.92, 0.85]) {
+                    const webp = canvas.toDataURL('image/webp', q);
+                    if (!webp.startsWith('data:image/webp')) break;   // no WebP encoder
+                    if (webp.length <= THUMB_MAX_CHARS) return webp;
+                }
+                if (Math.max(canvas.width, canvas.height) <= 96) return '';
+            }
+        } finally {
+            bitmap.close();
+        }
     } catch (e: any) {
         log.warn('COMMUNITY', 'Thumbnail generation failed; card will lazy-load full art', e);
         return '';

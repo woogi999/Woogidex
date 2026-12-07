@@ -4,7 +4,7 @@
 // KB). Every collection card used to show that full image at ~180px, so a
 // collection of 100 Fakemon meant decoding 100 full pictures and holding them
 // all in GPU memory: slow scrolling and dropped frames on a phone, and the
-// tab being killed on a cheap one. A card now gets a ~384px WebP made once
+// tab being killed on a cheap one. A card now gets a 512px-or-less PNG made once
 // per session; the decode happens off the main thread where the browser
 // supports it (createImageBitmap), a couple at a time so it never blocks.
 //
@@ -15,7 +15,8 @@
 
 import { log } from './log.ts';
 
-const THUMB_PX = 384;
+/** The art is halved until it is this size or less (halvingStep). */
+const THUMB_PX = 512;
 // a data URL this short is already about thumbnail-sized; not worth a copy
 const MIN_SOURCE_CHARS = 60_000;
 const MAX_CACHED = 400;
@@ -28,6 +29,18 @@ type Job = { src: string; run: () => void };
 const queue: Job[] = [];       // on screen, in the order they came near
 const later: Job[] = [];       // off screen, in page order
 let idleAsked = false;
+
+/**
+ * How many times to divide a picture's size: 1, 2, 4, 8 ... until it is `max`
+ * or less. A pixel-art block is mostly 2, 4, 8 or 16 pixels wide, so halving
+ * keeps every block whole. A step of 3 cuts a 16px block into uneven parts,
+ * and the blend at each edge makes new colours.
+ */
+export function halvingStep(size: number, max: number): number {
+    let step = 1;
+    while (size / step > max) step *= 2;
+    return step;
+}
 
 /** The thumbnail if it's already made, else null. */
 export function cachedThumb(src: string): string | null {
@@ -93,23 +106,25 @@ async function make(src: string): Promise<string> {
     try {
         const blob = await (await fetch(src)).blob();
         const full = await createImageBitmap(blob);
-        const scale = THUMB_PX / Math.max(full.width, full.height);
-        if (scale >= 1) { full.close(); return src; }
-        const w = Math.max(1, Math.round(full.width * scale)), h = Math.max(1, Math.round(full.height * scale));
+        // halved, so pixel art keeps every block whole
+        const step = halvingStep(Math.max(full.width, full.height), THUMB_PX);
+        if (step <= 1) { full.close(); return src; }
+        const w = Math.max(1, Math.round(full.width / step)), h = Math.max(1, Math.round(full.height / step));
         let out: Blob | null;
         if (typeof OffscreenCanvas === 'function') {
             const canvas = new OffscreenCanvas(w, h);
             const ctx = canvas.getContext('2d')!;
             ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(full, 0, 0, w, h);
-            out = await canvas.convertToBlob({ type: 'image/webp', quality: 0.9 });
+            // PNG: lossless, so no blocks or halos. It stays in this tab's memory only.
+            out = await canvas.convertToBlob({ type: 'image/png' });
         } else {
             const canvas = document.createElement('canvas');
             canvas.width = w; canvas.height = h;
             const ctx = canvas.getContext('2d')!;
             ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(full, 0, 0, w, h);
-            out = await new Promise(r => canvas.toBlob(r, 'image/webp', 0.9));
+            out = await new Promise(r => canvas.toBlob(r, 'image/png'));
         }
         full.close();
         return out ? URL.createObjectURL(out) : src;
