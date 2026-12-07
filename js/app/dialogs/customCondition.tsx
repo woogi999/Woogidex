@@ -17,6 +17,7 @@ import { Icon } from '../components/Icon.tsx';
 import { RegionAssign } from '../components/RegionAssign.tsx';
 import { BattleEffect } from '../components/editor/BattleEffect.tsx';
 import { TemplateNote } from '../components/editor/TemplateNote.tsx';
+import { DescFields } from '../components/editor/DescFields.tsx';
 
 const DURATION_HELP: Record<ConditionKind, string> = {
     status: 'Turns before it wears off by itself. 0 means it stays until something cures it, like Burn.',
@@ -93,11 +94,7 @@ function CustomConditionDialog({ entry, kind, seed, close }: DialogProps<{ entry
                     </label>
                 </div>
             </div>
-            <div className="form-group">
-                <label htmlFor="custom-condition-desc">What it does</label>
-                <textarea id="custom-condition-desc" rows={3} maxLength={300} placeholder="Players read this on the move, ability or post that uses it."
-                    value={draft.desc} onChange={e => set({ desc: e.target.value })} />
-            </div>
+            <DescFields id="custom-condition" what={noun} short={draft.desc} long={draft.longDesc} onShort={desc => set({ desc })} onLong={longDesc => set({ longDesc })} />
             <div className="form-group">
                 <label htmlFor="custom-condition-duration">How long it lasts</label>
                 <div className="cond-duration">

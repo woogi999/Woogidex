@@ -45,6 +45,7 @@
 .form-group .pp-boost-toggle, .pp-boost-toggle { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
 .desc-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: 6px; }
 .desc-head > label:first-child { margin: 0; }
+.desc-head-tip { justify-content: flex-start; gap: 0; }
 /* the move editor's second box: the detailed description */
 .desc-sub-label { display: block; margin-top: var(--sp-3); }
 #custom-move-desc:disabled, #custom-move-long-desc:disabled { color: var(--text-secondary); cursor: default; }

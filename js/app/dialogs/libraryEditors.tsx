@@ -17,6 +17,7 @@ import { modifierDataFields, modifierSummary, type EffectSource } from '../../fe
 import { confirmDialog } from '../../core/confirm-dialog.ts';
 import { TemplateNote } from '../components/editor/TemplateNote.tsx';
 import { NAME_MAX } from '../../core/data.ts';
+import { DescFields } from '../components/editor/DescFields.tsx';
 
 /** The editor's header: title, "Add to region", close. */
 function Head({ title, regionIds, setRegionIds, close }: { title: string; regionIds: string[]; setRegionIds: (ids: string[]) => void; close: () => void }) {
@@ -71,9 +72,10 @@ function CustomAbilityDialog({ id, seed, close }: DialogProps<{ id: string; seed
     const entry = id ? (state.customAbilities || []).find(x => x.id === id) : null;
     const [name, setName] = useState(entry?.name || seed?.name || '');
     const [desc, setDesc] = useState(entry?.desc || seed?.desc || '');
+    const [longDesc, setLongDesc] = useState(entry?.longDesc || seed?.longDesc || '');
     const [code, setCode] = useState(entry?.rawCode || seed?.rawCode || '');
     const [regionIds, setRegionIds] = useState<string[]>(() => entry ? api.entryRegionIds(entry) : [api.defaultRegionForNewFakemon?.()].filter(Boolean));
-    const run = () => api.saveCustomAbility({ id, name, desc, rawCode: code, regionIds, blocks: seed?.blocks });
+    const run = () => api.saveCustomAbility({ id, name, desc, longDesc, rawCode: code, regionIds, blocks: seed?.blocks });
     const save = saving(run, close);
     const openBlocks = blocksOpener(run, () => id || byName(state.customAbilities, name), api.openAbilityBlockEditor, close);
     return (
@@ -84,10 +86,7 @@ function CustomAbilityDialog({ id, seed, close }: DialogProps<{ id: string; seed
                 <label htmlFor="custom-ability-name">Ability Name</label>
                 <input type="text" id="custom-ability-name" maxLength={NAME_MAX} placeholder="e.g., Solar Heart" autoFocus value={name} onChange={e => setName(e.target.value)} />
             </div>
-            <div className="form-group">
-                <label htmlFor="custom-ability-desc">Description</label>
-                <textarea id="custom-ability-desc" rows={4} placeholder="Describe what this ability does..." value={desc} onChange={e => setDesc(e.target.value)} />
-            </div>
+            <DescFields id="custom-ability" what="ability" short={desc} long={longDesc} onShort={setDesc} onLong={setLongDesc} />
             <BattleEffect kind="ability" blocks={entry?.blocks ?? seed?.blocks} code={code} setCode={setCode} openBlocks={openBlocks} />
             <Actions close={close} save={save} label="Save Ability" />
         </Modal>
@@ -123,11 +122,12 @@ function CustomItemDialog({ id, seed, sampleSetTarget, close }: DialogProps<{ id
     const entry = id ? (state.customItems || []).find(x => x.id === id) : null;
     const [name, setName] = useState(entry?.name || seed?.name || '');
     const [desc, setDesc] = useState(entry?.desc || seed?.desc || '');
+    const [longDesc, setLongDesc] = useState(entry?.longDesc || seed?.longDesc || '');
     const [art, setArt] = useState(entry?.artwork || seed?.artwork || '');
     const [mega, setMega] = useState(entry ? entry.isMegaStone === true : !!seed?.isMegaStone);
     const [code, setCode] = useState(entry?.rawCode || seed?.rawCode || '');
     const [regionIds, setRegionIds] = useState<string[]>(() => entry ? api.entryRegionIds(entry) : [api.defaultRegionForNewFakemon?.()].filter(Boolean));
-    const run = () => api.saveCustomItem({ id, name, desc, artwork: art, isMegaStone: mega, rawCode: code, regionIds, sampleSetTarget, blocks: seed?.blocks });
+    const run = () => api.saveCustomItem({ id, name, desc, longDesc, artwork: art, isMegaStone: mega, rawCode: code, regionIds, sampleSetTarget, blocks: seed?.blocks });
     const save = saving(run, close);
     const openBlocks = blocksOpener(run, () => id || byName(state.customItems, name), api.openItemBlockEditor, close);
     return (
@@ -142,10 +142,7 @@ function CustomItemDialog({ id, seed, sampleSetTarget, close }: DialogProps<{ id
                 <label>Artwork</label>
                 <ItemArtwork value={art} onChange={setArt} />
             </div>
-            <div className="form-group">
-                <label htmlFor="custom-item-desc">Description</label>
-                <textarea id="custom-item-desc" rows={4} placeholder="Describe what this item does..." value={desc} onChange={e => setDesc(e.target.value)} />
-            </div>
+            <DescFields id="custom-item" what="item" short={desc} long={longDesc} onShort={setDesc} onLong={setLongDesc} />
             <label className="custom-item-mega-toggle">
                 <input type="checkbox" checked={mega} onChange={e => setMega(e.target.checked)} />
                 <span className="custom-item-mega-toggle-copy">

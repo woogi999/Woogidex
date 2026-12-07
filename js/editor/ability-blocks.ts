@@ -2135,6 +2135,9 @@ function compileEssentialsEvent(ev, index = 0) {
     lines.push('  }'); lines.push(')');
     return lines.join('\n');
 }
+/** Showdown's `desc` line (the detailed description), or nothing. */
+const longDescLine = (entry: any) => String(entry?.longDesc || '').trim() ? `\t\tdesc: ${JSON.stringify(String(entry.longDesc).trim())},\n` : '';
+
 function compileShowdownAbility(ability) {
     const ast = ability && ability.blocks; const events = getAbilityEvents(ast);
     const written = showdownSourceFromRaw(ability?.rawCode);
@@ -2144,7 +2147,7 @@ function compileShowdownAbility(ability) {
         if (!written) return null;
         const rawId = toShowdownAbilityId(ability.name);
         const rawDesc = String(ability.desc || '').replace(/"/g, '\\"');
-        return `\t${rawId || 'customability'}: {\n\t\tname: "${String(ability.name || '').replace(/"/g, '\\"')}",\n\t\tshortDesc: "${rawDesc}",\n${written}\n\t},`;
+        return `\t${rawId || 'customability'}: {\n\t\tname: "${String(ability.name || '').replace(/"/g, '\\"')}",\n\t\tshortDesc: "${rawDesc}",\n${longDescLine(ability)}${written}\n\t},`;
     }
     const id = toShowdownAbilityId(ability.name);
     const desc = String(ability.desc || '').replace(/"/g, '\\"');
@@ -2173,7 +2176,7 @@ function compileShowdownAbility(ability) {
     // Blocks AND hand-written code: both go in, blocks first, so neither is
     // quietly dropped because the other existed.
     const body = written ? `${withExtras},\n${written}` : withExtras;
-    return `\t${id || 'customability'}: {\n\t\tname: "${String(ability.name || '').replace(/"/g, '\\"')}",\n\t\tshortDesc: "${desc}",\n${body}\n\t},`;
+    return `\t${id || 'customability'}: {\n\t\tname: "${String(ability.name || '').replace(/"/g, '\\"')}",\n\t\tshortDesc: "${desc}",\n${longDescLine(ability)}${body}\n\t},`;
 }
 
 // ==================== custom moves and items as mod files ====================
@@ -2271,7 +2274,8 @@ function compileShowdownItem(item) {
     const fields = [
         `\t\tnum: -1,`,
         `\t\tname: "${esc(item.name)}",`,
-        `\t\tshortDesc: "${esc(item.desc)}",`
+        `\t\tshortDesc: "${esc(item.desc)}",`,
+        ...(longDescLine(item) ? [longDescLine(item).trimEnd()] : [])
     ];
     const blockBody = compileShowdownMoveBlocks(item);
     if (blockBody) fields.push(blockBody + ',');

@@ -1008,7 +1008,8 @@ import { form } from './draft.ts';
         function showAbilityDetail(name) {
             const entry = Object.values<any>(state.sdAbilities).find(v => v.name === name);
             const ability = state.abilities.find(a => a.name === name);
-            const desc = (ability && (ability.desc || ability.description)) || (entry && entry.desc) || 'No description available.';
+            const lib = ability?.customId ? getCustomAbilityLibrary().find(x => x.id === ability.customId) : null;
+            const desc = lib?.longDesc || (ability && (ability.desc || ability.description)) || (entry && entry.desc) || 'No description available.';
             openDialog('detail', { title: name, text: desc });
         }
 
@@ -1987,7 +1988,8 @@ import { form } from './draft.ts';
                 accuracy: move.accuracy === true || move.accuracy === false ? '-' : `${move.accuracy}%`,
                 pp: move.pp || '-', priority: priority > 0 ? `+${priority}` : `${priority}`,
                 flags: getFlagLabels(flags, move.category),
-                desc: sdEntry ? sdEntry.desc : (move.desc || 'No description available.')
+                // a custom move shows its detailed description, like Smogon's long one
+                desc: isCustomMove(move) ? (move.longDesc || move.desc || 'No description available.') : sdEntry ? (sdEntry.desc || sdEntry.shortDesc) : (move.desc || 'No description available.')
             };
         }
 
@@ -2113,14 +2115,15 @@ import { form } from './draft.ts';
          * the editor, when there's room.
          * @returns a problem to show, or '' once it's saved
          */
-        function saveCustomAbility({ id = '', name = '', desc = '', rawCode = '', regionIds = [], blocks = null }: { id?: any; name?: any; desc?: any; rawCode?: any; regionIds?: any; blocks?: any }): string {
+        function saveCustomAbility({ id = '', name = '', desc = '', longDesc = '', rawCode = '', regionIds = [], blocks = null }: { id?: any; name?: any; desc?: any; longDesc?: any; rawCode?: any; regionIds?: any; blocks?: any }): string {
             name = String(name).trim();
             if (!name) return 'Please enter an ability name!';
             desc = String(desc).trim();
+            longDesc = String(longDesc).trim().slice(0, 2000) || undefined;
             rawCode = repairRawCode(rawCode, 'ability');
             const existing = id ? getCustomAbilityLibrary().find(x => x.id === id) : null;
             if (existing) {
-                Object.assign(existing, { name, desc, rawCode });
+                Object.assign(existing, { name, desc, longDesc, rawCode });
                 delete existing.artwork;
                 api.setEntryRegionIds?.(existing, regionIds);
                 api.settleVanillaCopy?.('abilities', existing);
@@ -2129,7 +2132,7 @@ import { form } from './draft.ts';
                 }));
             } else {
                 id = 'ca_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-                const created = { id, name, desc, rawCode, ...(blocks ? { blocks } : {}) };
+                const created = { id, name, desc, longDesc, rawCode, ...(blocks ? { blocks } : {}) };
                 api.setEntryRegionIds?.(created, regionIds);
                 state.customAbilities.push(created);
                 if (state.abilities.length < 4 && editorIsOpen()) {
@@ -2169,20 +2172,21 @@ function openCustomItemModal(id = '', sampleSetTarget: any = null) {
  * Saves the item editor.
  * @returns a problem to show, or '' once it's saved
  */
-function saveCustomItem({ id = '', name = '', desc = '', artwork = '', isMegaStone = false, rawCode = '', regionIds = [], sampleSetTarget = null, blocks = null }: { id?: any; name?: any; desc?: any; artwork?: any; isMegaStone?: any; rawCode?: any; regionIds?: any; sampleSetTarget?: any; blocks?: any }): string {
+function saveCustomItem({ id = '', name = '', desc = '', longDesc = '', artwork = '', isMegaStone = false, rawCode = '', regionIds = [], sampleSetTarget = null, blocks = null }: { id?: any; name?: any; desc?: any; longDesc?: any; artwork?: any; isMegaStone?: any; rawCode?: any; regionIds?: any; sampleSetTarget?: any; blocks?: any }): string {
     name = String(name).trim();
     if (!name) return 'Please enter an item name!';
     desc = String(desc).trim();
+    longDesc = String(longDesc).trim().slice(0, 2000) || undefined;
     rawCode = repairRawCode(rawCode, 'item');
     if (!Array.isArray(state.customItems)) state.customItems = [];
     let item: any = id ? state.customItems.find(x => x.id === id) : null;
     const isNew = !item;
     if (isNew) {
         id = 'ci_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-        item = { id, name, desc, artwork, isMegaStone, rawCode, source: 'custom', custom: true, ...(blocks ? { blocks } : {}) };
+        item = { id, name, desc, longDesc, artwork, isMegaStone, rawCode, source: 'custom', custom: true, ...(blocks ? { blocks } : {}) };
         state.customItems.push(item);
     } else {
-        Object.assign(item, { name, desc, artwork, isMegaStone, rawCode, source: 'custom', custom: true });
+        Object.assign(item, { name, desc, longDesc, artwork, isMegaStone, rawCode, source: 'custom', custom: true });
     }
     api.setEntryRegionIds?.(item, regionIds);
     api.settleVanillaCopy?.('items', item);
