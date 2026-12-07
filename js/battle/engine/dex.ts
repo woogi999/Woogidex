@@ -11,6 +11,7 @@ export const BOOST_IDS = ['atk', 'def', 'spa', 'spd', 'spe', 'accuracy', 'evasio
 
 import { toId } from '../../core/html.ts';
 import { moveDataFields } from '../../editor/code-to-blocks.ts';
+import { effectSourceOf } from '../../features/move-modifiers.ts';
 export { toId };
 
 // duplicated from data.ts's NATURE_DATA, pre-converted to multipliers
@@ -191,7 +192,7 @@ function normalizeCustomMove(entry, fallbackId) {
     // saved move keeps every modifier key, unset ones as undefined
     // (js/features/move-modifiers.ts), and those must not erase a block's value.
     const own = Object.fromEntries(Object.entries(entry || {}).filter(([, v]) => v !== undefined));
-    const m: any = { ...moveDataFields(entry.blocks), ...own };
+    const m: any = { ...moveDataFields(effectSourceOf(entry) === 'blocks' ? entry.blocks : null), ...own };
     return Object.freeze({
         id: toId(m.name) || fallbackId,
         name: m.name || 'Custom Move',

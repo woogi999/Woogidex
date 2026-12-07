@@ -13,7 +13,8 @@ import { FlagPicker } from '../components/editor/FlagPicker.tsx';
 import { BattleEffect } from '../components/editor/BattleEffect.tsx';
 import { MultihitField } from '../components/editor/MultihitField.tsx';
 import { ModifiersField } from '../components/editor/ModifiersField.tsx';
-import { modifierSummary } from '../../features/move-modifiers.ts';
+import { modifierDataFields, modifierSummary, type EffectSource } from '../../features/move-modifiers.ts';
+import { confirmDialog } from '../../core/confirm-dialog.ts';
 import { TemplateNote } from '../components/editor/TemplateNote.tsx';
 import { NAME_MAX } from '../../core/data.ts';
 
@@ -238,8 +239,30 @@ function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index
     const statusOnly = draft.category === 'Status';
     const run = () => api.saveCustomMoveEntry({ index, libraryId, draft });
     const save = saving(run, close);
-    const openBlocks = blocksOpener(run, () => libraryId || byName(state.customMoves, draft.name), api.openMoveBlockEditor, close);
     const blocks = libraryId ? (state.customMoves || []).find((m: any) => m.id === libraryId)?.blocks : seed?.blocks;
+    const hasMods = modifierSummary(draft.modifiers, draft.category, '').length > 0;
+    // only one of Modifiers and Blocks runs. Opening the blocks with modifiers set
+    // asks whether to copy what the modifiers do into blocks first.
+    const openBlocks = async () => {
+        let next = { ...draft, effectSource: 'blocks' as EffectSource };
+        if (hasMods) {
+            const copy = await confirmDialog({
+                title: 'Copy the modifiers into blocks?',
+                message: 'Only one of Modifiers and Blocks runs in battle: the tab you pick. Copy what your modifiers do into blocks, so you can build on it?',
+                confirmLabel: 'Copy them in', cancelLabel: 'Start without', danger: false
+            });
+            if (copy) {
+                const t = api.translateToBlocks(modifierDataFields(draft.modifiers, draft.category), 'move');
+                const had = blocks && typeof blocks === 'object' && Array.isArray(blocks.triggers) ? blocks : null;
+                next = {
+                    ...next,
+                    blocks: had ? { ...had, triggers: [...had.triggers, ...t.blocks.triggers], loose: [...(had.loose || []), ...(t.blocks.loose || [])] } : t.blocks,
+                    rawCode: [draft.rawCode, t.rawCode].filter(s => String(s || '').trim()).join('\n')
+                };
+            }
+        }
+        blocksOpener(() => api.saveCustomMoveEntry({ index, libraryId, draft: next }), () => libraryId || byName(state.customMoves, next.name), api.openMoveBlockEditor, close)();
+    };
     const num = (key: string, label: string, min: number, max: number) => (
         <div className="form-group">
             <label>{label}</label>
@@ -291,7 +314,7 @@ function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index
             </div>
             {/* what the move does: modifiers picked from lists, blocks, or code (one section, three tabs) */}
             <BattleEffect kind="move" blocks={blocks} code={draft.rawCode || ''} setCode={rawCode => set({ rawCode })} openBlocks={openBlocks}
-                hasModifiers={modifierSummary(draft.modifiers, draft.category, '').length > 0}
+                hasModifiers={hasMods} source={draft.effectSource} setSource={(effectSource: EffectSource) => set({ effectSource })}
                 modifiers={<ModifiersField value={draft.modifiers} category={draft.category} onChange={modifiers => set({ modifiers })} />} />
             <Actions close={close} save={save} label="Save Move" />
         </Modal>

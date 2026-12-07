@@ -8,7 +8,7 @@ import { SELECTABLE_TYPES } from '../core/data.ts';
 // never disagree about what a paste means
 import { parseRawEntry } from '../battle/engine/sd-hooks.ts';
 import { showdownMultihitLines } from '../features/multihit.ts';
-import { behavesLikeOf, hasModifiers, showdownModifierLines } from '../features/move-modifiers.ts';
+import { behavesLikeOf, effectSourceOf, hasModifiers, showdownModifierLines } from '../features/move-modifiers.ts';
 import { holdsFunction, moveDataLines, toSource, translateEntry, type BlockCompiler, type EntryKind } from './code-to-blocks.ts';
 
 // ==================== ability block coding ====================
@@ -2065,7 +2065,9 @@ function compileShowdownMove(move) {
     if (!id) return null;
     const esc = (v) => String(v || '').replace(/"/g, '\\"');
     // "Behaves like": Showdown's own entry first, then this move's fields over it
-    const like = behavesLikeOf(move);
+    // Modifiers or Blocks, never both (effectSourceOf); the Code tab always goes in
+    const source = effectSourceOf(move);
+    const like = source === 'modifiers' ? behavesLikeOf(move) : '';
     const fields = [
         ...(like ? [`\t\t...BaseMoves[${JSON.stringify(like)}],`] : []),
         `\t\tnum: -1,`,
@@ -2081,9 +2083,9 @@ function compileShowdownMove(move) {
         `\t\tshortDesc: "${esc(move.desc)}",`,
         `\t\ttarget: "${esc(move.target || 'normal')}",`,
         ...showdownMultihitLines(move, move.rawCode),
-        ...showdownModifierLines(move, move.rawCode)
+        ...(source === 'modifiers' ? showdownModifierLines(move, move.rawCode) : [])
     ];
-    const blockBody = compileShowdownMoveBlocks(move);
+    const blockBody = source === 'blocks' ? compileShowdownMoveBlocks(move) : null;
     if (blockBody) fields.push(blockBody + ',');
     const written = showdownSourceFromRaw(move.rawCode);
     if (written) fields.push(written);
@@ -2156,7 +2158,7 @@ function buildShowdownMovesFile(fakemonList) {
     const entries = moves.map(compileShowdownMove).filter(Boolean);
     if (!entries.length) return null;
     // a move that behaves like a main-game one spreads Showdown's own entry (data/moves.ts)
-    const base = moves.some(m => behavesLikeOf(m)) ? `import {Moves as BaseMoves} from '../../moves';\n` : '';
+    const base = moves.some(m => effectSourceOf(m) === 'modifiers' && behavesLikeOf(m)) ? `import {Moves as BaseMoves} from '../../moves';\n` : '';
     return `// Made with Woogidex! Custom move logic from the move editor.\n// Drop this into data/mods/<modname>/moves.ts alongside pokedex.ts.\n// This is a strong starting point - read it over before using it live.\n${base}export const Moves: {[k: string]: Partial<import('../../../../sim/dex-moves').MoveData>} = {\n${entries.join('\n')}\n};\n`;
 }
 

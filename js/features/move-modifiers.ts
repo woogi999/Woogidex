@@ -258,3 +258,21 @@ export const behavesLikeOf = (move: any) => readModifiers(move).behavesLike;
 
 /** True when the modifiers give the export something to write. */
 export const hasModifiers = (move: any) => modifierFields(readModifiers(move), move?.category || 'Status').modifiers !== undefined;
+
+export type EffectSource = 'modifiers' | 'blocks';
+/**
+ * Which one runs in battle and goes into the export: the Modifiers or the
+ * Blocks, never both. The move editor's Battle effect switch picks it. A move
+ * saved before the switch existed uses its modifiers when it has any.
+ * Hand-written code (the Code tab) always runs on top.
+ */
+export function effectSourceOf(move: any): EffectSource {
+    if (move?.effectSource === 'modifiers' || move?.effectSource === 'blocks') return move.effectSource;
+    return hasModifiers(move) ? 'modifiers' : 'blocks';
+}
+
+/** The Showdown data fields the modifiers set, for turning them into blocks. */
+export function modifierDataFields(mods: MoveModifiers | null | undefined, category: string): Record<string, any> {
+    const { modifiers, behavesLike, ...fields } = modifierFields(mods, category);
+    return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
+}

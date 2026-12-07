@@ -291,6 +291,7 @@ body.ab-is-dragging .ab-connection-slot.ab-connect-available { min-height: 30px;
 .battle-effect-tabs button svg { width: 15px; height: 15px; }
 /* this side holds something */
 .battle-effect-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.battle-effect-runs { margin-left: 2px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 9.5px; font-weight: 800; line-height: 15px; }
 .battle-effect-pane { display: flex; flex-direction: column; gap: var(--sp-3); }
 .battle-effect-help { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--text-secondary); }
 .battle-effect-help code, .battle-effect-ref code { font-family: var(--font-mono); font-size: 12px; }

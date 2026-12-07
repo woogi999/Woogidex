@@ -4,7 +4,9 @@
 // One switch picks which of the two you look at. Both can hold something:
 // the export writes the blocks first, then the hand-written hooks.
 // A move has a third way, first in the switch: Modifiers, picked from lists
-// (js/app/components/editor/ModifiersField.tsx). All three can hold something.
+// (js/app/components/editor/ModifiersField.tsx). All three can hold something,
+// but only one of Modifiers and Blocks runs: the one picked last (marked
+// "Runs", saved as effectSource). Code always runs on top.
 
 import { useState, type ReactNode } from 'react';
 import { api } from '../../../core/app.ts';
@@ -33,16 +35,21 @@ const BLOCKS_HELP: Record<BattleKind, string> = {
  *   openBlocks: saves the entry if it needs to, then opens the block editor
  *   modifiers: the Modifiers pane (moves only), hasModifiers: whether it holds any
  */
-export function BattleEffect({ kind, blocks, code, setCode, openBlocks, modifiers, hasModifiers = false }: {
+export function BattleEffect({ kind, blocks, code, setCode, openBlocks, modifiers, hasModifiers = false, source, setSource }: {
     kind: BattleKind; blocks: unknown; code: string; setCode: (code: string) => void; openBlocks: () => void;
     modifiers?: ReactNode; hasModifiers?: boolean;
+    /** moves: which of Modifiers and Blocks runs (js/features/move-modifiers.ts effectSourceOf) */
+    source?: 'modifiers' | 'blocks'; setSource?: (s: 'modifiers' | 'blocks') => void;
 }) {
     type Tab = 'modifiers' | 'blocks' | 'code';
     const triggers: Trigger[] = api.describeBlockTriggers?.(blocks) || [];
     const hasBlocks = triggers.some(t => t.blocks > 0);
     const hasCode = !!code.trim();
     // open on what the entry already uses; a new move opens on Modifiers
-    const [tab, setTab] = useState<Tab>(() => modifiers && (hasModifiers || (!hasBlocks && !hasCode)) ? 'modifiers' : hasCode && !hasBlocks ? 'code' : 'blocks');
+    const [tab, setTab] = useState<Tab>(() => source || (modifiers && (hasModifiers || (!hasBlocks && !hasCode)) ? 'modifiers' : hasCode && !hasBlocks ? 'code' : 'blocks'));
+    // a move: picking Modifiers or Blocks picks which one runs
+    const pick = (id: Tab) => { setTab(id); if (setSource && (id === 'modifiers' || id === 'blocks')) setSource(id); };
+    const running = (id: Tab) => !!setSource && source === id;
     // a condition's code goes into conditions.ts as written, so its hooks are checked like an ability's
     const checkAs = kind === 'condition' ? 'ability' : kind;
     const report = tab === 'code' ? api.rawCodeReport(code, checkAs) : null;
@@ -58,8 +65,10 @@ export function BattleEffect({ kind, blocks, code, setCode, openBlocks, modifier
                 <h4 id={`battle-effect-${kind}`}>Battle effect</h4>
                 <div className="segmented battle-effect-tabs" role="tablist" aria-label="How to make it">
                     {tabs.map(([id, label, icon, filled]) => (
-                        <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>
+                        <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => pick(id)}
+                            title={running(id) ? 'This one runs in battle' : undefined}>
                             <Icon name={icon} size={15} />{label}
+                            {running(id) && <span className="battle-effect-runs">Runs</span>}
                             {filled && <span className="battle-effect-dot" aria-label="(has something)" />}
                         </button>
                     ))}

@@ -106,7 +106,7 @@ export function ModifiersField({ value, category, onChange }: { value: MoveModif
     );
     return (
             <div className="mod-panel">
-                <p className="battle-effect-help">Pick what the move does from lists. Blocks and code run on top of it.</p>
+                <p className="battle-effect-help">Pick what the move does from lists. Only one of Modifiers and Blocks runs in battle: the tab marked Runs. Code always runs on top.</p>
 
                 <section className="mod-section" aria-label="Effects">
                     <h5>Effects{statusMove ? '' : ' on a hit'}</h5>
