@@ -12,16 +12,17 @@ import { Icon } from './Icon.tsx';
 import { Link } from './Link.tsx';
 
 /** The pinned row that opens the "What's New" pop-up. */
-export function WhatsNewRow({ onOpen }: { onOpen?: () => void }) {
+// not pinned: once opened it leaves the list (the Updates tab and the account menu's Updates keep it)
+export function WhatsNewRow({ onOpen, keep = false }: { onOpen?: () => void; keep?: boolean }) {
     const v = whatsNewView();
-    if (!v) return null;
+    if (!v || (!v.unseen && !keep)) return null;
     const title = [v.item.version, v.item.title].filter(Boolean).join(': ') || 'The latest update';
     return (
         <button type="button" className={`notification-item notification-whats-new${v.unseen ? ' unread' : ''}`} onClick={() => { onOpen?.(); openWhatsNew(); }}>
             <span className="notification-avatar notification-whats-new-icon" aria-hidden="true"><Icon name="sparkles" size={18} /></span>
             <span className="notification-body">
                 <span className="notification-text"><strong>What's New</strong> {title}</span>
-                <span className="notification-time">Pinned{v.item.date ? ` · ${v.item.date}` : ''}</span>
+                {v.item.date && <span className="notification-time">{v.item.date}</span>}
             </span>
             {v.unseen && <span className="notification-dot" aria-hidden="true" />}
         </button>

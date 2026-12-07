@@ -57,7 +57,7 @@ export function NotificationsPage() {
                 })}
             </div>
             <div ref={pane} className="notif-page-list" role="tabpanel">
-                {(tab === 'all' || tab === 'updates') && <WhatsNewRow />}
+                {(tab === 'all' || tab === 'updates') && <WhatsNewRow keep={tab === 'updates'} />}
                 {v.loading
                     ? <NotificationSkeleton count={6} />
                     : rows.length

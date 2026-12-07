@@ -390,7 +390,7 @@ function AbilityBrowserDialog({ close }: DialogProps) {
                     <option value="good">Good</option>
                     <option value="normal">Normal</option>
                     <option value="situational">Situational</option>
-                    <option value="unviable">Unviable</option>
+                    <option value="unviable">Flavour</option>
                 </select>
                 <select className="ab-filter-select" value={sort} onChange={e => setSort(e.target.value)} aria-label="Sort">
                     <option value="default">Sort: Default</option>

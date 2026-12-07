@@ -1,6 +1,6 @@
 // "What's New": the newest update (public/updates/, js/features/updates.ts)
 // in a pop-up once after each release, like Discord's. The notifications
-// keep a pinned row that opens it again, the account menu has Updates for the
+// show a row while it is unread (the Updates tab keeps it), the account menu has Updates for the
 // whole history, and so does the pop-up's "Every update". The update's file
 // name is the version: a new file is a new version.
 

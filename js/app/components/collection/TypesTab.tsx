@@ -101,7 +101,7 @@ export function TypeCards({ search, table = false }: { search: string; table?: b
                 const o = overrideFor(name, regionId);
                 return (
                     <TypeCard key={`vanilla:${name}`} table={table} name={name} bg={o ? typeBackground(o) : ''} regionId={regionId} entry={o} pinned={pinned}
-                        tag={o ? 'Edited' : 'Main games'} desc={o?.desc || ''}
+                        tag={o ? 'Edited' : 'Vanilla'} desc={o?.desc || ''}
                         onClick={() => api.editVanillaType(name)}
                         actions={{
                             pin: e => api.toggleVanillaPin('types', name, e), edit: () => api.editVanillaType(name),

@@ -96,7 +96,7 @@ export function IconCell({ children, plain }: { children: ReactNode; plain?: boo
     return <td className="col-icon"><span className={`card-art dex-art${plain ? ' dex-art-plain' : ''}`}>{children}</span></td>;
 }
 
-/** The name, then what it is: its status, "Main games" or "Edited", and a pin. */
+/** The name, then what it is: its status, "Vanilla" or "Edited", and a pin. */
 export function NameCell({ name, status, tag, pinned }: { name: string; status?: ReactNode; tag?: string; pinned?: boolean }) {
     return (
         <td className="col-name">
@@ -169,7 +169,7 @@ export function VanillaPokemonRow({ p }: { p: any }) {
         <tr className={rowClass(pinned, ' is-vanilla')} aria-label={p.name} {...menu}>
             <IconCell plain><ShowdownIcon num={Number(p.num)} name={p.name} /></IconCell>
             <td className="col-num">{number}</td>
-            <NameCell name={p.name} tag="Main games" pinned={pinned} />
+            <NameCell name={p.name} tag="Vanilla" pinned={pinned} />
             <td className="col-types"><span className="card-types">{(p.types || []).map((t: string) => <TypeBadge key={t} type={t} />)}</span></td>
             <Abilities names={[ab[0], ab[1], ab.H].filter(Boolean)} hiddenAt={ab.H ? [ab[0], ab[1]].filter(Boolean).length : -1} />
             {STATS.map(([k, label]) => <Num key={k} label={label} value={p.stats?.[k] ?? '—'} />)}
@@ -220,7 +220,7 @@ export function VanillaLibraryRow({ kind, id, v }: { kind: LibraryKind; id: stri
     return (
         <tr className={rowClass(pinned, ' is-vanilla')} aria-label={v.name || id} {...menu}>
             {hasIcon(kind) && <IconCell>{vanillaLibraryParts(kind, id, v).art}</IconCell>}
-            <NameCell name={v.name || id} tag="Main games" pinned={pinned} />
+            <NameCell name={v.name || id} tag="Vanilla" pinned={pinned} />
             {kind === 'moves' && moveCells(String(v.type || 'Normal'), String(v.category || 'Status'), v.basePower, v.accuracy, v.pp)}
             {kind === 'items' && <td className="col-cat"><span className="library-tag">Item</span></td>}
             <DescCell text={v.shortDesc || v.desc} />
@@ -234,7 +234,7 @@ export function TypeRow({ name, icon, tag, desc, strong, weak, users, pinned, me
     name: string; icon: ReactNode; tag?: string; desc?: string; strong: number; weak: number; users: number; pinned: boolean; menu: object; extraClass?: string;
 }) {
     return (
-        <tr className={rowClass(pinned, (tag === 'Main games' ? ' is-vanilla' : '') + extraClass)} aria-label={`${name} type`} {...menu}>
+        <tr className={rowClass(pinned, (tag === 'Vanilla' ? ' is-vanilla' : '') + extraClass)} aria-label={`${name} type`} {...menu}>
             <IconCell>{icon}</IconCell>
             <NameCell name={name} tag={tag} pinned={pinned} />
             <Num label="Strong vs" value={strong} />

@@ -142,7 +142,8 @@
         -webkit-overflow-scrolling: touch;
     }
     .tabs::-webkit-scrollbar { display: none; }
-    .tabs .tab { flex: 0 0 auto !important; white-space: nowrap; }
+    /* justified: the tabs share the width; a strip too long for the screen still scrolls */
+    .tabs .tab { flex: 1 0 auto !important; white-space: nowrap; }
 
     /* ---- modals: full width, room to breathe, never wider than the screen ---- */
     .modal-overlay .modal { max-width: calc(100vw - 24px); }

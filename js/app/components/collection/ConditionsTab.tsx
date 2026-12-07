@@ -59,7 +59,7 @@ function cardsFor(kind: ConditionKind, q: string, level: { entries: any[]; inFol
         const o = conditionOverride(kind, v.id, regionId);
         return {
             key: `vanilla:${v.id}`, name: v.name, color: o?.color || v.color, desc: o?.desc || v.desc, duration: Number(o?.duration ?? (kind === 'status' ? 0 : 5)),
-            tag: o ? 'Edited' : 'Main games', pinned: false, users: 0,
+            tag: o ? 'Edited' : 'Vanilla', pinned: false, users: 0,
             open: () => editVanillaCondition(kind, v.id),
             menu: (card: Element) => ({
                 title: v.name, subtitle: o ? "This region's version" : 'From the main games',
@@ -101,7 +101,7 @@ export function ConditionsGrid({ layout, search }: { layout: 'grid' | 'table'; s
                                 </tr>
                             )}
                             {cards.map(c => (
-                                <tr key={c.key} className={`dex-row${c.pinned ? ' pinned' : ''}${c.tag === 'Main games' ? ' is-vanilla' : ''}${cutClass(c)}`} aria-label={c.name} {...cardMenu(c.menu, c.open)} {...ownProps(c)}>
+                                <tr key={c.key} className={`dex-row${c.pinned ? ' pinned' : ''}${c.tag === 'Vanilla' ? ' is-vanilla' : ''}${cutClass(c)}`} aria-label={c.name} {...cardMenu(c.menu, c.open)} {...ownProps(c)}>
                                     <IconCell><Emblem kind={kind} color={c.color} /></IconCell>
                                     <NameCell name={c.name} tag={c.tag} pinned={c.pinned} />
                                     <td className="col-stat"><em>Lasts</em>{durationText(kind, c.duration)}</td>

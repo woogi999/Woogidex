@@ -290,7 +290,7 @@
     .editor-sheet-title { font-size: 15px; }
     .editor-actionbar-group { gap: 6px; }
     /* the tabs keep their natural width and scroll sideways, like a phone app's top tabs */
-    .editor-tabs { grid-auto-columns: max-content; column-gap: 20px; padding: 0 var(--sp-4); scroll-padding: 0 var(--sp-4); }
+    .editor-tabs { grid-auto-columns: minmax(max-content, 1fr); column-gap: 20px; padding: 0 var(--sp-4); scroll-padding: 0 var(--sp-4); }
     .editor-tabs .tab { font-size: 13px; padding-left: 0; padding-right: 0; }
     .editor-tabs .tab.active::after { left: 0; right: 0; }
     .editor-sheet-body { --sheet-pad-top: var(--sp-5); padding: var(--sp-5) var(--sp-4) calc(var(--bottom-nav-h) + var(--sp-6) + env(safe-area-inset-bottom, 0px)); }
@@ -380,4 +380,12 @@
 .reduce-motion .header-profile-wrap.is-tab .header-profile-popover { animation-name: fade-only; }
 @media (prefers-reduced-motion: reduce) {
     .header-profile-wrap.is-tab .header-profile-popover { animation-name: fade-only; }
+}
+
+/* every tab strip on a phone is justified: its tabs share the width instead
+   of leaning left (a strip too long for the screen still scrolls sideways) */
+@media (max-width: 760px) {
+    .ev-tabs > .ev-tab, .profile2-tabs > button, .reaction-list-tabs > button, .emoji-picker-tabs > button { flex: 1 0 auto; justify-content: center; text-align: center; }
+    .ev-segmented[role="tablist"], .segmented[role="tablist"], .an-tabs { display: flex; width: 100%; }
+    .ev-segmented[role="tablist"] > *, .segmented[role="tablist"] > *, .an-tabs > * { flex: 1 1 0; justify-content: center; }
 }

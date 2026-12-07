@@ -459,7 +459,7 @@ export function VanillaPokemonCard({ p }: { p: any }) {
     const menu = cardMenu(card => vanillaMenu('pokemon', p.id, p.name, card, { label: 'Preview', icon: 'eye', run: open }), open);
     return (
         <div className={`collection-card vanilla-card${pinned ? ' pinned' : ''}`} title={p.name} aria-label={p.name} {...menu}>
-            <div className="card-art">{art}<span className="card-number">{number}</span><span className="vanilla-card-tag">Main games</span>{pinned && <PinMark />}</div>
+            <div className="card-art">{art}<span className="card-number">{number}</span><span className="vanilla-card-tag">Vanilla</span>{pinned && <PinMark />}</div>
             <div className="card-body"><div className="card-name">{p.name}</div><div className="card-meta-row"><span className="card-bst"><em>BST</em>{bst}</span></div>{types}</div>
         </div>
     );
@@ -485,7 +485,7 @@ export function VanillaLibraryCard({ kind, id, v }: { kind: LibraryKind; id: str
     return (
         <LibraryTile className="collection-card library-tile vanilla-card" pinned={api.isVanillaPinned(kind, id)} title={v.desc || v.name || id}
             menu={cardMenu(card => vanillaMenu(kind, id, v.name || id, card), () => api.editVanillaInRegion(kind, id))}
-            art={art} corner={corner} tag="Main games" name={v.name || id} meta={meta} pills={pills} desc={desc} />
+            art={art} corner={corner} tag="Vanilla" name={v.name || id} meta={meta} pills={pills} desc={desc} />
     );
 }
 

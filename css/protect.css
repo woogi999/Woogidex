@@ -85,6 +85,8 @@ body.protect-shielded #community-detail-view .card-art img {
    so the class decides the size; the canvas never sizes itself. */
 span.avatar-frame { display: inline-block; overflow: hidden; flex-shrink: 0; padding: 0; vertical-align: middle; }
 .profile-avatar-img { width: 100%; height: 100%; border-radius: 50%; }
+/* no picture: the initial sits dead centre in the circle (the hover card, the profile page) */
+.profile-avatar-img-fallback { display: flex; align-items: center; justify-content: center; line-height: 1; }
 .shielded-art.avatar-art, img.avatar-art {
     display: block;
     width: 100%;

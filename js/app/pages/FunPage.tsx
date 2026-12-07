@@ -56,7 +56,6 @@ export function FunPage() {
             <header className="page-header fun-head">
                 <div className="page-heading">
                     <h1 className="page-title">Fun</h1>
-                    <p className="fun-sub">Your daily Woobux, the shop, the tier maker and battles.</p>
                 </div>
                 <BalanceChip />
             </header>

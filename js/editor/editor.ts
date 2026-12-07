@@ -466,7 +466,7 @@ import { addNoRecommend, noRecommendEverywhere, noRecommendHere, noRecommendSet,
             { id: 'good', label: 'Good Abilities', min: 4 },
             { id: 'normal', label: 'Normal Abilities', min: 3 },
             { id: 'situational', label: 'Situational Abilities', min: 2 },
-            { id: 'unviable', label: 'Unviable Abilities', min: -Infinity }
+            { id: 'unviable', label: 'Flavour Abilities', min: -Infinity }
         ];
 
         function abilityGroupFor(id, rating) {
