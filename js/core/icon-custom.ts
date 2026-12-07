@@ -41,6 +41,12 @@ export const CUSTOM_ICONS: Record<string, string> = {
     // a horseshoe magnet, its two tips set apart
     magnet: '<path d="M3 11.25a9 9 0 0 0 18 0V8.25h-4.5v3a4.5 4.5 0 1 1-9 0v-3H3v3Z"/><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3H6a1.5 1.5 0 0 1 1.5 1.5v2.25H3V4.5Zm13.5 0A1.5 1.5 0 0 1 18 3h1.5A1.5 1.5 0 0 1 21 4.5v2.25h-4.5V4.5Z"/>',
 
+    // snap to grid: a 3 x 3 grid of soft squares, the bottom-right one taken by
+    // a small horseshoe magnet (the one above), its tips up toward the grid
+    'snap-grid': [[2.25, 2.25], [8.25, 2.25], [14.25, 2.25], [2.25, 8.25], [8.25, 8.25], [14.25, 8.25], [2.25, 14.25], [8.25, 14.25]]
+        .map(([x, y]) => `<rect x="${x}" y="${y}" width="4.5" height="4.5" rx="1.125"/>`).join('')
+        + '<g transform="translate(13.5 13.75) scale(.458) translate(-3 -3)"><path d="M3 11.25a9 9 0 0 0 18 0V8.25h-4.5v3a4.5 4.5 0 1 1-9 0v-3H3v3Z"/><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3H6a1.5 1.5 0 0 1 1.5 1.5v2.25H3V4.5Zm13.5 0A1.5 1.5 0 0 1 18 3h1.5A1.5 1.5 0 0 1 21 4.5v2.25h-4.5V4.5Z"/></g>',
+
     // a cut stone, its crown and body set apart
     gem: '<path d="M7.1 3a1.5 1.5 0 0 0-1.24.66L2.7 8.25h5.2L9.5 3H7.1Zm4 0L9.45 8.25h5.1L12.9 3h-1.8Zm3.4 0 1.6 5.25h5.2l-3.16-4.6A1.5 1.5 0 0 0 16.9 3h-2.4Z"/><path d="M2.75 9.75h5.3l2.9 9.9-8.2-9.9Zm6.87 0h4.76L12 18.1 9.62 9.75Zm6.33 0h5.3l-8.2 9.9 2.9-9.9Z"/>',
 
