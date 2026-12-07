@@ -124,6 +124,57 @@ export function deleteCustomFlag(key: string) {
     notify();
 }
 
+// ==================== flags in a move's description ====================
+// The short description names only the flags that change what the move does,
+// the way Smogon's short descriptions do. The detailed one names every flag.
+
+/** [short, detailed] for each built-in flag. An empty short leaves it to the detailed one. */
+const FLAG_WORDS: Record<string, [string, string]> = {
+    pivot: ['User switches out after damaging the target.', 'After it hits, the user switches out to a Pokémon of its choice.'],
+    charge: ['Charges turn 1. Hits turn 2.', 'The user charges on the first turn and attacks on the second.'],
+    recharge: ['User cannot move next turn.', 'The user must recharge and cannot move on the turn after.'],
+    thawing: ['Thaws user.', 'If the user is frozen, this move thaws it out.'],
+    protect: ['Bypasses Protect and Detect.', 'Goes through Protect, Detect and similar moves.'],
+    bypasssub: ['Hits through Substitute.', 'Goes through a Substitute.'],
+    highcrit: ['High critical hit ratio.', 'Has a higher chance to land a critical hit.'],
+    reflectable: ['', 'Magic Coat and Magic Bounce cannot reflect it.'],
+    snatch: ['', 'Snatch cannot steal it.'],
+    contact: ['', 'Makes contact, so Rough Skin, Static and similar effects trigger.'],
+    punch: ['', 'A punching move: Iron Fist boosts it.'],
+    slicing: ['', 'A slicing move: Sharpness boosts it.'],
+    sound: ['', 'A sound move: it goes through Substitute, and Soundproof blocks it.'],
+    bite: ['', 'A biting move: Strong Jaw boosts it.'],
+    bullet: ['', 'A ball or bomb move: Bulletproof blocks it.'],
+    pulse: ['', 'A pulse or aura move: Mega Launcher boosts it.'],
+    wind: ['', 'A wind move: it triggers Wind Rider and Wind Power.'],
+    dance: ['', 'A dance move: Dancer copies it.'],
+    powder: ['', 'A powder move: Grass types and Overcoat ignore it.'],
+    heal: ['', 'A healing move: Heal Block stops it.']
+};
+// only a status move can be reflected or snatched; the Multi-hit field writes its own words
+const STATUS_ONLY_FLAGS = new Set(['reflectable', 'snatch']);
+
+/**
+ * The move's flags as sentences, in the order the game lists them, then
+ * your own flags. `detailed` gives every flag. `skip` leaves out flags the
+ * rest of the description already covers (a High critical hit modifier).
+ */
+export function flagSentences(flags: Record<string, any> | null | undefined, category: string, detailed = false, skip: Set<string> = new Set()): string[] {
+    const on = (k: string) => !!flags?.[k] && !skip.has(k) && (category === 'Status' || !STATUS_ONLY_FLAGS.has(k));
+    const out: string[] = [];
+    for (const f of builtInFlags()) {
+        if (!on(f.key) || f.key === 'multihit') continue;
+        const words = FLAG_WORDS[f.key];
+        let line = words ? words[detailed ? 1 : 0] : (detailed ? f.desc : '');
+        if (f.key === 'pivot' && category === 'Status') line = detailed ? 'The user switches out to a Pokémon of its choice.' : 'User switches out.';
+        if (line) out.push(line);
+    }
+    if (detailed) {
+        for (const f of customFlags()) if (on(f.key)) out.push(f.desc ? `${f.label}: ${f.desc.replace(/[.!?]?$/, '.')}` : `${f.label} move.`);
+    }
+    return out;
+}
+
 /** How many of your custom moves carry each flag, by key. */
 export function flagUsage(): Map<string, number> {
     const used = new Map<string, number>();

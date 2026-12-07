@@ -2223,20 +2223,24 @@ function editCustomItemLibrary(id) { openCustomItemModal(id); }
             const m = lib || (index != null ? state.learnset[index] : null);
             // a move already in the library keeps its region; a new one starts in the region you're viewing
             const libMove = lib || (m?.customId ? getCustomMoveLibrary().find(x => x.id === m.customId) : null);
+            // a move made before modifiers (or from a main-game template) keeps its Showdown fields as modifiers
+            const modifiers = m?.modifiers ? readModifiers(m) : modifiersFromShowdown(m);
+            const flags: Record<string, boolean> = Object.fromEntries(Object.entries<any>(m?.flags || {}).filter(([, v]) => v).map(([k]) => [k, true]));
+            // the Pivot flag is the one switch-out: an old selfSwitch modifier becomes it
+            if (modifiers.selfSwitch) { flags.pivot = true; modifiers.selfSwitch = false; }
             return {
-                name: m?.name || '', type: m?.type || 'Normal', category: m?.category || 'Status',
-                basePower: m?.basePower || 0,
+                // a new move starts as a Physical 80 BP move that can hit any Pokémon
+                name: m?.name || '', type: m?.type || 'Normal', category: m ? (m.category || 'Status') : 'Physical',
+                basePower: m ? (m.basePower || 0) : 80,
                 // 0 in the editor means it never misses
                 accuracy: !m || m.accuracy === undefined ? 100 : (m.accuracy === true || m.accuracy === false ? 0 : (m.accuracy ?? 100)),
-                target: m?.target || 'normal',
+                target: m ? (m.target || 'normal') : 'any',
                 pp: m?.pp || 10, noPPBoosts: !!m?.noPPBoosts, hideOnBoard: !!m?.hideOnBoard,
                 // on for a new move, and for one that never had its own words
                 autoDesc: m ? (typeof m.autoDesc === 'boolean' ? m.autoDesc : !String(m.desc || '').trim()) : true,
-                effectSource: m ? effectSourceOf(m) : 'modifiers', priority: m?.priority || 0, desc: m?.desc || '', rawCode: m?.rawCode || '',
+                effectSource: m ? effectSourceOf(m) : 'modifiers', priority: m?.priority || 0, desc: m?.desc || '', longDesc: m?.longDesc || '', rawCode: m?.rawCode || '',
                 multihit: readMultihit(m),
-                // a move made before modifiers (or from a main-game template) keeps its Showdown fields as modifiers
-                modifiers: m?.modifiers ? readModifiers(m) : modifiersFromShowdown(m),
-                flags: Object.fromEntries(Object.entries<any>(m?.flags || {}).filter(([, v]) => v).map(([k]) => [k, true])),
+                modifiers, flags,
                 regionIds: libMove ? api.entryRegionIds(libMove) : [api.defaultRegionForNewFakemon?.()].filter(Boolean)
             };
         }
@@ -2275,6 +2279,8 @@ function editCustomItemLibrary(id) { openCustomItemModal(id); }
                 autoDesc: !!draft.autoDesc,
                 hideOnBoard: draft.hideOnBoard ? true : undefined,
                 priority: parseInt(draft.priority) || 0, flags, desc: String(draft.desc || '').trim(),
+                // the detailed description (Showdown's desc); '' clears it on an edit
+                longDesc: String(draft.longDesc || '').trim().slice(0, 2000) || undefined,
                 target: MOVE_TARGET_IDS.has(draft.target) ? draft.target : 'normal',
                 ...(draft.blocks ? { blocks: draft.blocks } : {})
             };

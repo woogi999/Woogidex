@@ -142,11 +142,22 @@
 .modal.region-create-dialog { max-width: 460px; }
 
 /* the custom move / ability / item editors (js/app/dialogs/libraryEditors.tsx) */
-.modal.library-editor { max-width: 520px; }
-.modal.library-editor-move { max-width: 600px; }
+.modal.library-editor { max-width: 720px; }
+.modal.library-editor-move { max-width: 860px; }
 /* the type and condition editors hold a matchup board and the block code */
-.modal.custom-type-modal { max-width: 640px; }
-.modal.custom-entity-chooser { max-width: 620px; }
+.modal.custom-type-modal { max-width: 860px; }
+.modal.custom-entity-chooser { max-width: 760px; }
+
+/* Dialogs with tabs, filters or long lists keep one height: a tab or a filter
+   never makes them grow or shrink. Their content scrolls inside. Small
+   dialogs (confirm, name a folder) keep fitting their content. On a phone
+   the sheet's own max-height (92vh, css/phone.css) caps these. */
+.modal.library-editor-move, .modal.custom-type-modal, .modal.custom-entity-chooser,
+.modal.move-browser-modal, .modal.ability-browser-modal, .modal.generated-learnset-dialog { height: min(860px, calc(100dvh - 48px)); }
+.modal.library-editor-ability, .modal.library-editor-item { height: min(700px, calc(100dvh - 48px)); }
+/* the editors' buttons sit at the bottom edge even when the content is short */
+.modal.library-editor { display: flex; flex-direction: column; }
+.modal.library-editor > * { flex: 0 0 auto; }
 .library-editor-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: var(--sp-5); }
 .custom-entity-make { width: 100%; justify-content: center; }
 .custom-entity-make { margin-bottom: 14px; }
@@ -160,7 +171,8 @@
 }
 .modal.library-editor > .library-editor-actions,
 .modal.library-editor > .custom-type-actions {
-    position: sticky; bottom: 0; z-index: 6; margin: var(--sp-5) 0 0; padding: var(--sp-3) var(--sp-6);
+    /* margin-top auto: at the bottom edge when the content is short (the dialog is a flex column) */
+    position: sticky; bottom: 0; z-index: 6; margin: auto 0 0; padding: var(--sp-3) var(--sp-6);
     background: var(--bg-card); border-top: 1px solid var(--border-light);
 }
 @media (max-width: 640px) {
@@ -178,7 +190,6 @@
 .lib-details-mark { color: var(--text-muted); transition: transform var(--dur-fast) ease; }
 .lib-details[open] .lib-details-mark { transform: rotate(90deg); }
 .lib-details-count { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.lib-details[open] > .flag-picker { padding-bottom: var(--sp-3); }
 
 /* the prompt before anything new (js/app/dialogs/newEntry.tsx) */
 /* the block editor sits at 12700; a confirm dialog at 13000 still goes over this */
@@ -246,34 +257,47 @@
 .multihit-range span { font-size: 13px; color: var(--text-secondary); }
 .multihit-style button { width: auto; padding: 0 12px; font: 600 13px var(--font-sans); white-space: nowrap; }
 .multihit-style button.active { background: var(--bg-panel); color: var(--text-primary); box-shadow: 0 1px 2px rgba(29,36,51,.12); }
+/* snap to grid and its settings (js/app/components/SnapGridControl.tsx), on the evolution and block boards */
+.snap-control { position: relative; display: inline-flex; align-items: center; gap: 2px; }
+.snap-control .snap-toggle { gap: 6px; }
+.snap-control > .btn.snap-more { padding-inline: 6px; }
+.snap-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; display: grid; gap: 10px; min-width: 240px; padding: 12px; border-radius: 8px; background: var(--bg-card); box-shadow: 0 0 0 1px var(--border), 0 8px 24px rgba(0,0,0,.16); font-size: 13px; color: var(--text-primary); text-align: left; }
+.snap-control.is-up .snap-menu { top: auto; bottom: calc(100% + 6px); }
+.snap-menu-row { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; cursor: pointer; }
+.snap-menu-row input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.snap-menu-size { justify-content: space-between; }
+.snap-menu-size select { width: auto; }
+
 /* move modifiers (js/app/components/editor/ModifiersField.tsx): soft fills, no boxes */
 .mod-panel { display: grid; gap: var(--sp-4); padding-bottom: var(--sp-3); }
 .mod-panel > .lib-hint { margin: 0; }
-.mod-section { display: grid; gap: 8px; }
-.mod-section h5 { margin: 0; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
-.mod-section .lib-hint { margin: 0; }
-.mod-effect { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-radius: var(--ctl-r); background: var(--bg-panel); }
-.mod-effect select { width: auto; min-width: 0; flex: 0 1 auto; }
-.mod-chance { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; color: var(--text-secondary); }
-.mod-chance input { width: 58px; }
+/* one row per modifier: what it is, then its own numbers */
+.mod-rows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mod-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 8px; border-radius: var(--ctl-r); background: var(--bg-panel); }
+.mod-row select { width: auto; min-width: 0; flex: 0 1 auto; }
+.mod-row select.mod-kind { flex: 0 0 210px; font-weight: 600; }
+.mod-params { display: flex; flex: 1 1 320px; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.mod-row-note { font-size: 12px; line-height: 1.4; color: var(--text-muted); }
+.mod-row.is-off .mod-params { opacity: .5; }
+.mod-empty { padding: 8px 2px; font-size: 13px; color: var(--text-muted); }
+.mod-add-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mod-add { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); }
+.mod-add select { width: auto; font-weight: 600; }
+.mod-chance { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+.mod-chance input { width: 64px; }
 .mod-remove { margin-left: auto; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
 .mod-remove:hover { background: var(--bg-input); color: var(--danger); }
-.mod-add { display: inline-flex; align-items: center; gap: 6px; justify-self: start; width: auto; }
-.mod-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
-.mod-pct { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-.mod-pct-input { display: inline-flex; align-items: center; gap: 4px; }
-.mod-pct-input input { width: 72px; }
-/* a field this category does not use: there, but greyed (ModifiersField.tsx) */
-.mod-pct.is-off, .mod-chance.is-off { opacity: .5; }
-.mod-grid-note { grid-column: 1 / -1; margin: 0; }
-.mod-toggles { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 12px; }
-.mod-toggle { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; font-size: 13px; cursor: pointer; }
-.mod-toggle input { margin-top: 2px; width: 16px; height: 16px; accent-color: var(--accent); }
-.mod-toggle span { display: flex; flex-direction: column; }
-.mod-toggle small { font-size: 11.5px; color: var(--text-muted); }
+/* a phone: what it is and the remove button on one line, the numbers below */
+@media (max-width: 640px) {
+    .mod-row select.mod-kind { flex: 1 1 0; }
+    .mod-remove { order: 1; }
+    .mod-params { order: 2; flex-basis: 100%; }
+}
+/* a chance a Status move does not use: there, but greyed (ModifiersField.tsx) */
+.mod-chance.is-off { opacity: .5; }
 .mod-like { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mod-like strong { font-size: 14px; margin-right: auto; }
-.mod-like-search { position: relative; display: flex; align-items: center; gap: 6px; color: var(--text-muted); }
+.mod-like-search { position: relative; flex: 1 1 260px; display: flex; align-items: center; gap: 6px; color: var(--text-muted); }
 .mod-like-search input { flex: 1; }
 .mod-like-results { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 5; display: flex; flex-direction: column; padding: 4px; border-radius: 8px; background: var(--bg-card); box-shadow: 0 0 0 1px var(--border), 0 8px 24px rgba(0,0,0,.16); }
 .mod-like-results button { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--text-primary); font: 13px var(--font-sans); text-align: left; cursor: pointer; }

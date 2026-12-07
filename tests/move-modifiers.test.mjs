@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyModifiers, modifierFields, modifiersFromShowdown, modifierSummary, readModifiers, showdownModifierLines } from '../js/features/move-modifiers.ts';
+import { emptyModifiers, modifierFields, modifiersFromShowdown, modifierSummary, readModifiers, showdownModifierHandlers, showdownModifierLines } from '../js/features/move-modifiers.ts';
 
 const withEffects = (effects, extra = {}) => ({ ...emptyModifiers(), effects, ...extra });
 
@@ -50,7 +50,46 @@ test('a main-game move turns into modifiers and back', () => {
 
 test('the summary reads like a move description', () => {
     const lines = modifierSummary(withEffects([{ kind: 'status', who: 'target', status: 'brn', chance: 20 }], { recoil: 33, behavesLike: 'pursuit' }), 'Physical', 'Pursuit');
-    assert.deepEqual(lines, ['20% chance to burn the target.', 'The user takes 33% of the damage dealt as recoil.', 'Behaves like Pursuit.']);
+    assert.deepEqual(lines, ['20% chance to burn the target.', 'Has 33% recoil.', 'Behaves like Pursuit.']);
+});
+
+test('Knock Off, Pursuit and "not N times in a row" keep your numbers', () => {
+    const m = withEffects([], { knockOff: 1.5, pursuit: 2, noRepeat: 3 });
+    const f = modifierFields(m, 'Physical');
+    assert.equal(f.knockOff, 1.5);
+    assert.equal(f.pursuit, 2);
+    assert.equal(f.noRepeat, 3);
+    assert.deepEqual(modifierSummary(m, 'Physical'), [
+        '1.5x damage if foe holds an item. Removes item.',
+        'If a foe is switching out, hits it at 2x power.',
+        'Cannot be selected after 2 uses in a row.'
+    ]);
+    assert.deepEqual(modifierSummary(withEffects([], { noRepeat: 2 }), 'Physical'), ['Cannot be selected the turn after it\'s used.']);
+    // a status move has no hit to boost or knock with
+    const s = modifierFields(m, 'Status');
+    assert.equal(s.knockOff, undefined);
+    assert.equal(s.noRepeat, 3);
+});
+
+test('odd Knock Off, Pursuit and in-a-row numbers are cleaned', () => {
+    const m = readModifiers({ modifiers: { knockOff: 99, pursuit: 0.5, noRepeat: 1 } });
+    assert.equal(m.knockOff, 4);
+    assert.equal(m.pursuit, 0);
+    assert.equal(m.noRepeat, 0);
+});
+
+test('the export writes Knock Off, Pursuit and in-a-row handlers with the move id', () => {
+    const move = { name: 'Rock "Smash"', category: 'Physical', modifiers: withEffects([], { knockOff: 1.5, pursuit: 2, noRepeat: 2 }) };
+    const code = showdownModifierHandlers(move, 'rocksmash').join('\n');
+    assert.match(code, /this\.chainModify\(1\.5\)/);
+    assert.match(code, /move\.basePower \* 2/);
+    assert.match(code, /side\.addSideCondition\('rocksmash', pokemon\)/);
+    assert.match(code, /pokemon\.disableMove\('rocksmash'\)/);
+    assert.match(code, />= 1\)/);
+    // a quote in the name stays inside its string
+    assert.match(code, /"\[from\] move: Rock \\"Smash\\""/);
+    // a hook the move's own code has is left out
+    assert.doesNotMatch(showdownModifierHandlers(move, 'rocksmash', 'onBasePower() {}').join('\n'), /onBasePower/);
 });
 
 test('the export skips a field the code already sets', () => {

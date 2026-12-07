@@ -9,7 +9,6 @@ import { Icon } from '../components/Icon.tsx';
 import { RegionAssign } from '../components/RegionAssign.tsx';
 import { TypeDropdown, useClickAway, usePickListKeys } from '../components/editor/fields.tsx';
 import { CategoryBadge } from '../components/MoveCategory.tsx';
-import { FlagPicker } from '../components/editor/FlagPicker.tsx';
 import { BattleEffect } from '../components/editor/BattleEffect.tsx';
 import { MultihitField } from '../components/editor/MultihitField.tsx';
 import { ModifiersField } from '../components/editor/ModifiersField.tsx';
@@ -233,13 +232,19 @@ const MOVE_TARGETS: Array<[string, string]> = [
 ];
 
 function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index: number | null; libraryId: string; seed?: any }>) {
-    const [draft, setDraft] = useState(() => ({ ...api.customMoveDraft(index, libraryId), ...seed }));
+    const [draft, setDraft] = useState(() => {
+        const d = { ...api.customMoveDraft(index, libraryId), ...seed };
+        // the Pivot flag is the one switch-out: a template's selfSwitch becomes it
+        if (d.modifiers?.selfSwitch) return { ...d, modifiers: { ...d.modifiers, selfSwitch: false }, flags: { ...d.flags, pivot: true } };
+        return d;
+    });
     const set = (patch: object) => setDraft((d: any) => ({ ...d, ...patch }));
     const editing = !!libraryId || index != null;
     const statusOnly = draft.category === 'Status';
     const blocksNow = draft.blocks || (libraryId ? (state.customMoves || []).find((m: any) => m.id === libraryId)?.blocks : seed?.blocks);
     const autoText: string = api.autoMoveDesc(draft, blocksNow);
-    const run = () => api.saveCustomMoveEntry({ index, libraryId, draft: draft.autoDesc ? { ...draft, desc: autoText } : draft });
+    const autoLong: string = api.autoMoveDesc(draft, blocksNow, true);
+    const run = () => api.saveCustomMoveEntry({ index, libraryId, draft: draft.autoDesc ? { ...draft, desc: autoText, longDesc: autoLong } : draft });
     const save = saving(run, close);
     const blocks = libraryId ? (state.customMoves || []).find((m: any) => m.id === libraryId)?.blocks : seed?.blocks;
     const hasMods = modifierSummary(draft.modifiers, draft.category, '').length > 0;
@@ -263,7 +268,7 @@ function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index
                 };
             }
         }
-        if (next.autoDesc) next.desc = api.autoMoveDesc(next, next.blocks || blocks);
+        if (next.autoDesc) { next.desc = api.autoMoveDesc(next, next.blocks || blocks); next.longDesc = api.autoMoveDesc(next, next.blocks || blocks, true); }
         blocksOpener(() => api.saveCustomMoveEntry({ index, libraryId, draft: next }), () => libraryId || byName(state.customMoves, next.name), api.openMoveBlockEditor, close)();
     };
     const num = (key: string, label: string, min: number, max: number) => (
@@ -307,20 +312,20 @@ function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index
                     </select>
                 </div>
             </div>
-            <details className="lib-details">
-                <summary><Icon name="chevron-right" size={14} className="lib-details-mark" />Flags<span className="lib-details-count">{Object.entries(draft.flags).filter(([k, on]) => on && k !== 'multihit').length || 'None'} on</span></summary>
-                <FlagPicker value={draft.flags} onChange={flags => set({ flags })} statusOnly={statusOnly} />
-            </details>
             <div className="form-group">
                 <div className="desc-head">
-                    <label htmlFor="custom-move-desc">Description</label>
+                    <label htmlFor="custom-move-desc">Short description</label>
                     <label className="pp-boost-toggle">
-                        <input type="checkbox" checked={!!draft.autoDesc} onChange={e => set(e.target.checked ? { autoDesc: true } : { autoDesc: false, desc: draft.desc || autoText })} />
+                        <input type="checkbox" checked={!!draft.autoDesc}
+                            onChange={e => set(e.target.checked ? { autoDesc: true } : { autoDesc: false, desc: draft.desc || autoText, longDesc: draft.longDesc || autoLong })} />
                         Describe automatically
                     </label>
                 </div>
-                <textarea id="custom-move-desc" rows={3} placeholder="Describe what this move does..." disabled={!!draft.autoDesc}
+                <textarea id="custom-move-desc" rows={2} placeholder="One line, like Smogon's: 10% chance to burn the target." disabled={!!draft.autoDesc}
                     value={draft.autoDesc ? autoText : draft.desc} onChange={e => set({ desc: e.target.value })} />
+                <label htmlFor="custom-move-long-desc" className="desc-sub-label">Detailed description</label>
+                <textarea id="custom-move-long-desc" rows={4} placeholder="Everything the move does, with each of its flags..." disabled={!!draft.autoDesc}
+                    value={draft.autoDesc ? autoLong : draft.longDesc} onChange={e => set({ longDesc: e.target.value })} />
                 <label className="pp-boost-toggle board-show-toggle">
                     <input type="checkbox" checked={!draft.hideOnBoard} onChange={e => set({ hideOnBoard: !e.target.checked })} />
                     Show this move's card on the preview graphic
@@ -328,8 +333,8 @@ function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index
             </div>
             {/* what the move does: modifiers picked from lists, blocks, or code (one section, three tabs) */}
             <BattleEffect kind="move" blocks={blocks} code={draft.rawCode || ''} setCode={rawCode => set({ rawCode })} openBlocks={openBlocks}
-                hasModifiers={hasMods} source={draft.effectSource} setSource={(effectSource: EffectSource) => set({ effectSource })}
-                modifiers={<ModifiersField value={draft.modifiers} category={draft.category} onChange={modifiers => set({ modifiers })} />} />
+                hasModifiers={hasMods || Object.values(draft.flags || {}).some(Boolean)} source={draft.effectSource} setSource={(effectSource: EffectSource) => set({ effectSource })}
+                modifiers={<ModifiersField value={draft.modifiers} flags={draft.flags} category={draft.category} onChange={set} />} />
             <Actions close={close} save={save} label="Save Move" />
         </Modal>
     );

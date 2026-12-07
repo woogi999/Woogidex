@@ -52,6 +52,12 @@ export interface MoveModifiers {
     selfdestruct: boolean;
     /** a Showdown move id whose own code this move runs, or '' */
     behavesLike: string;
+    /** Knock Off: the power multiplier when the target holds an item, and the item is removed. 0 is off */
+    knockOff: number;
+    /** Pursuit: hits a target that switches out first, with this power multiplier. 0 is off */
+    pursuit: number;
+    /** Gigaton Hammer: the move cannot be used this many times in a row (2 = not twice). 0 is off */
+    noRepeat: number;
 }
 
 export const STATUSES: Array<[StatusId, string, string]> = [
@@ -70,9 +76,12 @@ export const STATS: Array<[StatId, string]> = [
 ];
 export const CRITS: Array<[CritLevel, string]> = [['normal', 'Normal'], ['high', 'High (like Slash)'], ['veryhigh', 'Very high'], ['always', 'Always (like Wicked Blow)']];
 
-/** The yes/no modifiers, with what each says in the editor. */
+/**
+ * The yes/no modifiers, with what each says in the editor. `selfSwitch` is
+ * not here: the Pivot flag is the one switch-out (js/features/move-flags.ts).
+ * A move saved with the old selfSwitch modifier gets the flag when it opens.
+ */
 export const TOGGLES: Array<[keyof MoveModifiers, string, string]> = [
-    ['selfSwitch', 'The user switches out after', 'Like U-turn'],
     ['forceSwitch', 'Forces the target out', 'Like Dragon Tail'],
     ['breaksProtect', 'Breaks through Protect', 'Like Feint'],
     ['ignoreDefensive', 'Ignores the target\'s stat changes', 'Like Sacred Sword'],
@@ -88,12 +97,17 @@ const VOLATILE_IDS = new Set(VOLATILES.map(v => v[0]));
 const STAT_IDS = new Set(STATS.map(s => s[0]));
 const CRIT_IDS = new Set(CRITS.map(c => c[0]));
 const MAX_EFFECTS = 8;
+/** A power multiplier: 0 (off), or 1.1 to 4 in tenths. */
+const mult = (v: unknown) => { const n = Math.round(Number(v) * 10) / 10; return Number.isFinite(n) && n >= 1 ? Math.min(4, n) : 0; };
+/** "Cannot be used N times in a row": 0 (off), or 2 to 10. */
+const inARow = (v: unknown) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) && n >= 2 ? Math.min(10, n) : 0; };
 const pct = (v: unknown, max = 100) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : 0; };
 
 export function emptyModifiers(): MoveModifiers {
     return {
         effects: [], drain: 0, recoil: 0, heal: 0, crit: 'normal', breaksProtect: false, ohko: false, selfSwitch: false, forceSwitch: false,
-        ignoreDefensive: false, ignoreEvasion: false, thawsTarget: false, sleepUsable: false, selfdestruct: false, behavesLike: ''
+        ignoreDefensive: false, ignoreEvasion: false, thawsTarget: false, sleepUsable: false, selfdestruct: false, behavesLike: '',
+        knockOff: 0, pursuit: 0, noRepeat: 0
     };
 }
 
@@ -120,9 +134,12 @@ export function readModifiers(move: any): MoveModifiers {
         effects: (Array.isArray(raw.effects) ? raw.effects : []).map(cleanEffect).filter(Boolean).slice(0, MAX_EFFECTS) as ModEffect[],
         drain: pct(raw.drain), recoil: pct(raw.recoil), heal: pct(raw.heal),
         crit: CRIT_IDS.has(raw.crit) ? raw.crit : 'normal',
-        behavesLike: typeof raw.behavesLike === 'string' && /^[a-z0-9]{1,40}$/.test(raw.behavesLike) ? raw.behavesLike : ''
+        behavesLike: typeof raw.behavesLike === 'string' && /^[a-z0-9]{1,40}$/.test(raw.behavesLike) ? raw.behavesLike : '',
+        knockOff: mult(raw.knockOff), pursuit: mult(raw.pursuit), noRepeat: inARow(raw.noRepeat)
     };
     for (const [key] of TOGGLES) (out as any)[key] = !!raw[key];
+    // only a move saved before the Pivot flag took over has this one
+    out.selfSwitch = !!raw.selfSwitch;
     return out;
 }
 
@@ -140,14 +157,15 @@ function fraction(p: number): [number, number] {
 export function modifierFields(mods: MoveModifiers | null | undefined, category: string) {
     const m = readModifiers({ modifiers: mods });
     const status = category === 'Status';
-    const any = m.effects.length || m.drain || m.recoil || m.heal || m.crit !== 'normal' || m.behavesLike || TOGGLES.some(([k]) => m[k]);
+    const any = m.effects.length || m.drain || m.recoil || m.heal || m.crit !== 'normal' || m.behavesLike || m.selfSwitch
+        || m.knockOff || m.pursuit || m.noRepeat || TOGGLES.some(([k]) => m[k]);
     const fields: Record<string, any> = {
         modifiers: any ? m : undefined,
         secondaries: undefined, status: undefined, volatileStatus: undefined, boosts: undefined, self: undefined,
         drain: undefined, recoil: undefined, heal: undefined, critRatio: undefined, willCrit: undefined,
         breaksProtect: undefined, ohko: undefined, selfSwitch: undefined, forceSwitch: undefined,
         ignoreDefensive: undefined, ignoreEvasion: undefined, thawsTarget: undefined, sleepUsable: undefined,
-        selfdestruct: undefined, behavesLike: undefined
+        selfdestruct: undefined, behavesLike: undefined, knockOff: undefined, pursuit: undefined, noRepeat: undefined
     };
     if (!any) return fields;
 
@@ -180,7 +198,12 @@ export function modifierFields(mods: MoveModifiers | null | undefined, category:
         if (m.ignoreDefensive) fields.ignoreDefensive = true;
         if (m.ignoreEvasion) fields.ignoreEvasion = true;
         if (m.thawsTarget) fields.thawsTarget = true;
+        // Woogidex's own fields: the in-app battle reads them (battle.ts), the
+        // export writes them as Showdown handlers (showdownModifierHandlers)
+        if (m.knockOff) fields.knockOff = m.knockOff;
+        if (m.pursuit) fields.pursuit = m.pursuit;
     }
+    if (m.noRepeat) fields.noRepeat = m.noRepeat;
     if (m.breaksProtect) fields.breaksProtect = true;
     if (m.selfSwitch) fields.selfSwitch = true;
     if (m.forceSwitch) fields.forceSwitch = true;
@@ -286,7 +309,6 @@ export const critSentence = (level: CritLevel | number) => (level === 'always' ?
 
 /** The yes/no modifiers in Smogon's words. */
 const TOGGLE_WORDS: Partial<Record<keyof MoveModifiers, string>> = {
-    selfSwitch: 'User switches out after damaging the target.',
     forceSwitch: 'Forces the target to switch to a random ally.',
     breaksProtect: 'Nullifies Detect, Protect, and Quick/Wide Guard.',
     ohko: 'OHKOs the target. Fails if user is a lower level.',
@@ -294,6 +316,12 @@ const TOGGLE_WORDS: Partial<Record<keyof MoveModifiers, string>> = {
     thawsTarget: 'Thaws target.',
     sleepUsable: 'Can be used while asleep.'
 };
+
+const times = (x: number) => `${x}x`;
+/** Knock Off, Pursuit and Gigaton Hammer in Smogon's words, with your numbers. */
+export const knockOffSentence = (x: number) => `${times(x)} damage if foe holds an item. Removes item.`;
+export const pursuitSentence = (x: number) => `If a foe is switching out, hits it at ${times(x)} power.`;
+export const noRepeatSentence = (n: number) => (n <= 2 ? 'Cannot be selected the turn after it\'s used.' : `Cannot be selected after ${n - 1} uses in a row.`);
 
 /** One line for each modifier, for the editor and the move's description, in Smogon's words. */
 export function modifierSummary(mods: MoveModifiers, category: string, behavesLikeName = ''): string[] {
@@ -329,8 +357,11 @@ export function modifierSummary(mods: MoveModifiers, category: string, behavesLi
     }
     for (const [key, words] of Object.entries(TOGGLE_WORDS) as Array<[keyof MoveModifiers, string]>) {
         if (!m[key] || (status && (key === 'ohko' || key === 'thawsTarget'))) continue;
-        out.push(key === 'selfSwitch' && status ? 'User switches out.' : words);
+        out.push(words);
     }
+    if (!status && m.knockOff) out.push(knockOffSentence(m.knockOff));
+    if (!status && m.pursuit) out.push(pursuitSentence(m.pursuit));
+    if (m.noRepeat) out.push(noRepeatSentence(m.noRepeat));
     if (m.behavesLike) out.push(`Behaves like ${behavesLikeName || m.behavesLike}.`);
     return out;
 }
@@ -348,6 +379,39 @@ export function showdownModifierLines(move: any, written = ''): string[] {
         lines.push(`\t\t${key}: ${JSON.stringify(fields[key])},`);
     }
     return lines;
+}
+
+/**
+ * Knock Off, Pursuit and "not N times in a row" as Showdown handlers, for the
+ * export. They follow Showdown's own Knock Off, Pursuit and Gigaton Hammer,
+ * with the move's id and numbers in place of theirs. A handler the move's own
+ * code already has is left out.
+ */
+export function showdownModifierHandlers(move: any, id: string, written = ''): string[] {
+    const m = readModifiers(move);
+    const damaging = (move?.category || 'Status') !== 'Status';
+    const has = (word: string) => new RegExp(`\\b${word}\\b`).test(written);
+    const from = JSON.stringify(`[from] move: ${String(move?.name || id)}`);
+    const streak = `pokemon.m[${JSON.stringify(`${id}Streak`)}]`;
+    const out: string[] = [];
+    const add = (hook: string, code: string) => { if (!has(hook) && !out.some(l => l.startsWith(`\t\t${hook}(`))) out.push(code); };
+    if (damaging && m.knockOff) {
+        add('onBasePower', `\t\tonBasePower(basePower, source, target, move) {\n\t\t\tconst item = target.getItem();\n\t\t\tif (!this.singleEvent('TakeItem', item, target.itemState, target, target, move, item)) return;\n\t\t\tif (item.id) return this.chainModify(${m.knockOff});\n\t\t},`);
+        add('onAfterHit', `\t\tonAfterHit(target, source) {\n\t\t\tif (source.hp) {\n\t\t\t\tconst item = target.takeItem();\n\t\t\t\tif (item) this.add('-enditem', target, item.name, ${from}, '[of] ' + source);\n\t\t\t}\n\t\t},`);
+    }
+    if (damaging && m.pursuit) {
+        add('basePowerCallback', `\t\tbasePowerCallback(pokemon, target, move) {\n\t\t\tif (target.beingCalledBack || target.switchFlag) return move.basePower * ${m.pursuit};\n\t\t\treturn move.basePower;\n\t\t},`);
+        add('beforeTurnCallback', `\t\tbeforeTurnCallback(pokemon) {\n\t\t\tfor (const side of this.sides) {\n\t\t\t\tif (side.hasAlly(pokemon)) continue;\n\t\t\t\tside.addSideCondition('${id}', pokemon);\n\t\t\t\tconst data = side.getSideConditionData('${id}');\n\t\t\t\tif (!data.sources) data.sources = [];\n\t\t\t\tdata.sources.push(pokemon);\n\t\t\t}\n\t\t},`);
+        add('onModifyMove', `\t\tonModifyMove(move, source, target) {\n\t\t\tif (target?.beingCalledBack || target?.switchFlag) move.accuracy = true;\n\t\t},`);
+        add('onTryHit', `\t\tonTryHit(target, pokemon) {\n\t\t\ttarget.side.removeSideCondition('${id}');\n\t\t},`);
+        add('condition', `\t\tcondition: {\n\t\t\tduration: 1,\n\t\t\tonBeforeSwitchOut(pokemon) {\n\t\t\t\tfor (const source of this.effectState.sources) {\n\t\t\t\t\tif (!source.isAdjacent(pokemon) || !this.queue.cancelMove(source) || !source.hp) continue;\n\t\t\t\t\tthis.actions.runMove('${id}', source, source.getLocOf(pokemon));\n\t\t\t\t}\n\t\t\t},\n\t\t},`);
+    }
+    if (m.noRepeat) {
+        // the streak counts this move's uses in a row; switching out clears lastMove, so it starts over
+        add('onDisableMove', `\t\tonDisableMove(pokemon) {\n\t\t\tif (pokemon.lastMove?.id === '${id}' && (${streak} || 0) >= ${m.noRepeat - 1}) pokemon.disableMove('${id}');\n\t\t},`);
+        add('beforeMoveCallback', `\t\tbeforeMoveCallback(pokemon) {\n\t\t\t${streak} = pokemon.lastMove?.id === '${id}' ? (${streak} || 1) + 1 : 1;\n\t\t},`);
+    }
+    return out;
 }
 
 /** The Showdown move a custom move copies its code from, or ''. */
@@ -370,6 +434,6 @@ export function effectSourceOf(move: any): EffectSource {
 
 /** The Showdown data fields the modifiers set, for turning them into blocks. */
 export function modifierDataFields(mods: MoveModifiers | null | undefined, category: string): Record<string, any> {
-    const { modifiers, behavesLike, ...fields } = modifierFields(mods, category);
+    const { modifiers, behavesLike, knockOff, pursuit, noRepeat, ...fields } = modifierFields(mods, category);
     return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
 }

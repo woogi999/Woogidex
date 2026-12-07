@@ -219,6 +219,8 @@ export function formatLogLine(entry, nameFor, isMine) {
         // A consumed item is Showdown's `end` situation -- that is where Focus
         // Sash keeps "hung on using its Focus Sash!".
         case '-enditem':
+            // a custom move's Knock Off modifier takes the item away
+            if (String(rest[2] || '').startsWith('[from] move:')) return div('log-ability', `${who(ref)} lost its ${esc(rest[1])}!`);
             return div('log-ability', sd(rest[1], 'end', { item: rest[1] })
                 ?? gen(isBerry(rest[1]) ? 'eatItem' : 'removeItem', { item: rest[1] })
                 ?? `${who(ref)}'s ${esc(rest[1])} activated!`);

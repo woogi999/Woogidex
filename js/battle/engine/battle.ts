@@ -38,7 +38,10 @@ import {
 //       effect; the item flag joins the state hash. A build without these
 //       looks identical to one with them right up until it desyncs, which is
 //       exactly what a version bump is for.
-export const ENGINE_VERSION = 3;
+//   4 - a custom move's Pivot flag switches its user out; the Knock Off,
+//       Pursuit and "not N times in a row" modifiers; flags from a move's
+//       "What this move does" blocks count.
+export const ENGINE_VERSION = 4;
 
 // Struggle: what a Pokemon does once it has nothing left to use. Nobody
 // carries it, so the engine supplies it rather than the dex. Showdown's own
@@ -144,6 +147,9 @@ export function moveLockedOut(mon, slot) {
     if (mon.volatiles?.disable?.moveId && mon.volatiles.disable.moveId === id) return true;
     const encored = mon.volatiles?.encore?.moveId;
     if (encored && encored !== id) return true;
+    // a custom move that cannot be used N times in a row (Gigaton Hammer is 2)
+    const limit = slot.move?.noRepeat;
+    if (limit >= 2 && mon.moveStreak?.id === id && mon.moveStreak.count >= limit - 1) return true;
     return false;
 }
 
@@ -893,9 +899,14 @@ export class Battle {
 
         for (const s of this.sides) { const m = this.active(s.index); if (m) m.damageTakenThisTurn = 0; }
 
-        // 1. switches resolve before any move, in side order.
+        // 1. switches resolve before any move, in side order. A foe that chose
+        // a move with the Pursuit modifier uses it first, on the Pokemon leaving.
+        const pursued = new Set<number>();
         for (let i = 0; i < 2; i++) {
-            if (this.choices[i]?.type === 'switch') this._switchIn(i, this.choices[i].index);
+            if (this.choices[i]?.type !== 'switch') continue;
+            if (this._pursue(1 - i)) pursued.add(1 - i);
+            if (this.ended) return this.log.slice(logStart);
+            this._switchIn(i, this.choices[i].index);
         }
 
         // 2. turn-start ability hooks.
@@ -918,7 +929,7 @@ export class Battle {
         // 3. moves, ordered by priority then effective speed then a coin flip.
         const movers: any[] = [];
         for (let i = 0; i < 2; i++) {
-            if (this.choices[i]?.type !== 'move') continue;
+            if (this.choices[i]?.type !== 'move' || pursued.has(i)) continue;
             const mon = this.active(i);
             if (!mon || mon.fainted) continue;
             let slot = this.choices[i].index === STRUGGLE_INDEX
@@ -955,6 +966,27 @@ export class Battle {
 
         this._endTurn();
         return this.log.slice(logStart);
+    }
+
+    // Pursuit, for a custom move with the Pursuit modifier: the side's chosen
+    // move runs now, before the foe's switch, at its multiplied power. Returns
+    // true when it ran, so the move does not run again this turn.
+    _pursue(sideIndex) {
+        const choice = this.choices[sideIndex];
+        const mon = this.active(sideIndex);
+        if (choice?.type !== 'move' || choice.index === STRUGGLE_INDEX || !mon || mon.fainted) return false;
+        const slot = mon.moves[choice.index];
+        if (!slot?.move?.pursuit || mon.volatiles.twoturnmove || mon.volatiles.encore) return false;
+        const target = this.active(1 - sideIndex);
+        if (!target || target.fainted) return false;
+        mon.pursuing = true;
+        try {
+            this._executeMove(mon, slot, target);
+        } finally {
+            mon.pursuing = false;
+        }
+        this._resolveFaints();
+        return true;
     }
 
     // Runs whatever is left of this turn's action queue. Returns false when the
@@ -1177,6 +1209,8 @@ export class Battle {
         if (!called && !releasing) slot.pp = Math.max(0, slot.pp - 1);
         user.lastMove = move;
         user.moveThisTurn = move.id;
+        // how many times in a row the user chose this move, for "not N times in a row"
+        if (!called) user.moveStreak = user.moveStreak?.id === move.id ? { id: move.id, count: user.moveStreak.count + 1 } : { id: move.id, count: 1 };
         // Counts moves made since switching in, which is the whole of what
         // "only works on your first turn out" means to First Impression.
         if (!called) user.activeMoveActions++;
@@ -1374,6 +1408,14 @@ export class Battle {
         this._applySecondaries(user, target, move, hitSubstitute);
         // Close Combat's own stat drop, U-turn's exit, Dragon Tail's shove.
         this._applySelfEffects(user, target, move);
+        // a custom move's Knock Off modifier: the item is gone for the battle
+        // (not consumed, so Recycle cannot bring it back)
+        if (move.knockOff && target.item && user.hp > 0) {
+            const lost = target.item;
+            target.item = null;
+            target.itemHandlers = {};
+            this.add('-enditem', this.ref(target), lost.name || '', `[from] move: ${move.name}`);
+        }
         // Knock Off's item removal and everything else Showdown writes as a
         // straight onHit rather than as data.
         hook('onHit');
@@ -1671,6 +1713,9 @@ export class Battle {
         const scaled = runMoveHook(fx, 'onBasePower',
             { battle: this, user, target, move, value: power }, power);
         if (Number.isFinite(scaled)) power = Math.max(0, Math.trunc(scaled));
+        // a custom move's Knock Off and Pursuit modifiers (js/features/move-modifiers.ts)
+        if (move.knockOff && target.item) power = modify(power, move.knockOff);
+        if (move.pursuit && user.pursuing) power = modify(power, move.pursuit);
 
         // Technician, Iron Fist, Sheer Force, Life Orb and the type gems are
         // all onBasePower on the attacker; Heatproof and the resist berries
@@ -2010,6 +2055,7 @@ export class Battle {
         // "First turn out" is measured from here, and nothing that hit the
         // previous occupant counts against the Pokemon replacing it.
         incoming.activeMoveActions = 0;
+        incoming.moveStreak = null;
         incoming.newlySwitched = true;
         incoming.attackedBy = [];
         this.pendingSwitches.delete(outgoing);

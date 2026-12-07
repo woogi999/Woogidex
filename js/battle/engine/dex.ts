@@ -192,7 +192,10 @@ function normalizeCustomMove(entry, fallbackId) {
     // saved move keeps every modifier key, unset ones as undefined
     // (js/features/move-modifiers.ts), and those must not erase a block's value.
     const own = Object.fromEntries(Object.entries(entry || {}).filter(([, v]) => v !== undefined));
-    const m: any = { ...moveDataFields(effectSourceOf(entry) === 'blocks' ? entry.blocks : null), ...own };
+    const fromBlocks = moveDataFields(effectSourceOf(entry) === 'blocks' ? entry.blocks : null);
+    const m: any = { ...fromBlocks, ...own };
+    // the flags of the move and of its "What this move does" blocks together
+    m.flags = { ...(fromBlocks.flags || {}), ...(own.flags || {}) };
     return Object.freeze({
         id: toId(m.name) || fallbackId,
         name: m.name || 'Custom Move',
@@ -224,10 +227,16 @@ function normalizeCustomMove(entry, fallbackId) {
         weather: m.weather || null,
         terrain: m.terrain || null,
         sideCondition: m.sideCondition || null,
-        selfSwitch: m.selfSwitch || null,
+        // the Pivot flag is the switch-out (js/features/move-flags.ts)
+        selfSwitch: m.selfSwitch || (m.flags.pivot ? true : null),
         self: m.self || null,
         willCrit: m.willCrit || false,
         damage: m.damage ?? null,
+        // Woogidex's own modifiers (js/features/move-modifiers.ts): Knock Off's
+        // and Pursuit's power multipliers, and "not N times in a row"
+        knockOff: Number(m.knockOff) > 1 ? Math.min(4, Number(m.knockOff)) : 0,
+        pursuit: Number(m.pursuit) > 1 ? Math.min(4, Number(m.pursuit)) : 0,
+        noRepeat: Number(m.noRepeat) >= 2 ? Math.min(10, Math.trunc(Number(m.noRepeat))) : 0,
         forceSwitch: m.forceSwitch || false,
         thawsTarget: m.thawsTarget || false,
         sleepUsable: m.sleepUsable || false,

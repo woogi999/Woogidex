@@ -1,7 +1,7 @@
 import { log } from '../core/log.ts';
 import { effectiveZoom } from '../core/ui-scale.ts';
 import { reducedMotion } from '../core/motion.ts';
-import { snapTo } from '../core/snap-grid.ts';
+import { snapOn, snapTo } from '../core/snap-grid.ts';
 import { confirmDialog } from '../core/confirm-dialog.ts';
 import { state, api } from '../core/app.ts';
 import { SELECTABLE_TYPES } from '../core/data.ts';
@@ -9,8 +9,9 @@ import { SELECTABLE_TYPES } from '../core/data.ts';
 // never disagree about what a paste means
 import { parseRawEntry } from '../battle/engine/sd-hooks.ts';
 import { readMultihit, showdownMultihitLines } from '../features/multihit.ts';
-import { behavesLikeOf, critSentence, drainSentence, effectSentence, effectSourceOf, hasModifiers, healSentence, modifierSummary, recoilSentence, showdownModifierLines } from '../features/move-modifiers.ts';
-import { holdsFunction, moveDataLines, toSource, translateEntry, type BlockCompiler, type EntryKind } from './code-to-blocks.ts';
+import { behavesLikeOf, critSentence, drainSentence, effectSentence, effectSourceOf, hasModifiers, healSentence, modifierSummary, readModifiers, recoilSentence, showdownModifierHandlers, showdownModifierLines } from '../features/move-modifiers.ts';
+import { allFlags, flagSentences } from '../features/move-flags.ts';
+import { holdsFunction, moveDataFields, moveDataLines, toSource, translateEntry, type BlockCompiler, type EntryKind } from './code-to-blocks.ts';
 
 // ==================== ability block coding ====================
 // small Scratch-style visual coding surface for custom ability battle logic.
@@ -1845,6 +1846,12 @@ Object.assign(ACTIONS, {
     moveSideCondition: { label: 'Put __ on a side of the field', category: 'Move effects', params: [{ key: 'id', type: 'text', default: 'stealthrock' }], sd: MOVE_EFFECT_SD, es: (_c, p) => [`# effect: side ${p.id}`] },
     moveSwitchUser: { label: 'The user switches out', category: 'Move effects', params: [] as any[], sd: MOVE_EFFECT_SD, es: () => ['# effect: the user switches out'] },
     moveForceSwitch: { label: 'The target is forced out', category: 'Move effects', params: [] as any[], sd: MOVE_EFFECT_SD, es: () => ['# effect: the target is forced out'] },
+    // a flag of the move, the same as the move editor's (js/features/move-flags.ts);
+    // the list is read each time, so your own flags are in it
+    moveFlag: {
+        label: 'The move has the flag __', category: 'Move effects', sd: MOVE_EFFECT_SD, es: (_c, p) => [`# flag: ${safeProperty(p.flag)}`],
+        params: [{ key: 'flag', type: 'select', default: 'contact', get options() { return allFlags().filter(f => f.key !== 'multihit').map(f => ({ value: f.key, label: f.label })); } }]
+    },
     moveChanceStatus: { label: '__% chance to give the target __', category: 'Move effects', params: [{ key: 'chance', type: 'number', default: 30, min: 1, max: 100 }, condParam('status', 'status', 'brn')], sd: MOVE_EFFECT_SD, es: (_c, p) => [`# effect: ${p.chance}% ${p.status}`] },
     moveChanceVolatile: { label: '__% chance to give the target the effect __', category: 'Move effects', params: [{ key: 'chance', type: 'number', default: 30, min: 1, max: 100 }, { key: 'volatile', type: 'text', default: 'flinch' }], sd: MOVE_EFFECT_SD, es: (_c, p) => [`# effect: ${p.chance}% ${p.volatile}`] },
     moveChanceBoost: { label: '__% chance to change __ by __ on __', category: 'Move effects', params: [{ key: 'chance', type: 'number', default: 10, min: 1, max: 100 }, { key: 'stat', type: 'select', options: MOVE_STATS, default: 'spd' }, { key: 'stages', type: 'number', default: -1, min: -6, max: 6 }, { key: 'target', type: 'select', options: TARGETS, default: 'foe' }], sd: MOVE_EFFECT_SD, es: (_c, p) => [`# effect: ${p.chance}% ${p.stat} ${p.stages}`] },
@@ -1864,7 +1871,8 @@ const BLOCK_GROUPS = [
     { label:'Battle Actions', color:'blue', items:['damage','heal','boostStat','setStatValue','changeStatValue','setStatus','inflictStatus','changeType','changeAbility','changeForm','switchPokemon','setWeather','setTerrain','setWeatherTerrain','setHazard','removeHazard','clearTerrainWeather','changePriority','addVolatile','setVolatile','removeVolatile','setShield','changeTypeToMoveType','setMoveType','multiplyMovePower','setMovePower','absorbMove','redirectMove','resetStatStages','copyStatStages','setAbility','suppressAbility'] },
     { label:'Battle Effects', color:'blue', items:['applyBattleEffect','removeBattleEffect','setBattleEffectProperty'] },
     { label:'Items', color:'blue', items:['setItem','removeItem','swapItems','restoreItem'] },
-    { label:'Move effects', color:'blue', items:['moveStatus','moveVolatile','moveBoost','moveSelfBoost','moveDrain','moveRecoil','moveHeal','moveCritRatio','moveWeather','moveTerrain','moveSideCondition','moveSwitchUser','moveForceSwitch','moveChanceStatus','moveChanceVolatile','moveChanceBoost','moveDataRaw'] },
+    // moveSwitchUser stays for programs that have it; the Pivot flag is the switch-out now
+    { label:'Move effects', color:'blue', items:['moveFlag','moveStatus','moveVolatile','moveBoost','moveSelfBoost','moveDrain','moveRecoil','moveHeal','moveCritRatio','moveWeather','moveTerrain','moveSideCondition','moveForceSwitch','moveChanceStatus','moveChanceVolatile','moveChanceBoost','moveDataRaw'] },
     { label:'Raw Code', color:'gray', items:['customCode','showdownCode','battleLog','battleHint','battleAttr'] },
     { label:'Calculation', color:'blue', items:['multiplyStat','multiplyDamage','multiplyAccuracy','ignoreStatStages','chainModify','answerMovePower','answerRisingPower','answerNumber','healFraction','damageFraction','stopEffect','moveNeverMisses','setMoveField','pokemonAct','setEffectMemory','addEffect','removeEffect'] },
     { label:'Other / Output', color:'gray', items:['cureStatus','showMessage','dealDamage','healDamage','setWeather','setTerrain','changeType'] }
@@ -1899,7 +1907,9 @@ function makeEventBlock(trigger): any {
     const params: Record<string, any> = {}; (def.params || []).forEach(p => params[p.key] = p.default);
     return { id: uid(), kind: 'event', trigger: trigger || 'switchIn', triggerParams: params, body: [] as any[], pos: { x: 24, y: 24 } };
 }
-/** `first` is the event an empty program starts with: a condition's is "It starts", not a switch-in. */
+/** The event an empty program starts with: a move's is "What this move does", a condition's "It starts". */
+const firstTrigger = (kind: string) => (kind === 'condition' ? 'condStart' : kind === 'move' ? 'moveData' : 'switchIn');
+/** `first` is the event an empty program starts with (firstTrigger). */
 function normalizeAbilityBlocks(raw, first = 'switchIn') {
     const src = raw ? JSON.parse(JSON.stringify(raw)) : null;
     if (src && Array.isArray(src.triggers)) {
@@ -2063,7 +2073,8 @@ function describeBlockProgram(ast, category = ''): string[] {
         // "What this move does" is the move itself, not a moment in battle:
         // each block is its own sentence, Smogon's where it has one
         if (TRIGGERS[ev.trigger].dataOnly) {
-            return (Array.isArray(ev.body) ? ev.body : []).map(b => moveEffectSentence(b, category === 'Status')
+            // flags are described with the move's other flags (autoMoveDesc)
+            return (Array.isArray(ev.body) ? ev.body : []).filter(b => b?.action !== 'moveFlag').map(b => moveEffectSentence(b, category === 'Status')
                 || describeBlockList([b]).replace(/^./, c => c.toUpperCase()).replace(/.$/, c => (c ? `${c}.` : ''))).filter(Boolean).join(' ');
         }
         const body = describeBlockList(ev.body);
@@ -2075,20 +2086,28 @@ function describeBlockProgram(ast, category = ''): string[] {
 /**
  * The move's description, written from what it does, the way Smogon writes
  * them: priority, then the hit count, then the chosen effect source
- * (modifiers or blocks). "No additional effect." when it does nothing more.
+ * (modifiers or blocks), then the flags. "No additional effect." when it does
+ * nothing more. The short one names only the flags that change what the move
+ * does. The `detailed` one names every flag, and your own flags with their meaning.
  */
-function autoMoveDesc(draft: any, blocks: any): string {
+function autoMoveDesc(draft: any, blocks: any, detailed = false): string {
     const parts: string[] = [];
+    const fromBlocks = draft.effectSource === 'blocks';
     // Showdown puts priority first: "Usually goes first. Hits 2-5 times in one turn." (Water Shuriken)
     const priority = Number(draft.priority) || 0;
     if (priority) parts.push(priority >= 2 ? 'Nearly always goes first.' : priority > 0 ? 'Usually goes first.' : 'Usually goes last.');
     const mh = draft.multihit && typeof draft.multihit === 'object' && 'on' in draft.multihit ? draft.multihit : readMultihit(draft);
     if (mh?.on && draft.category !== 'Status') parts.push(mh.min === mh.max ? `Hits ${mh.min} times in one turn.` : `Hits ${mh.min}-${mh.max} times in one turn.`);
-    if (draft.effectSource === 'blocks') parts.push(...(describeBlockProgram(blocks, draft.category)));
+    if (fromBlocks) parts.push(...(describeBlockProgram(blocks, draft.category)));
     else {
         const like = draft.modifiers?.behavesLike;
         parts.push(...modifierSummary(draft.modifiers, draft.category, like ? (state.sdMoves as any)?.[like]?.name || like : ''));
     }
+    // the move's flags, and the ones its "What this move does" blocks add
+    const flags = { ...(fromBlocks ? moveDataFields(blocks).flags : null), ...(draft.flags || {}) };
+    // a critical-hit modifier already says "High critical hit ratio."
+    const skip = new Set(!fromBlocks && readModifiers(draft).crit !== 'normal' ? ['highcrit'] : []);
+    parts.push(...flagSentences(flags, draft.category, detailed, skip));
     // a move whose only words are its priority still says it does nothing more
     if (parts.length === (priority ? 1 : 0)) parts.push('No additional effect.');
     return parts.join(' ');
@@ -2159,6 +2178,12 @@ function compileShowdownMove(move) {
     // Modifiers or Blocks, never both (effectSourceOf); the Code tab always goes in
     const source = effectSourceOf(move);
     const like = source === 'modifiers' ? behavesLikeOf(move) : '';
+    // the move's flags and the ones its "What this move does" blocks add
+    const flags = { ...(source === 'blocks' ? moveDataFields(move.blocks).flags : null), ...(move.flags || {}) };
+    const modLines = source === 'modifiers' ? showdownModifierLines(move, move.rawCode) : [];
+    // the Pivot flag is the switch-out: Showdown says it with selfSwitch
+    const pivotLine = flags.pivot && !modLines.some(l => l.includes('selfSwitch:')) && !/\bselfSwitch\b/.test(String(move.rawCode || ''))
+        && !(source === 'blocks' && moveDataFields(move.blocks).selfSwitch) ? [`\t\tselfSwitch: true,`] : [];
     const fields = [
         ...(like ? [`\t\t...BaseMoves[${JSON.stringify(like)}],`] : []),
         `\t\tnum: -1,`,
@@ -2170,11 +2195,14 @@ function compileShowdownMove(move) {
         `\t\tpp: ${Number(move.pp) || 10},`,
         ...(move.noPPBoosts ? [`\t\tnoPPBoosts: true,`] : []),
         `\t\tpriority: ${Number(move.priority) || 0},`,
-        `\t\tflags: ${JSON.stringify(showdownMoveFlags(move))},`,
+        `\t\tflags: ${JSON.stringify(showdownMoveFlags({ ...move, flags }))},`,
+        ...(String(move.longDesc || '').trim() ? [`\t\tdesc: ${JSON.stringify(String(move.longDesc).trim())},`] : []),
         `\t\tshortDesc: "${esc(move.desc)}",`,
         `\t\ttarget: "${esc(move.target || 'normal')}",`,
         ...showdownMultihitLines(move, move.rawCode),
-        ...(source === 'modifiers' ? showdownModifierLines(move, move.rawCode) : [])
+        ...modLines,
+        ...pivotLine,
+        ...(source === 'modifiers' ? showdownModifierHandlers(move, id, move.rawCode) : [])
     ];
     const blockBody = source === 'blocks' ? compileShowdownMoveBlocks(move) : null;
     if (blockBody) fields.push(blockBody + ',');
@@ -2469,7 +2497,7 @@ function openAbilityBlockEditor(customAbilityId, kind: 'ability' | 'move' | 'ite
     if (!ability) { api.showToast(`Could not find that ${info.noun}.`, 'error'); return; }
     abKind = kind;
     abAbilityId = customAbilityId;
-    abState = normalizeAbilityBlocks(ability.blocks, kind === 'condition' ? 'condStart' : 'switchIn');
+    abState = normalizeAbilityBlocks(ability.blocks, firstTrigger(kind));
     getAbilityRootEvents().forEach(ev => normalizeAbilityIfBranches(ev.body));
     abPreviewTab = 'sd';
     abOpenSnapshot = JSON.stringify(abState);
@@ -2542,13 +2570,14 @@ function saveAbilityBlockEditor() {
     if (!abState || !abAbilityId) return;
     const entry = abEntry();
     if (!entry) return;
-    entry.blocks = JSON.parse(JSON.stringify(normalizeAbilityBlocks(abState, abKind === 'condition' ? 'condStart' : 'switchIn')));
+    entry.blocks = JSON.parse(JSON.stringify(normalizeAbilityBlocks(abState, firstTrigger(abKind))));
     if (abPendingRawCode) entry.rawCode = entry.rawCode ? `${entry.rawCode},\n${abPendingRawCode}` : abPendingRawCode;
     abPendingRawCode = '';
     // a move that describes itself follows its new blocks, in the library and in every learnset
     if (abKind === 'move' && entry.autoDesc && effectSourceOf(entry) === 'blocks') {
         entry.desc = autoMoveDesc(entry, entry.blocks);
-        const follow = (m: any) => { if (m && m.customId === entry.id) m.desc = entry.desc; };
+        entry.longDesc = autoMoveDesc(entry, entry.blocks, true);
+        const follow = (m: any) => { if (m && m.customId === entry.id) { m.desc = entry.desc; m.longDesc = entry.longDesc; } };
         (state.fakemonDB || []).forEach((f: any) => (f.learnset || []).forEach(follow));
         (state.learnset || []).forEach(follow);
         api.updatePreview?.();
@@ -2757,6 +2786,15 @@ function moveAbilityBlockPointer(event) {
     const z = effectiveZoom();
     el.style.left = `${left / z}px`;
     el.style.top = `${top / z}px`;
+    // snapping: the block moves in grid steps while it is dragged, on the
+    // same board points it lands on (boardPoint)
+    const workspace = snapOn() ? document.getElementById('ab-workspace') : null;
+    const at = workspace ? boardPoint(event, drag) : null;
+    if (workspace && at) {
+        const wr = workspace.getBoundingClientRect();
+        el.style.left = `${wr.left / z + at.x}px`;
+        el.style.top = `${wr.top / z + at.y}px`;
+    }
 
     // where it would join a stack, shown as a line, if its notch is close to one
     drag.snap = block.kind === 'event' ? null : nearestSnap(block, el);
@@ -3183,7 +3221,7 @@ function translateToBlocks(entry: any, kind: EntryKind, conditionKind: Condition
 /** Puts a translated program on the open board, in place of what is there. */
 function applyBlocksToBoard(blocks: any, rawCode = '') {
     if (!abState) return;
-    abState = normalizeAbilityBlocks(blocks, abKind === 'condition' ? 'condStart' : 'switchIn');
+    abState = normalizeAbilityBlocks(blocks, firstTrigger(abKind));
     getAbilityRootEvents().forEach(ev => normalizeAbilityIfBranches(ev.body));
     abPendingRawCode = rawCode;
     renderAbilityBlockEditor();

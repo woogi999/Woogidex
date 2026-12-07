@@ -238,6 +238,7 @@ export function moveDataFields(blocks: any): Record<string, any> {
                 case 'moveSideCondition': out.sideCondition = String(p.id || ''); break;
                 case 'moveSwitchUser': out.selfSwitch = true; break;
                 case 'moveForceSwitch': out.forceSwitch = true; break;
+                case 'moveFlag': if (/^[a-z0-9_]{1,40}$/.test(String(p.flag || ''))) out.flags = { ...out.flags, [String(p.flag)]: 1 }; break;
                 case 'moveChanceStatus': secondaries.push({ chance: n(p.chance, 10), status: String(p.status || 'brn') }); break;
                 case 'moveChanceVolatile': secondaries.push({ chance: n(p.chance, 10), volatileStatus: String(p.volatile || 'flinch') }); break;
                 case 'moveChanceBoost': secondaries.push(p.target === 'self'
@@ -261,9 +262,9 @@ export function moveDataFields(blocks: any): Record<string, any> {
     return out;
 }
 
-/** The Showdown lines for a program's Move effect blocks. */
+/** The Showdown lines for a program's Move effect blocks. Flags join the move's own `flags` line instead (compileShowdownMove). */
 export function moveDataLines(blocks: any): string[] {
-    return Object.entries(moveDataFields(blocks)).map(([k, v]) => `\t\t${k}: ${JSON.stringify(v)},`);
+    return Object.entries(moveDataFields(blocks)).filter(([k]) => k !== 'flags').map(([k, v]) => `\t\t${k}: ${JSON.stringify(v)},`);
 }
 
 const STAT_IDS = new Set(['atk', 'def', 'spa', 'spd', 'spe', 'accuracy', 'evasion']);
