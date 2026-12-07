@@ -219,9 +219,26 @@ function MoveBrowserDialog({ mode, target, view: startView = 'all', close }: Dia
         count = battle
             ? `${learnable.length} move${learnable.length === 1 ? '' : 's'} in the learnset${locked.length ? ` · ${locked.length} not learnable` : ''}`
             : `${learnable.length} move${learnable.length === 1 ? '' : 's'}`;
-        body = all.length
-            ? <MoveList items={all} layout={layout} picked={picked} onToggle={m => toggle(m, 'all')} battle={battle} sort={sort} onSort={onSort} />
-            : <p className="mb-empty">No moves match those filters.</p>;
+        // a search with filters on: the moves the filters hide get their own table below
+        const filtered = !battle && !!deferred.name.trim() && (extra > 0 || !!(deferred.type || deferred.category));
+        const shownIds = new Set(learnable.map(idOf));
+        const others = filtered ? api.moveBrowserResults({ ...NO_FILTERS, name: deferred.name }).filter((m: any) => !shownIds.has(idOf(m))) : [];
+        body = (
+            <>
+                {all.length
+                    ? <MoveList items={all} layout={layout} picked={picked} onToggle={m => toggle(m, 'all')} battle={battle} sort={sort} onSort={onSort} />
+                    : <p className="mb-empty">No moves match those filters.</p>}
+                {others.length > 0 && (
+                    <section className="mb-section mb-others">
+                        <div className="mb-section-head">
+                            <h3>Other moves</h3>
+                            <span>{others.length} {others.length === 1 ? 'move matches' : 'moves match'} the search but not the filters</span>
+                        </div>
+                        <MoveList items={sortMoves(others, sort.key, sort.dir).map((m: any) => ({ m }))} layout={layout} picked={picked} onToggle={m => toggle(m, 'all')} battle={false} sort={sort} onSort={onSort} />
+                    </section>
+                )}
+            </>
+        );
     } else if (view === 'universal') {
         const missing = universal.filter((m: any) => !m.added);
         count = `${universal.length} universal move${universal.length === 1 ? '' : 's'} · ${missing.length} not in the learnset`;
