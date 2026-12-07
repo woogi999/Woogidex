@@ -9,6 +9,8 @@ import { cardDropInto, directionIn, fadeSwap, slideIn, staggerIn } from '../../c
 import { api, state } from '../../core/app.ts';
 import { getRegionPage, isRegionDrawerOpen, NO_REGION, regionVanillaLibrary, regionVanillaPokemon } from '../../features/regions.ts';
 import { Icon } from '../components/Icon.tsx';
+import { HelpTip } from '../components/HelpTip.tsx';
+import { SEARCH_FIELDS } from '../../features/notebook.ts';
 import { Presence } from '../components/Presence.tsx';
 import { menuEvent, openContextMenu } from '../components/ContextMenu.tsx';
 import { canPaste, copyEntry, cutEntry, pasteInto, type ClipKind } from '../../features/clipboard.ts';
@@ -307,6 +309,12 @@ function Toolbar({ view, search, sort, layout }: { view: CollectionTab; search: 
                 <input type="search" id="search-input" placeholder={SEARCH_PLACEHOLDER[view]} value={text} aria-label={SEARCH_PLACEHOLDER[view].replace('...', '')}
                     onChange={e => { setText(e.target.value); api.setCollectionSearch(e.target.value); }} />
             </label>
+            {view === 'fakemon' && <HelpTip label="Search words">
+                <p>Type words to search names, species, types, numbers, notes and tags.</p>
+                <p><code>#tag</code> finds a tag. <code>is:draft</code>, <code>is:done</code> and <code>is:unfinished</code> find a status.</p>
+                <p><code>no:art</code> finds what is missing, and <code>has:art</code> what is filled in. These work with {SEARCH_FIELDS.map((w, i) => <span key={w}>{i ? ', ' : ''}<code>{w}</code></span>)}.</p>
+                <p>Mix them: <code>no:art is:done</code>.</p>
+            </HelpTip>}
             <div className="collection-sort">
                 <select id="collection-sort-by" aria-label="Sort by" value={sort.by} onChange={e => api.changeCollectionSort(e.target.value, sort.order)}>
                     {sort.options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}

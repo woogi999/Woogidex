@@ -139,13 +139,36 @@ export async function setFakemonStatus(id: string, status: Status) {
 /**
  * Whether a Fakémon matches the collection search. "#tag" matches a tag
  * exactly, "is:draft", "is:done" and "is:unfinished" match the
- * status, and anything else looks through the name, species, types, number,
+ * status, "no:art" / "has:moves" (SEARCH_FIELDS) match what is or is not
+ * filled in, and anything else looks through the name, species, types, number,
  * tags and notes.
  */
+const filled = (v: unknown) => Array.isArray(v) ? v.length > 0 : !!(v && String(v).trim());
+
+/** What "no:<field>" and "has:<field>" look at, by the words people type. */
+const FIELDS: Record<string, (f: any) => boolean> = {
+    art: f => filled(f.artwork), artwork: f => filled(f.artwork),
+    shiny: f => filled(f.shinyArtwork),
+    cry: f => filled(f.cry),
+    type: f => filled(f.type1) || filled(f.type2), types: f => filled(f.type1) || filled(f.type2),
+    ability: f => filled(f.abilities), abilities: f => filled(f.abilities),
+    moves: f => filled(f.learnset), learnset: f => filled(f.learnset),
+    sets: f => filled(f.sampleSets),
+    number: f => filled(f.number), species: f => filled(f.species),
+    dex: f => filled(f.dexEntry1) || filled(f.dexEntry2), entry: f => filled(f.dexEntry1) || filled(f.dexEntry2),
+    notes: f => filled(f.notes), tags: f => cleanTags(f.tags).length > 0,
+    height: f => filled(f.height), weight: f => filled(f.weight),
+    region: f => filled(f.regionIds) || filled(f.regionId)
+};
+/** The words "no:" and "has:" take, for the search help. */
+export const SEARCH_FIELDS = ['art', 'shiny', 'cry', 'type', 'abilities', 'moves', 'sets', 'number', 'species', 'dex', 'notes', 'tags', 'height', 'weight', 'region'];
+
 export function matchesSearch(f: any, query: string): boolean {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     return words.every(w => {
         if (w.startsWith('#') && w.length > 1) return cleanTags(f.tags).includes(cleanTag(w));
+        const field = w.match(/^(no|missing|has):(.+)$/);
+        if (field && FIELDS[field[2]]) return FIELDS[field[2]](f) === (field[1] === 'has');
         if (w.startsWith('is:')) {
             const s = w.slice(3) === 'idea' ? 'draft' : w.slice(3);
             return s === 'unfinished' ? isUnfinished(f) : statusOf(f) === s;
