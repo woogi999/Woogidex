@@ -116,7 +116,7 @@ function DetailPopup({ title, close, children }: { title: string; close: () => v
     );
 }
 
-function MoveDetailDialog({ name, close }: DialogProps<{ name: string }>) {
+function MoveDetailDialog({ name, editIndex, close }: DialogProps<{ name: string; editIndex?: number }>) {
     const d = api.moveDetail(name);
     if (!d) return null;
     const row = (label: string, value: ReactNode) => <div className="detail-row"><span className="detail-label">{label}</span><span className="detail-value">{value}</span></div>;
@@ -130,6 +130,7 @@ function MoveDetailDialog({ name, close }: DialogProps<{ name: string }>) {
             {row('Priority', d.priority)}
             {d.flags.length > 0 && <div className="detail-flags">{d.flags.map((f: string) => <span key={f} className="flag-tidbit">{f}</span>)}</div>}
             <div className="desc-text">{d.desc}</div>
+            {editIndex != null && <div className="detail-actions"><button type="button" className="btn btn-secondary btn-sm" onClick={() => { close(); api.openCustomMoveModal(editIndex); }}><Icon name="pencil-square" size={14} />Edit move</button></div>}
         </DetailPopup>
     );
 }

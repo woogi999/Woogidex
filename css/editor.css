@@ -153,6 +153,7 @@
         .move-detail-popup h3 { font-size: 20px; font-weight: 800; margin-bottom: 12px; }
         .move-detail-popup .detail-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-light); }
         .move-detail-popup .detail-row:last-child { border-bottom: none; }
+        .move-detail-popup .detail-actions { display: flex; justify-content: flex-end; margin-top: var(--sp-3); }
         .move-detail-popup .detail-label { color: var(--text-secondary); font-size: 13px; }
         .move-detail-popup .detail-value { font-weight: 600; font-size: 13px; }
         .move-detail-popup .desc-text { font-size: 14px; color: var(--text-secondary); line-height: 1.5; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-light); }

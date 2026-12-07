@@ -1894,10 +1894,10 @@ import { form } from './draft.ts';
         }
 
         /** A move in the open Fakemon's learnset, in the detail popup (js/app/dialogs/details.tsx). */
-        function showMoveDetail(name) {
+        function showMoveDetail(name, editIndex?: number) {
             log.debug('MOVE INFO', 'Opening move detail', { name });
             if (!state.learnset.some(m => m.name === name)) return;
-            openDialog('move-detail', { name });
+            openDialog('move-detail', { name, editIndex });
         }
 
         /** Everything the move popup shows. */

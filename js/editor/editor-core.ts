@@ -570,13 +570,11 @@ function toggleCollectionShinyPreview() {
 window.setCollectionShinyPreview = setCollectionShinyPreview;
 window.toggleCollectionShinyPreview = toggleCollectionShinyPreview;
 
+// a custom move on the board opens its preview; the preview's Edit button
+// opens the editor (not on someone else's Fakémon)
 function handlePreviewCustomMove(index) {
-    if (state.isCommunityPreview) {
-        const move = state.learnset?.[index];
-        if (move?.name && typeof showMoveDetail === 'function') showMoveDetail(move.name);
-        return;
-    }
-    if (typeof openCustomMoveModal === 'function') openCustomMoveModal(index);
+    const move = state.learnset?.[index];
+    if (move?.name) showMoveDetail(move.name, state.isCommunityPreview ? undefined : index);
 }
 window.handlePreviewCustomMove = handlePreviewCustomMove;
 
