@@ -53,10 +53,17 @@ function armShieldBriefly(ms = 1200) {
     shieldTimer = setTimeout(() => shield(false), ms);
 }
 
+// A picture someone made reaches the page as a data: or blob: URL, or from
+// the storage bucket. Site chrome comes from /assets/ and keeps its menu.
+const USER_SRC = /^(data|blob):|\/storage\/v1\/object\//;
+
 function isProtectedImage(target) {
+    if (!target?.closest) return false;
     // an open Fakemon's author shared it freely (CommunityDetailPage.tsx)
-    if (target && target.closest && target.closest('.is-open-mon')) return false;
-    return !!(target && target.closest && target.closest(PROTECTED_IMG));
+    if (target.closest('.is-open-mon')) return false;
+    if (target.closest(PROTECTED_IMG)) return true;
+    // any other picture like that, wherever a new view shows one (events, tier lists, search)
+    return target.tagName === 'IMG' && USER_SRC.test(target.currentSrc || target.src || '');
 }
 
 /**

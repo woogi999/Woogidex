@@ -211,8 +211,24 @@ function fitCanvas(canvas, width, height) {
     const scale = Math.min(1, MAX_CANVAS_PX / Math.max(w, h));
     canvas.width = Math.max(1, Math.round(w * scale));
     canvas.height = Math.max(1, Math.round(h * scale));
+    // unobserve first: observe() then measures again, for new art on the same canvas
+    sizer?.unobserve(canvas);
+    sizer?.observe(canvas);
     return canvas.getContext('2d');
 }
+
+// Pixel art scales nearest-neighbour (css/protect.css), which keeps it sharp
+// when it is shown bigger than it is. Shown smaller, nearest-neighbour drops
+// whole rows of pixels and the art looks broken, so a canvas shown smaller
+// than its own pixels gets .is-downscaled and scales smoothly.
+const sizer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {
+    for (const e of entries) {
+        const canvas = e.target as HTMLCanvasElement;
+        const shown = e.contentRect.width * (window.devicePixelRatio || 1);
+        const smaller = shown > 0 && shown < canvas.width * 0.98;
+        if (smaller !== canvas.classList.contains('is-downscaled')) canvas.classList.toggle('is-downscaled', smaller);
+    }
+});
 
 // The CSS holds a shielded canvas at opacity 0 until this class lands, so
 // anything that fails to set it is invisible rather than merely unpainted.

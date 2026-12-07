@@ -883,11 +883,20 @@ async function handleSignOutClick() {
     }
 }
 
+// The profile on screen, and who was signed in when it loaded. A page opened
+// from its address loads before sign-in finishes. It then shows what a guest
+// sees, so onProfileAuthChange() loads it again for the account.
+let shownProfile: { id: string; viewer: string } | null = null;
+// each open takes a number: a slower, older load must not replace a newer one
+let profileTicket = 0;
+
 async function showProfileView(userId: any = null, options: Record<string, any> = {}) {
     if (!userId) {
         if (!state.user) { openAuthModal('signin'); return; }
         userId = state.user.id;
     }
+    const ticket = ++profileTicket;
+    shownProfile = { id: String(userId), viewer: state.user?.id || '' };
     if (document.getElementById('editor-view')?.style.display !== 'none' && userId === state.user?.id) {
         await api.autoSave?.(true);
     }
@@ -898,7 +907,9 @@ async function showProfileView(userId: any = null, options: Record<string, any> 
     state.profilePageEditing = false;
     renderProfileLoading();
     try {
-        await loadPublicProfile(userId);
+        const loaded = await loadPublicProfile(userId);
+        if (ticket !== profileTicket) return;
+        state.profilePageUser = loaded;
         // Settings' "Edit Profile" opens straight into editing your own
         state.profilePageEditing = !!options.edit && !!state.user && state.profilePageUser?.id === state.user.id;
         renderProfilePage();
@@ -916,6 +927,7 @@ async function showProfileView(userId: any = null, options: Record<string, any> 
         }
         document.title = `${state.profilePageUser?.display_name || username || 'Profile'} · Woogidex`;
     } catch (e: any) {
+        if (ticket !== profileTicket) return;
         log.error('AUTH', 'Profile page failed to load', e);
         renderProfileError(e?.message || 'Could not load this profile.');
         api.showToast?.('Could not load that profile.', 'error');
@@ -926,6 +938,13 @@ async function showProfileView(userId: any = null, options: Record<string, any> 
 // its own address as a new history entry, so the profile's stays behind for
 // Back; nothing needs clearing here any more.
 function exitProfileRoute() {}
+
+/** After sign-in or sign-out: the profile on screen loads again for whoever is signed in now. */
+function onProfileAuthChange() {
+    if (!shownProfile || document.body.dataset.page !== 'profile-view') return;
+    if (shownProfile.viewer === (state.user?.id || '')) return;
+    showProfileView(shownProfile.id);
+}
 
 function openProfileModal() { return showProfileView(); }
 function closeProfileModal() { api.showCollection?.(); }
@@ -965,9 +984,10 @@ async function withProfileTimeout(promise, label, ms = 8000) {
 
 
 // caches the four profile queries for a minute, so hopping back and forth
-// between the hub and a profile doesn't re-run them all every time.
+// between the hub and a profile doesn't re-run them all every time. The key
+// names the viewer too: a guest and a signed-in account see different rows.
 const PROFILE_MAX_AGE_MS = 60000;
-const profileCache = new Map();     // user id -> { at:number, value:object }
+const profileCache = new Map();     // "viewer:user" -> { at:number, value:object }
 
 /**
  * Drops a cached profile so the next open goes back to the server. Call after
@@ -975,17 +995,17 @@ const profileCache = new Map();     // user id -> { at:number, value:object }
  * @param [userId] omit to clear every cached profile
  */
 function invalidateProfile(userId: string) {
-    if (userId) profileCache.delete(String(userId));
-    else profileCache.clear();
+    if (!userId) { profileCache.clear(); return; }
+    for (const key of [...profileCache.keys()]) if (key.endsWith(':' + userId)) profileCache.delete(key);
 }
 
+/** A profile with its Fakémon, numbers and timeline. The caller shows it. */
 async function loadPublicProfile(userId) {
-    const key = String(userId);
+    const key = `${state.user?.id || ''}:${userId}`;
     const cached = profileCache.get(key);
     if (cached && Date.now() - cached.at < PROFILE_MAX_AGE_MS) {
-        log.debug('AUTH', 'Profile still fresh; not re-fetching', { userId: key });
-        state.profilePageUser = cached.value;
-        return state.profilePageUser;
+        log.debug('AUTH', 'Profile still fresh; not re-fetching', { userId });
+        return cached.value;
     }
     const client = await getClient();
     await refreshBadgeDefinitions();
@@ -1054,14 +1074,14 @@ async function loadPublicProfile(userId) {
         console.warn('Could not load the profile timeline:', e);
     }
 
-    state.profilePageUser = {
+    const value = {
         ...profile,
         mons,
         stats: stats || { followers: 0, following: 0, mons: mons.length, posts: 0 },
         timeline: timeline || []
     };
-    profileCache.set(key, { at: Date.now(), value: state.profilePageUser });
-    return state.profilePageUser;
+    profileCache.set(key, { at: Date.now(), value });
+    return value;
 }
 
 function editOwnProfile() {
@@ -1314,7 +1334,7 @@ async function saveProfileDetails({ displayName = '', bio = '', file = null, loo
     const { error } = await client.from('profiles').update(changes).eq('id', me.id);
     if (error) throw new Error(/website/.test(error.message) ? 'That website link doesn’t look right.' : error.message);
     state.profilePageEditing = false;
-    await loadPublicProfile(me.id);
+    state.profilePageUser = await loadPublicProfile(me.id);
     api.showToast?.('Profile updated', 'success');
     renderProfilePage();
     return true;
@@ -1402,6 +1422,9 @@ function updateAuthUI() {
     api.onMessagingAuthChange?.();
     api.onGroupsAuthChange?.();
     api.onBusinessAuthChange?.();
+    // a page opened from its address before sign-in finished loads again
+    onProfileAuthChange();
+    api.onCommunityAuthChange?.();
     // re-read whenever the signed-in user changes (including sign-out, which
     // must clear it), since the cloud-backup badge depends on it.
     api.refreshCloudManifest?.();

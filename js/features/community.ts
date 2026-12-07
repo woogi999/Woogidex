@@ -775,7 +775,19 @@ function markCommunityRulesAccepted() {
     try { localStorage.setItem(COMMUNITY_RULES_KEY, 'accepted'); } catch {}
 }
 
+// Who was signed in when the hub last opened. The hub opened from its
+// address before sign-in finished takes the guest path, so a sign-in opens it again.
+let hubViewer: string | null = null;
+
+/** After sign-in or sign-out: the hub on screen opens again for whoever is signed in now. */
+function onCommunityAuthChange() {
+    const now = state.user?.id || '';
+    if (hubViewer === null || hubViewer === now || document.body.dataset.page !== 'community-view') return;
+    openCommunityHub({ panel: ensureCommunityState().panel });
+}
+
 async function openCommunityHub({ panel = null }: { panel?: any } = {}) {
+    hubViewer = state.user?.id || '';
     // Signed out, the hub opens too, on its Home feed: open Fakemon and
     // Woogidex's own posts (guest_feed), with a way to sign up. RLS refuses
     // published_mons to anonymous callers, so nothing else is fetched.
@@ -1004,12 +1016,14 @@ function renderCommunityLanding() {
 
 // ==================== card thumbnails ====================
 // artwork averages ~176 kB; cards only need thumbnail size, so publish/update
-// also stores a downscaled fakemon_data.thumbnail (~5 kB) for the feed to use.
+// also stores a downscaled fakemon_data.thumbnail (far smaller than the original) for the feed to use.
 // additional copy, not a replacement - the full-res original stays the post's
 // real artwork (see js/core/art-shield.ts on what protecting it can't mean).
 // rows from before this existed have no thumbnail and fall through to
 // observeCardArtwork()'s lazy path.
-const THUMB_MAX_PX = 160;
+// 384: a card shows about 185px, so 370 device pixels on a sharp screen.
+// It is also a whole multiple of the usual sprite sizes (96, 128, 192).
+const THUMB_MAX_PX = 384;
 
 async function withThumbnail(mon) {
     mon = withoutNotebook(mon);
@@ -1074,17 +1088,21 @@ async function makeThumbnail(dataUri) {
         const blob = await artworkBlob(dataUri);
         if (!blob) return '';
         const bitmap = await createImageBitmap(blob);
-        const scale = Math.min(1, THUMB_MAX_PX / Math.max(bitmap.width, bitmap.height));
+        // a whole-number step down (1/2, 1/3, ...): pixel art keeps every block the same size
+        const scale = 1 / Math.ceil(Math.max(bitmap.width, bitmap.height) / THUMB_MAX_PX);
         const w = Math.max(1, Math.round(bitmap.width * scale));
         const h = Math.max(1, Math.round(bitmap.height * scale));
         const canvas = document.createElement('canvas');
         canvas.width = w;
         canvas.height = h;
-        canvas.getContext('2d')!.drawImage(bitmap, 0, 0, w, h);
+        const ctx = canvas.getContext('2d')!;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bitmap, 0, 0, w, h);
         bitmap.close();
         // Browsers that cannot encode webp silently return a png here, which at
-        // 160px is still small enough to be worth it.
-        return canvas.toDataURL('image/webp', 0.75);
+        // this size is still small enough to be worth it. 0.9: lower blurs the
+        // hard edges of pixel art.
+        return canvas.toDataURL('image/webp', 0.9);
     } catch (e: any) {
         log.warn('COMMUNITY', 'Thumbnail generation failed; card will lazy-load full art', e);
         return '';
@@ -1120,7 +1138,7 @@ async function warmArtworkCache(rows) {
 const artworkWaiters = new Map<string, Array<{ resolve: (art: string) => void; reject: (e: Error) => void }>>();
 
 // Keys: the post id for the card thumbnail, "full:<id>" for the original
-// artwork (the feed's big pictures, which a 160px thumbnail would blur).
+// artwork (the feed's big pictures, which a card thumbnail would blur).
 // Both are cached on disk, so the original costs egress once per browser.
 const FULL_PREFIX = 'full:';
 
@@ -1218,7 +1236,7 @@ async function flushArtworkQueue() {
 
 // ==================== thumbnail backfill ====================
 // posts published before thumbnails existed cost every viewer the full image
-// to render a 160px card. this is the moment the image is already decoded, so
+// to render a card. this is the moment the image is already decoded, so
 // making the small version is nearly free; sent back only by the author/staff
 // (RLS), others get it fixed when the author next browses the hub. the RPC
 // refuses to overwrite an existing thumbnail, so concurrent writers don't fight.
@@ -1604,7 +1622,7 @@ function communityState() {
 
 export {
     publishFakemon, publishCurrentEditorFakemon, unpublishMon, unpublishOpenCommunityMon, updatePublishedMon, updateOpenCommunityMon, fetchCommunityFeed,
-    openCommunityHub, closeCommunityHub, renderCommunityGrid, filterCommunity, changeCommunitySort, openCommunityRulesModal, closeCommunityRulesModal,
+    openCommunityHub, onCommunityAuthChange, closeCommunityHub, renderCommunityGrid, filterCommunity, changeCommunitySort, openCommunityRulesModal, closeCommunityRulesModal,
     hasAcceptedCommunityRules, markCommunityRulesAccepted,
     openMonDetail, openPublishedMonById, closeMonDetail, handleCommunityRoute, exitCommunityRoute, copyCommunityShareLink, copyOpenCommunityShareLink,
     openCommunityUpdateModal, closeCommunityUpdateModal,
