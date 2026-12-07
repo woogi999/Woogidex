@@ -79,7 +79,7 @@ export const COMMANDS: CommandDef[] = [
     { name: 'learn', aliases: ['learnset'], usage: '/learn garchomp, earthquake', help: 'Whether a Pokémon learns a move.' },
     { name: 'randpoke', aliases: ['randompokemon'], usage: '/randpoke 3', help: 'Random Pokémon.' },
     { name: 'calc', aliases: ['damage', 'calculate'], usage: '/calc 252+ Atk garchomp earthquake vs toxapex', help: 'A damage range, written like Showdown\'s calc (EVs and nature, then items and abilities, then the Pokémon), or plain math like /calc (2 + 3) ^ 2.' },
-    { name: 'bulk', aliases: [], usage: '/bulk toxapex', help: 'Bulk numbers: HP × Def and HP × SpD, uninvested and fully invested.' }
+    { name: 'bulk', aliases: [], usage: '/bulk toxapex', help: 'Bulk numbers: HP × Def and HP × SpD, uninvested and fully invested. Base stats work too: /bulk 140,95,95 or /bulk 140/95/95.' }
 ];
 
 export const toId = (s: string) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -465,9 +465,17 @@ export function arithmetic(input: string): { expr: string; value: string } | { e
     return { expr: tokens.join(' ').replace(/\( /g, '(').replace(/ \)/g, ')'), value: shown };
 }
 
+// base stats typed in: "140,95,95", "140/95/95" or "140 95 95" (HP, Def, SpD; two numbers: SpD = Def)
+function typedBulk(args: string): { name: string; stats: { hp: number; def: number; spd: number } } | null {
+    if (!/^\s*\d+(\s*[,/\s]\s*\d+){1,2}\s*$/.test(args)) return null;
+    const [hp, def, spd = def] = args.trim().split(/\s*[,/\s]\s*/).map(Number);
+    if ([hp, def, spd].some(n => n < 1 || n > 255)) return null;
+    return { name: `${hp}/${def}/${spd}`, stats: { hp, def, spd } };
+}
+
 function bulkCmd(dex: Dex, args: string): Result {
-    const mon = findMon(dex, args);
-    if (!mon) return { error: 'Name a Pokémon or a Fakémon, like /bulk toxapex.' };
+    const mon = typedBulk(args) || findMon(dex, args);
+    if (!mon) return { error: 'Name a Pokémon or a Fakémon, or type base HP, Def and SpD, like /bulk toxapex or /bulk 140,95,95.' };
     const row = (label: string, hpEv: number, defEv: number, nature: number) => {
         const hp = statAt(mon.stats.hp, hpEv, 1, true);
         const def = statAt(mon.stats.def, defEv, nature), spd = statAt(mon.stats.spd, defEv, nature);

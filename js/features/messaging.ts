@@ -254,15 +254,19 @@ function attachmentSummary(list: Attachment[]): string {
     return list.length > 1 ? `Sent ${list.length} attachments` : `Sent ${label}`;
 }
 
+/** What a deleted account is called in chats. */
+export const DELETED_NAME = 'Woogidex User';
+
 export function conversationTitle(c: Conversation | null | undefined): string {
     if (!c) return 'Chat';
     if (c.kind === 'group') return c.title || c.members.filter(x => x.id !== state.user?.id).map(memberName).slice(0, 3).join(', ') || 'Group chat';
     const other = c.members.find(x => x.id !== state.user?.id);
-    return other ? memberName(other) : 'Just you';
+    // no one else in a direct chat: the other account was deleted
+    return other ? memberName(other) : DELETED_NAME;
 }
 
 export function memberName(m: ChatMember | null | undefined): string {
-    return m?.display_name || m?.username || 'Someone';
+    return m?.display_name || m?.username || DELETED_NAME;
 }
 
 export function otherMember(c: Conversation | null | undefined): ChatMember | null {

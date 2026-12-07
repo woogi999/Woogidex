@@ -179,11 +179,12 @@ function CategoryPicker({ value, onPick }: { value: string; onPick: (c: string) 
     );
 }
 
+// Showdown's and Smogon's names for a move's target
 const MOVE_TARGETS: Array<[string, string]> = [
-    ['normal', 'One Pokémon next to it'], ['self', 'Itself'], ['allAdjacentFoes', 'All foes next to it'], ['allAdjacent', 'Everyone next to it'],
-    ['any', 'Any one Pokémon'], ['randomNormal', 'A random foe'], ['adjacentAlly', 'An ally next to it'], ['adjacentAllyOrSelf', 'Itself or an ally'],
-    ['allySide', 'Its own side of the field'], ['foeSide', 'The foe\'s side of the field'], ['allyTeam', 'Its whole team'], ['allies', 'Itself and its allies'],
-    ['all', 'The whole field'], ['adjacentFoe', 'One foe next to it'], ['scripted', 'Set by the move itself']
+    ['normal', 'One Adjacent Pokémon'], ['self', 'Self'], ['allAdjacentFoes', 'All Adjacent Foes'], ['allAdjacent', 'All Adjacent Pokémon'],
+    ['any', 'Any Pokémon'], ['randomNormal', 'Random Adjacent Foe'], ['adjacentAlly', 'One Adjacent Ally'], ['adjacentAllyOrSelf', 'Self or Adjacent Ally'],
+    ['allySide', "User's Side"], ['foeSide', "Foe's Side"], ['allyTeam', "User's Party"], ['allies', 'User and Allies'],
+    ['all', 'Entire Field'], ['adjacentFoe', 'One Adjacent Foe'], ['scripted', 'Scripted (set by the move)']
 ];
 
 function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index: number | null; libraryId: string; seed?: any }>) {
@@ -229,7 +230,7 @@ function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index
             <div className="form-row">
                 {num('priority', 'Priority', -7, 5)}
                 <div className="form-group">
-                    <label htmlFor="custom-move-target">It hits</label>
+                    <label htmlFor="custom-move-target">Target</label>
                     <select id="custom-move-target" value={draft.target} onChange={e => set({ target: e.target.value })}>
                         {MOVE_TARGETS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                     </select>

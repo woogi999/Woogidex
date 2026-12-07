@@ -17,6 +17,7 @@ import { registerDialog, openDialog, type DialogProps } from '../dialogs.tsx';
 import { timeAgo } from '../components/feed.tsx';
 import { useStore } from '../store.ts';
 import type { Attachment, ChatMessage, Conversation, ChatMember, Outgoing } from '../../features/messaging.ts';
+import { DELETED_NAME } from '../../features/messaging.ts';
 import { NAME_MAX } from '../../core/data.ts';
 import { isEmojiOnly } from '../../core/emoji.ts';
 import { NetworkNotice } from '../components/NetworkNotice.tsx';
@@ -269,7 +270,7 @@ export function Thread({ conversationId, convo, actions }: { conversationId: str
 
 function SystemLine({ msg, byId }: { msg: ChatMessage; byId: Map<string, ChatMember> }) {
     const ev = msg.event || {};
-    const name = (id: string) => (id === state.user?.id ? 'You' : byId.get(id)?.display_name || byId.get(id)?.username || 'Someone');
+    const name = (id: string) => (id === state.user?.id ? 'You' : byId.get(id)?.display_name || byId.get(id)?.username || DELETED_NAME);
     let text = '';
     if (ev.event === 'created') text = `${name(ev.by)} made this group`;
     else if (ev.event === 'added') text = `${name(ev.by)} added ${(ev.users || []).map(name).join(', ')}`;
@@ -303,7 +304,7 @@ function Bubble({ msg, mine, sender, showName, tail, replyTarget, onReply }:
         <div className={`chat-msg${mine ? ' is-mine' : ''}${tail ? ' has-tail' : ''}${msg.pending ? ' is-pending' : ''}`}>
             {!mine && <span className="chat-msg-avatar">{tail && <Avatar userId={sender?.id} url={sender?.avatar_url} name={sender?.display_name || sender?.username || '?'} className="chat-avatar-img" />}</span>}
             <div className="chat-msg-col">
-                {showName && <span className="chat-msg-name">{sender?.display_name || sender?.username || 'Someone'}</span>}
+                {showName && <span className="chat-msg-name">{sender?.display_name || sender?.username || DELETED_NAME}</span>}
                 {replyTarget && !deleted && (
                     <div className="chat-msg-reply">↩ {replyTarget.deleted_at ? 'Deleted message' : (replyTarget.text?.slice(0, 80) || (replyTarget.attachments?.length ? 'Attachment' : 'Message'))}</div>
                 )}
