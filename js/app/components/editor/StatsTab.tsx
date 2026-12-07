@@ -10,6 +10,7 @@ import { HelpTip } from '../HelpTip.tsx';
 import { CommitInput } from '../CommitInput.tsx';
 import { AbilityList, AbilitySearch } from './lists.tsx';
 import { EvolutionBoard, EvolutionStatus } from './EvolutionBoard.tsx';
+import { BulkComparison } from '../BulkComparison.tsx';
 import '../../dialogs/evolution.tsx';
 
 const STAT_LABEL: Record<StatKey, string> = { hp: 'HP', atk: 'ATK', def: 'DEF', spa: 'SPA', spd: 'SPD', spe: 'SPE' };
@@ -90,43 +91,6 @@ function StatTemplate() {
     );
 }
 
-/** The Fakemon's max physical and special bulk, next to the Pokémon closest to each. */
-function BulkComparison() {
-    const data = api.bulkComparison();
-    if (!data) {
-        return (
-            <div className="bulk-comparison" aria-busy="true" aria-label="Loading Pokemon data">
-                <div className="bulk-comparison-title">Bulk Comparison</div>
-                <div className="bulk-skel">{[0, 1].map(i => <div key={i} className="bulk-skel-card"><span className="skel skel-text" /><span className="skel bulk-skel-num" /><span className="skel skel-circle bulk-skel-sprite" /><span className="skel skel-text" /></div>)}</div>
-            </div>
-        );
-    }
-    const card = (kind: 'physical' | 'special', match: any, stat: number, bulk: number) => {
-        const sprite = match ? (match.isOwnFakemon && match.artwork ? match.artwork : api.getSpriteUrl(match.id, match)) : '';
-        return (
-            <div className={`bulk-card${match?.isOwnFakemon ? ' bulk-card-own' : ''}`}>
-                <div className="bulk-label">{kind === 'physical' ? 'Physical Bulk (HP × Def)' : 'Special Bulk (HP × SpD)'}</div>
-                <div className="bulk-stats"><span>HP <strong>{data.hpStat.toLocaleString()}</strong></span><span>{kind === 'physical' ? 'Def' : 'SpD'} <strong>{stat.toLocaleString()}</strong></span></div>
-                <div className="bulk-value">{bulk.toLocaleString()}</div>
-                <div className="bulk-match">
-                    {/* keyed by the match, so a fallback swapped into one image never sticks to the next */}
-                    <img key={sprite} className="bulk-match-sprite" src={sprite} alt={match?.name || ''} loading="lazy" decoding="async"
-                        onError={e => (window as any).fallbackPokemonImage?.(e.currentTarget, String(match?.name || ''), String(match?.baseSpecies || ''))} />
-                    <span className="bulk-match-name">Closest: {match ? `${match.name} - ${data.bulkOf(match, kind).toLocaleString()} bulk` : 'N/A'}</span>
-                </div>
-            </div>
-        );
-    };
-    return (
-        <div className="bulk-comparison" id="bulk-comparison">
-            <div className="bulk-comparison-title">Bulk Comparison</div>
-            <div className="bulk-row">
-                {card('physical', data.phys, data.defStat, data.physBulk)}
-                {card('special', data.spec, data.spdStat, data.specBulk)}
-            </div>
-        </div>
-    );
-}
 
 /**
  * All six base stats as one line to type: "60,60,60" or "120/70/80/..." (HP,
@@ -167,7 +131,7 @@ export function StatsTab({ evolutions = true }: { evolutions?: boolean } = {}) {
                 <div className="label">Base Stat Total</div>
                 <div className="value">{formBst()}</div>
             </div>
-            <BulkComparison />
+            <BulkComparison id="bulk-comparison" />
             <div className="section-divider" />
             <div className="form-group">
                 <label htmlFor="ability-input">Abilities <span className="label-note">(up to 4)</span>

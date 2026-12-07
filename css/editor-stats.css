@@ -230,6 +230,8 @@
             padding-top: 16px;
             border-top: 1px solid var(--border-light);
         }
+        /* in the quick-search palette (/bulk): no rule above, the palette pads it */
+        .qs-bulk .bulk-comparison { margin-top: 0; padding: 10px 10px 4px; border-top: 0; }
         .bulk-comparison-title {
             font-size: 13px;
             font-weight: 500;

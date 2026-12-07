@@ -9,7 +9,7 @@
 //   /randpoke 3                       random Pokémon
 //   /calc 252+ Atk Choice Band garchomp earthquake vs 252 HP / 4 Def toxapex   a damage range
 //   /calc (2 + 3) ^ 2 in hex          or plain arithmetic, like Showdown's /calc
-//   /bulk toxapex                     Scrappie's bulk numbers (HP x Def, HP x SpD)
+//   /bulk toxapex                     the Stats tab's bulk cards (HP x Def, HP x SpD)
 // Everything here is pure: commands.ts hands it the data and the move search.
 
 export interface DexMon {
@@ -61,6 +61,8 @@ export interface Result {
     typeGroups?: TypeGroup[];
     /** a damage calc, for the calc card */
     calc?: CalcOut;
+    /** /bulk: the base stats to measure, for the bulk cards; skip: the Pokémon itself, kept out of the closest match */
+    bulk?: { name: string; hp: number; def: number; spd: number; skip: string };
     /** arithmetic: what was asked and the answer */
     math?: { expr: string; value: string };
     /** a line under everything (what the calc leaves out) */
@@ -79,7 +81,7 @@ export const COMMANDS: CommandDef[] = [
     { name: 'learn', aliases: ['learnset'], usage: '/learn garchomp, earthquake', help: 'Whether a Pokémon learns a move.' },
     { name: 'randpoke', aliases: ['randompokemon'], usage: '/randpoke 3', help: 'Random Pokémon.' },
     { name: 'calc', aliases: ['damage', 'calculate'], usage: '/calc 252+ Atk garchomp earthquake vs toxapex', help: 'A damage range, written like Showdown\'s calc (EVs and nature, then items and abilities, then the Pokémon), or plain math like /calc (2 + 3) ^ 2.' },
-    { name: 'bulk', aliases: [], usage: '/bulk toxapex', help: 'Bulk numbers: HP × Def and HP × SpD, uninvested and fully invested. Base stats work too: /bulk 140,95,95 or /bulk 140/95/95.' }
+    { name: 'bulk', aliases: [], usage: '/bulk toxapex', help: 'Physical and special bulk, like the Stats tab, and the closest Pokémon to each. Base stats work too: /bulk 140,95,95.' }
 ];
 
 export const toId = (s: string) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -473,15 +475,13 @@ function typedBulk(args: string): { name: string; stats: { hp: number; def: numb
     return { name: `${hp}/${def}/${spd}`, stats: { hp, def, spd } };
 }
 
+/** The same bulk as the Fakémon editor's Stats tab: level 100, 252 HP / 252+, and the closest Pokémon to each. */
 function bulkCmd(dex: Dex, args: string): Result {
-    const mon = typedBulk(args) || findMon(dex, args);
+    const typed = typedBulk(args);
+    const mon = typed || findMon(dex, args);
     if (!mon) return { error: 'Name a Pokémon or a Fakémon, or type base HP, Def and SpD, like /bulk toxapex or /bulk 140,95,95.' };
-    const row = (label: string, hpEv: number, defEv: number, nature: number) => {
-        const hp = statAt(mon.stats.hp, hpEv, 1, true);
-        const def = statAt(mon.stats.def, defEv, nature), spd = statAt(mon.stats.spd, defEv, nature);
-        return `${label}: physical ${(hp * def).toLocaleString('en')} (${hp} × ${def}), special ${(hp * spd).toLocaleString('en')} (${hp} × ${spd})`;
-    };
-    return { head: `${mon.name} bulk (level 100)`, lines: [row('No investment', 0, 0, 1), row('252 HP / 252+', 252, 252, 1.1)] };
+    const { hp, def, spd } = mon.stats;
+    return { bulk: { name: mon.name, hp, def, spd, skip: typed ? '' : mon.name } };
 }
 
 // ---- /dt ----

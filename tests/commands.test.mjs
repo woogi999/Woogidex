@@ -88,7 +88,8 @@ test('/learn, /dt, /randpoke, /bulk', () => {
     const r = runCommand(dex, cmd('randpoke'), '2', () => 0.5);
     assert.equal(r.rows.length, 2);
     assert.ok(r.rows.every(x => !x.title.includes('yours')));
-    assert.match(runCommand(dex, cmd('bulk'), 'toxapex').lines[0], /physical 81,940 \(241 × 340\)/);
+    assert.deepEqual(runCommand(dex, cmd('bulk'), 'toxapex').bulk, { name: 'Toxapex', hp: 50, def: 152, spd: 142, skip: 'Toxapex' });
+    assert.deepEqual(runCommand(dex, cmd('bulk'), '140,95,80').bulk, { name: '140/95/80', hp: 140, def: 95, spd: 80, skip: '' });
 });
 
 test('/calc: STAB, immunity, status moves, and bad input', () => {

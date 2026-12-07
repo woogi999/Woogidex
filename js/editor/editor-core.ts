@@ -344,9 +344,11 @@ function resetEditor() {
         function updateBulkComparison() { notify(); }
 
         /**
-         * The Fakemon's maximum physical and special bulk, and the Pokemon closest to each.
+         * The maximum physical and special bulk, and the Pokemon closest to each.
+         *   stats: the base HP, Def and SpD (the open Fakemon's when not given)
+         *   skipName: a Pokemon to leave out of the match (/bulk leaves out the one it measures)
          */
-        function bulkComparison(): null | { hpStat: number, defStat: number, spdStat: number, physBulk: number, specBulk: number, phys: any, spec: any, bulkOf: (m: any, kind: string) => number } {
+        function bulkComparison(stats: { hp: number; def: number; spd: number } = form.stats, skipName = ''): null | { hpStat: number, defStat: number, spdStat: number, physBulk: number, specBulk: number, phys: any, spec: any, bulkOf: (m: any, kind: string) => number } {
             if (!state.sdLoaded || Object.keys(state.sdPokedex).length === 0) return null;
             // models maximum physical/special bulk: level-100 stat formula with max
             // IVs/EVs and a beneficial nature on the defensive stat (HP has none).
@@ -354,20 +356,20 @@ function resetEditor() {
                 const nature = statKey === 'def' ? 'Impish' : statKey === 'spd' ? 'Careful' : 'Hardy';
                 return calcStat(clampBaseStat(base), 252, 31, nature, statKey, 100);
             };
-            const hpStat = toBulkStat(form.stats.hp, 'hp');
-            const defStat = toBulkStat(form.stats.def, 'def');
-            const spdStat = toBulkStat(form.stats.spd, 'spd');
+            const hpStat = toBulkStat(stats.hp, 'hp');
+            const defStat = toBulkStat(stats.def, 'def');
+            const spdStat = toBulkStat(stats.spd, 'spd');
             const physBulk = hpStat * defStat;
             const specBulk = hpStat * spdStat;
 
             const candidates = Object.values<any>(state.sdPokedex)
-                .filter(dex => dex && dex.stats)
+                .filter(dex => dex && dex.stats && dex.name !== skipName)
                 .map(dex => ({ ...dex, isOwnFakemon: false }));
             if (api.getIncludeOwnFakemonsInBulkComparison?.()) {
                 (state.fakemonDB || []).forEach(fakemon => {
                     // exclude the Fakemon currently open in the editor.
                     if (state.editingId && String(fakemon?.id) === String(state.editingId)) return;
-                    if (!fakemon || !fakemon.name || !fakemon.stats) return;
+                    if (!fakemon || !fakemon.name || !fakemon.stats || fakemon.name === skipName) return;
                     candidates.push({
                         id: `woogidex-${fakemon.id || fakemon.name}`,
                         name: fakemon.name,

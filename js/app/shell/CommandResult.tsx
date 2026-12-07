@@ -6,6 +6,7 @@
 import type { CalcOut, Result, Row, TypeGroup } from '../../features/commands-model.ts';
 import { CategoryBadge } from '../components/MoveCategory.tsx';
 import { Icon } from '../components/Icon.tsx';
+import { BulkComparison } from '../components/BulkComparison.tsx';
 
 /** Each command's icon in the list under the box. */
 export const COMMAND_ICONS: Record<string, string> = {
@@ -125,6 +126,7 @@ export function CommandBody({ out }: { out: Result }) {
         );
     }
     if (out.calc) return <CalcCard calc={out.calc} note={out.note} />;
+    if (out.bulk) return <div className="qs-bulk"><BulkComparison stats={out.bulk} skip={out.bulk.skip} title={`${out.bulk.name}: bulk comparison`} /></div>;
     if (out.typeGroups) return <Groups groups={out.typeGroups} />;
     return <>{(out.lines || []).map((l, i) => <p key={i} className="qs-cmd-line">{l}</p>)}</>;
 }
