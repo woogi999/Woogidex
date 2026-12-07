@@ -14,6 +14,7 @@ import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { api } from '../../../core/app.ts';
 import { Icon } from '../Icon.tsx';
 import { effectiveZoom } from '../../../core/ui-scale.ts';
+import { setSnap, snapOn, snapTo } from '../../../core/snap-grid.ts';
 
 type Side = 'left' | 'right';
 type Point = { x: number; y: number };
@@ -184,8 +185,8 @@ export function EvolutionBoard() {
         const move = (ev: PointerEvent) => {
             const p = boardPoint(ev);
             // the canvas grows to the right and down, so only the top and left edges hold a card
-            node.x = Math.max(4, p.x - ox);
-            node.y = Math.max(4, p.y - oy);
+            node.x = Math.max(4, snapTo(p.x - ox));
+            node.y = Math.max(4, snapTo(p.y - oy));
             redraw();
         };
         const up = () => {
@@ -262,6 +263,8 @@ export function EvolutionBoard() {
                 <button type="button" className="evo-zoom-btn evo-zoom-level" onClick={() => setView({ x: 0, y: 0, s: 1 })} title="Back to 100%" aria-label={`Zoom ${pct}%. Back to 100%`}>{pct}%</button>
                 <button type="button" className="evo-zoom-btn" onClick={() => zoomCenter(1.25)} disabled={view.s >= MAX_ZOOM} title="Zoom in (Ctrl + wheel)" aria-label="Zoom in"><Icon name="plus" size={14} /></button>
                 <button type="button" className="evo-zoom-btn" onClick={fit} title="Fit every card in view" aria-label="Fit every card in view"><Icon name="arrows-pointing-out" size={14} /></button>
+                <button type="button" className={`evo-zoom-btn evo-snap${snapOn() ? ' is-on' : ''}`} aria-pressed={snapOn()} onClick={() => { setSnap(!snapOn()); redraw(); }}
+                    title="Snap to grid: cards land on the grid" aria-label="Snap to grid"><Icon name="table-cells" size={14} /></button>
             </div>
             <div className="evo-canvas" ref={canvas} style={{ width: W, height: H, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
             <svg className="evo-wires" aria-hidden="true" width={W} height={H} viewBox={`0 0 ${W} ${H}`}>

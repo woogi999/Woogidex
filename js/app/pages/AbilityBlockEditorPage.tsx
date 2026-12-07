@@ -14,6 +14,7 @@ import { BlockBoard } from '../components/blocks/BlockBoard.tsx';
 import { useStore } from '../store.ts';
 import { openDialog } from '../dialogs.tsx';
 import '../dialogs/blockPreset.tsx';
+import { setSnap, snapOn } from '../../core/snap-grid.ts';
 
 const CODE_KEY = 'woogidex-block-editor-code';
 
@@ -59,6 +60,9 @@ export function AbilityBlockEditorPage() {
                         {v.kind && <button type="button" className="btn btn-secondary btn-sm" onClick={() => openDialog('block-preset', { kind: v.kind, hasBlocks: !empty })}>
                             <Icon name="document-duplicate" size={15} /><span>Presets</span>
                         </button>}
+                        <button type="button" className={`btn btn-secondary btn-sm ab-snap-toggle${snapOn() ? ' is-on' : ''}`} aria-pressed={snapOn()} onClick={() => setSnap(!snapOn())} title="Snap to grid: blocks land on the grid">
+                            <Icon name="table-cells" size={15} /><span>Snap</span>
+                        </button>
                         <button type="button" className={`btn btn-secondary btn-sm ab-code-toggle${codeOpen ? ' is-on' : ''}`} aria-pressed={codeOpen} onClick={toggleCode}>
                             <Icon name="code-bracket" size={15} /><span>Code</span>
                         </button>
@@ -71,7 +75,7 @@ export function AbilityBlockEditorPage() {
                     <aside className="ab-palette" aria-label="Blocks"><AbilityPalette kind={v.kind} tables={v.tables} /></aside>
 
                     <div className="ab-board-scroll">
-                        <div className="ab-workspace" id="ab-workspace" onDragOver={e => allowWorkspaceDrop(e)} onDrop={e => handleWorkspaceDrop(e)}>
+                        <div className={`ab-workspace${snapOn() ? ' is-snapping' : ''}`} id="ab-workspace" onDragOver={e => allowWorkspaceDrop(e)} onDrop={e => handleWorkspaceDrop(e)}>
                             <BlockBoard events={v.events} loose={v.loose} tables={v.tables} />
                         </div>
                         {empty && (

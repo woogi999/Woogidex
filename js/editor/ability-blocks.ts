@@ -1,6 +1,7 @@
 import { log } from '../core/log.ts';
 import { effectiveZoom } from '../core/ui-scale.ts';
 import { reducedMotion } from '../core/motion.ts';
+import { snapTo } from '../core/snap-grid.ts';
 import { confirmDialog } from '../core/confirm-dialog.ts';
 import { state, api } from '../core/app.ts';
 import { SELECTABLE_TYPES } from '../core/data.ts';
@@ -2784,8 +2785,8 @@ function boardPoint(event, drag) {
     if (!workspace) return null;
     const wr = workspace.getBoundingClientRect(), z = effectiveZoom();
     return {
-        x: Math.max(12, (event.clientX - wr.left - drag.grabX) / z),
-        y: Math.max(12, (event.clientY - wr.top - drag.grabY) / z)
+        x: Math.max(12, snapTo((event.clientX - wr.left - drag.grabX) / z)),
+        y: Math.max(12, snapTo((event.clientY - wr.top - drag.grabY) / z))
     };
 }
 
