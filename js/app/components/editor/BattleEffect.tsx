@@ -25,10 +25,10 @@ const PLACEHOLDER: Record<BattleKind, string> = {
 };
 
 const BLOCKS_HELP: Record<BattleKind, string> = {
-    move: 'Snap blocks together for what happens when the move is used. It exports to Showdown and Essentials.',
-    ability: 'Snap blocks together: pick when the ability acts, then what it does. It exports to Showdown and Essentials.',
-    item: 'Snap blocks together: pick when the item acts, then what it does. It exports to Showdown and Essentials.',
-    condition: 'Snap blocks together: when it starts, each turn, when it ends, and how it changes damage. It goes in the Showdown export as conditions.ts.'
+    move: 'Put blocks together to set what the move does. The Showdown and Essentials exports include them.',
+    ability: 'Put blocks together. Pick when the ability works, then what it does. The Showdown and Essentials exports include them.',
+    item: 'Put blocks together. Pick when the item works, then what it does. The Showdown and Essentials exports include them.',
+    condition: 'Put blocks together for when it starts, each turn, when it stops, and how it changes damage. The Showdown export puts them in conditions.ts.'
 };
 
 /**
@@ -62,7 +62,16 @@ export function BattleEffect({ kind, blocks, code, setCode, openBlocks, modifier
     return (
         <section className="battle-effect" aria-labelledby={`battle-effect-${kind}`}>
             <div className="battle-effect-head">
-                <h4 id={`battle-effect-${kind}`}>Battle effect</h4>
+                <h4 id={`battle-effect-${kind}`}>Battle effect
+                    <HelpTip label="About the battle effect">
+                        {modifiers && <p><strong>Modifiers:</strong> pick what the move does from lists.</p>}
+                        <p><strong>Blocks:</strong> {BLOCKS_HELP[kind]}</p>
+                        <p><strong>Code:</strong> paste Showdown code.</p>
+                        {modifiers
+                            ? <p>Only one of Modifiers and Blocks runs: the tab you picked last. The code always runs.</p>
+                            : <p>Blocks and code both run. The blocks run first.</p>}
+                    </HelpTip>
+                </h4>
                 <div className="segmented battle-effect-tabs" role="tablist" aria-label="How to make it">
                     {tabs.map(([id, label, icon]) => (
                         <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => pick(id)}>
@@ -87,7 +96,7 @@ export function BattleEffect({ kind, blocks, code, setCode, openBlocks, modifier
                             ))}
                         </ul>
                     ) : (
-                        <p className="battle-effect-help">{BLOCKS_HELP[kind]}</p>
+                        <p className="battle-effect-help">No blocks yet.</p>
                     )}
                     <button type="button" className="btn btn-secondary battle-effect-open" onClick={openBlocks}>
                         <Icon name="puzzle-piece" size={16} />{hasBlocks ? 'Edit the blocks' : 'Build with blocks'}

@@ -18,11 +18,12 @@ import { RegionAssign } from '../components/RegionAssign.tsx';
 import { BattleEffect } from '../components/editor/BattleEffect.tsx';
 import { TemplateNote } from '../components/editor/TemplateNote.tsx';
 import { DescFields } from '../components/editor/DescFields.tsx';
+import { HelpTip } from '../components/HelpTip.tsx';
 
-const DURATION_HELP: Record<ConditionKind, string> = {
-    status: 'Turns before it wears off by itself. 0 means it stays until something cures it, like Burn.',
-    weather: 'Turns it lasts once a move or ability starts it. The main-game weather lasts 5.',
-    terrain: 'Turns it lasts once a move or ability starts it. The main-game terrains last 5.'
+const DURATION_HELP: Record<ConditionKind, string[]> = {
+    status: ['The number of turns before it stops.', '0 means that it stays until something cures it, like Burn.'],
+    weather: ['The number of turns it stays after a move or an ability starts it.', 'Main-game weather stays for 5 turns.'],
+    terrain: ['The number of turns it stays after a move or an ability starts it.', 'Main-game terrains stay for 5 turns.']
 };
 
 function CustomConditionDialog({ entry, kind, seed, close }: DialogProps<{ entry: any; kind: ConditionKind; seed?: any }>) {
@@ -96,12 +97,11 @@ function CustomConditionDialog({ entry, kind, seed, close }: DialogProps<{ entry
             </div>
             <DescFields id="custom-condition" what={noun} short={draft.desc} long={draft.longDesc} onShort={desc => set({ desc })} onLong={longDesc => set({ longDesc })} />
             <div className="form-group">
-                <label htmlFor="custom-condition-duration">How long it lasts</label>
+                <label htmlFor="custom-condition-duration">How long it lasts<HelpTip label="About how long it lasts">{DURATION_HELP[draft.kind].map(t => <p key={t}>{t}</p>)}</HelpTip></label>
                 <div className="cond-duration">
                     <input type="number" id="custom-condition-duration" min={0} max={20} value={draft.duration} onChange={e => set({ duration: Number(e.target.value) })} />
                     <span>turns</span>
                 </div>
-                <p className="custom-type-help">{DURATION_HELP[draft.kind]}</p>
             </div>
             <BattleEffect kind="condition" blocks={saved ? entry.blocks : seed?.blocks} code={draft.rawCode} setCode={rawCode => set({ rawCode })} openBlocks={code} />
             <div className="region-modal-actions custom-type-actions">

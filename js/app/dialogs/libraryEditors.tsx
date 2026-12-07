@@ -18,6 +18,7 @@ import { confirmDialog } from '../../core/confirm-dialog.ts';
 import { TemplateNote } from '../components/editor/TemplateNote.tsx';
 import { NAME_MAX } from '../../core/data.ts';
 import { DescFields } from '../components/editor/DescFields.tsx';
+import { HelpTip } from '../components/HelpTip.tsx';
 
 /** The editor's header: title, "Add to region", close. */
 function Head({ title, regionIds, setRegionIds, close }: { title: string; regionIds: string[]; setRegionIds: (ids: string[]) => void; close: () => void }) {
@@ -146,8 +147,7 @@ function CustomItemDialog({ id, seed, sampleSetTarget, close }: DialogProps<{ id
             <label className="custom-item-mega-toggle">
                 <input type="checkbox" checked={mega} onChange={e => setMega(e.target.checked)} />
                 <span className="custom-item-mega-toggle-copy">
-                    <strong>Mega Stone</strong>
-                    <span>Mark this item as a Mega Stone for evolution and item pickers.</span>
+                    <strong>Mega Stone<HelpTip label="About Mega Stones"><p>The evolution editor and the item lists show this item as a Mega Stone.</p></HelpTip></strong>
                 </span>
             </label>
             <BattleEffect kind="item" blocks={entry?.blocks ?? seed?.blocks} code={code} setCode={setCode} openBlocks={openBlocks} />
@@ -212,7 +212,12 @@ function PPMeta({ pp, noBoosts, onChange }: { pp: number; noBoosts: boolean; onC
     const value = ppOf(pp);
     return (
         <div className="pp-meta">
-            <span className="pp-range">{noBoosts ? `Always ${value} PP` : `PP ${value} to ${maxPP(value)} (min without PP Ups, max with PP Max)`}</span>
+            <span className="pp-range">{noBoosts ? `Always ${value} PP` : `PP ${value} to ${maxPP(value)}`}
+                <HelpTip label="About the PP range">
+                    <p>The first number is the PP without PP Ups.</p>
+                    <p>The second number is the PP after three PP Ups or one PP Max.</p>
+                </HelpTip>
+            </span>
             <label className="pp-boost-toggle">
                 <input type="checkbox" checked={!noBoosts} onChange={e => onChange({ noPPBoosts: !e.target.checked })} />
                 PP Ups work on it
@@ -269,10 +274,10 @@ function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index
         if (next.autoDesc) { next.desc = api.autoMoveDesc(next, next.blocks || blocks); next.longDesc = api.autoMoveDesc(next, next.blocks || blocks, true); }
         blocksOpener(() => api.saveCustomMoveEntry({ index, libraryId, draft: next }), () => libraryId || byName(state.customMoves, next.name), api.openMoveBlockEditor, close)();
     };
-    const num = (key: string, label: string, min: number, max: number) => (
+    const num = (key: string, label: string, min: number, max: number, tip?: ReactNode) => (
         <div className="form-group">
-            <label>{label}</label>
-            <input type="number" min={min} max={max} value={draft[key]} onChange={e => set({ [key]: e.target.value })} />
+            <label htmlFor={`custom-move-${key}`}>{label}{tip && <HelpTip label={`About ${label}`}>{tip}</HelpTip>}</label>
+            <input type="number" id={`custom-move-${key}`} min={min} max={max} value={draft[key]} onChange={e => set({ [key]: e.target.value })} />
         </div>
     );
     return (
@@ -295,11 +300,10 @@ function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index
             </div>
             <div className="form-row-3">
                 {num('basePower', 'Base Power', 0, 250)}
-                {num('accuracy', 'Accuracy', 0, 100)}
+                {num('accuracy', 'Accuracy', 0, 100, <p>0 means that the move never misses.</p>)}
                 <PPField pp={draft.pp} noBoosts={!!draft.noPPBoosts} onChange={set} />
             </div>
             <PPMeta pp={draft.pp} noBoosts={!!draft.noPPBoosts} onChange={set} />
-            <p className="lib-hint">An accuracy of 0 means it never misses.</p>
             {!statusOnly && <MultihitField value={draft.multihit} basePower={draft.basePower} onChange={multihit => set({ multihit })} />}
             <div className="form-row">
                 {num('priority', 'Priority', -7, 5)}

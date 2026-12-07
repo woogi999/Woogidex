@@ -54,7 +54,6 @@ export function ModifiersField({ value, flags, category, onChange }: { value: Mo
                 <span className="mod-title">Modifiers</span>
                 <HelpTip label="How modifiers run">
                     <p>Add what the move does in a battle.</p>
-                    <p>Only one of Modifiers and Blocks runs: the tab you picked last. Code from the Code tab always runs too.</p>
                 </HelpTip>
             </div>
             {rows.length ? (
