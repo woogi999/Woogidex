@@ -196,11 +196,3 @@
 .ab-row-name { font-weight: 700; font-size: 13.5px; color: var(--text-primary); }
 .ab-row-added { margin-left: auto; font-size: 10px; font-weight: 700; color: var(--success); }
 .ab-row-desc { font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
-.ab-group-tag { font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
-.ab-group-good { color: #1f7a3a; background: color-mix(in srgb, #2d8a3e 14%, transparent); }
-.ab-group-normal { color: var(--accent-dark); background: var(--accent-glow); }
-.ab-group-situational { color: #9a6a00; background: color-mix(in srgb, #d69e00 16%, transparent); }
-.ab-group-unviable { color: var(--text-muted); background: var(--bg-panel); }
-[data-theme="dark"] .ab-group-good { color: #6fd58a; }
-[data-theme="dark"] .ab-group-normal { color: #b3a1ff; }
-[data-theme="dark"] .ab-group-situational { color: #f0c040; }

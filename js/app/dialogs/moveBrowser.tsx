@@ -418,7 +418,8 @@ function AbilityList({ items, picked, onToggle, sort, onSort }: {
             <div className="ls-row ls-head" role="row">
                 <span className="ls-c mb-col-mark" />
                 <SortTh as="div" className="ls-c ls-name" label="Name" sortKey={onSort ? 'name' : undefined} sort={sortState} onSort={onSort as any} />
-                <SortTh as="div" className="ls-c ab-col-group" label="Group" sortKey={onSort ? 'group' : undefined} sort={sortState} onSort={onSort as any} />
+                {/* no visible label and no colours: the group is a hint, it should not sway the pick */}
+                <SortTh as="div" className="ls-c ab-col-group" label={<span className="sr-only">Group</span>} title="Sort by group" sortKey={onSort ? 'group' : undefined} sort={sortState} onSort={onSort as any} />
                 {why && <SortTh as="div" className="ls-c mb-col-why" label="Why" sort={null} />}
             </div>
             {items.map(({ a, reason, top }) => (
@@ -434,7 +435,7 @@ function AbilityList({ items, picked, onToggle, sort, onSort }: {
                         <span className="ls-name-text">{a.name}</span>
                         {a.desc && <span className="ls-desc ab-desc">{a.desc}</span>}
                     </span>
-                    <span className="ls-c ab-col-group" role="cell"><span className={`ab-group-tag ab-group-${a.group?.id}`}>{groupShort(a.group)}</span></span>
+                    <span className="ls-c ab-col-group" role="cell"><span className="ab-group-text">{groupShort(a.group)}</span></span>
                     {why && <span className="ls-c mb-col-why" role="cell">{reason}</span>}
                 </div>
             ))}

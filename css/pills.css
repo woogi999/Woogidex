@@ -3,7 +3,7 @@
    height, text and corners, so a row of type, category and status pills
    lines up in a table and on a card. Loaded after the page files and before
    mobile.css and phone.css, so it wins over each file's own sizes. */
-:is(.cat-badge, .cat-pill, .status-badge, .ab-group-tag, .ls-chip, .tf-chip, .ev-line-stage, .ev-winner-chip, .community-open-badge, .ability-code-badge, .cond-chip) {
+:is(.cat-badge, .cat-pill, .status-badge, .ls-chip, .tf-chip, .ev-line-stage, .ev-winner-chip, .community-open-badge, .ability-code-badge, .cond-chip) {
     display: inline-flex; align-items: center; justify-content: center; gap: 3px;
     box-sizing: border-box; flex: 0 0 auto; height: var(--type-pill-h); padding: 0 6px;
     border-radius: 4px; font: 700 10px/1 var(--font-sans); letter-spacing: .02em;
