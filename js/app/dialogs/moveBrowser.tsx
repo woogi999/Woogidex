@@ -392,49 +392,151 @@ function MoveBrowserDialog({ mode, target, view: startView = 'all', close }: Dia
     );
 }
 
+// ---- Browse Abilities ----
+// The same dialog as Browse Moves: All abilities with a search and a group
+// filter, and Recommended (abilities of similar Pokémon, and the ones its
+// name and Pokédex entries point to). You tick abilities and add them together,
+// up to the 4 a Fakémon can have.
+
+type AbView = 'all' | 'recommended';
+type AbSort = 'name' | 'group';
+const AB_VIEWS: Array<[AbView, string, string]> = [['all', 'All abilities', 'squares-2x2'], ['recommended', 'Recommended', 'sparkles']];
+const AB_VIEW_ORDER = AB_VIEWS.map(([k]) => k);
+const AB_GROUPS: Array<[string, string]> = [['', 'Any group'], ['good', 'Good'], ['normal', 'Normal'], ['situational', 'Situational'], ['unviable', 'Flavour']];
+const AB_GROUP_ORDER: Record<string, number> = { good: 0, normal: 1, situational: 2, unviable: 3 };
+const groupShort = (g: any) => String(g?.label || '').replace(' Abilities', '');
+
+function AbilityList({ items, picked, onToggle, sort, onSort }: {
+    items: Array<{ a: any; reason?: string; top?: boolean }>; picked: (a: any) => boolean; onToggle: (a: any) => void;
+    sort?: { key: AbSort; dir: 1 | -1 }; onSort?: (key: AbSort) => void;
+}) {
+    const why = items.some(it => it.reason);
+    const sortState = sort ? { key: sort.key, order: sort.dir === 1 ? 'asc' as const : 'desc' as const } : null;
+    const choose = (a: any) => { if (!a.added) onToggle(a); };
+    return (
+        <div className={`ls-table mb-ls ab-ls${why ? ' has-why' : ''}`} role="table">
+            <div className="ls-row ls-head" role="row">
+                <span className="ls-c mb-col-mark" />
+                <SortTh as="div" className="ls-c ls-name" label="Name" sortKey={onSort ? 'name' : undefined} sort={sortState} onSort={onSort as any} />
+                <SortTh as="div" className="ls-c ab-col-group" label="Group" sortKey={onSort ? 'group' : undefined} sort={sortState} onSort={onSort as any} />
+                {why && <SortTh as="div" className="ls-c mb-col-why" label="Why" sort={null} />}
+            </div>
+            {items.map(({ a, reason, top }) => (
+                <div key={a.id} role="row" className={`ls-row${a.added ? ' is-added' : picked(a) ? ' is-picked' : ''}${top ? ' is-top' : ''}`}
+                    title={a.added ? 'Already added' : picked(a) ? 'Click to unpick' : 'Click to pick'} tabIndex={a.added ? -1 : 0} aria-selected={picked(a)}
+                    onClick={() => choose(a)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(a); } }}>
+                    <span className="ls-c mb-col-mark" role="cell">
+                        {a.added
+                            ? <span className="mb-mark is-added" title="Already added"><Icon name="check" size={12} /></span>
+                            : <span className={`mb-mark${picked(a) ? ' is-on' : ''}`} aria-hidden="true">{picked(a) && <Icon name="check" size={12} />}</span>}
+                    </span>
+                    <span className="ls-c ls-name" role="cell">
+                        <span className="ls-name-text">{a.name}</span>
+                        {a.desc && <span className="ls-desc ab-desc">{a.desc}</span>}
+                    </span>
+                    <span className="ls-c ab-col-group" role="cell"><span className={`ab-group-tag ab-group-${a.group?.id}`}>{groupShort(a.group)}</span></span>
+                    {why && <span className="ls-c mb-col-why" role="cell">{reason}</span>}
+                </div>
+            ))}
+        </div>
+    );
+}
+
 function AbilityBrowserDialog({ close }: DialogProps) {
+    useStore();
+    const [view, setView] = useState<AbView>('all');
+    const pane = useSlide(view, AB_VIEW_ORDER);
     const [query, setQuery] = useState('');
     const [group, setGroup] = useState('');
-    const [sort, setSort] = useState('default');
-    const [, bump] = useState(0);
-    const res = api.abilityBrowserResults({ query, group, sort });
-    return (
-        <Modal onClose={close} title="Browse Abilities" className="ability-browser-modal" labelledBy="ability-browser-title">
-            <div className="move-browser-filters">
-                <input type="text" className="ab-filter-input" placeholder="Search names and effects..." autoFocus value={query} onChange={e => setQuery(e.target.value)} aria-label="Search" />
-                <select className="ab-filter-select" value={group} onChange={e => setGroup(e.target.value)} aria-label="Group">
-                    <option value="">All groups</option>
-                    <option value="good">Good</option>
-                    <option value="normal">Normal</option>
-                    <option value="situational">Situational</option>
-                    <option value="unviable">Flavour</option>
-                </select>
-                <select className="ab-filter-select" value={sort} onChange={e => setSort(e.target.value)} aria-label="Sort">
-                    <option value="default">Sort: Default</option>
-                    <option value="az">Sort: A to Z</option>
-                    <option value="za">Sort: Z to A</option>
-                </select>
-            </div>
-            <div className="ab-count">{res.count} abilit{res.count === 1 ? 'y' : 'ies'}</div>
-            <div className="ability-browser-results">
-                {!res.count ? <div className="move-browser-empty">No abilities match those filters.</div> : res.groups.map((g: any) => (
-                    <div key={g.id} style={{ display: 'contents' }}>
-                        {g.label && <div className="ab-group-header">{g.label}<span>{g.rows.length}</span></div>}
-                        {g.rows.map((a: any) => (
-                            <button key={a.id} type="button" className={`ability-browser-row${a.added ? ' added' : ''}`}
-                                title={a.added ? 'Already added' : res.full ? 'This Fakemon already has 4 abilities' : 'Click to add'}
-                                onClick={() => { api.addAbilityFromBrowser(a.id); bump(x => x + 1); }}>
-                                <span className="ab-row-head">
-                                    <span className="ab-row-name">{a.name}</span>
-                                    <span className={`ab-group-tag ab-group-${a.group.id}`}>{a.group.label.replace(' Abilities', '')}</span>
-                                    {a.added && <span className="ab-row-added">Added</span>}
-                                </span>
-                                <span className="ab-row-desc">{a.desc}</span>
-                            </button>
+    const deferredQuery = useDeferredValue(query);
+    const [sort, setSort] = useState<{ key: AbSort; dir: 1 | -1 }>({ key: 'group', dir: 1 });
+    const onSort = (key: AbSort) => setSort(s => s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 });
+    const [picks, setPicks] = useState<Map<string, string>>(() => new Map());
+    const [version, bump] = useState(0);
+    const room = Math.max(0, 4 - (state.abilities || []).length);
+    const picked = (a: any) => picks.has(a.id);
+    const toggle = (a: any) => setPicks(p => {
+        const next = new Map(p);
+        if (next.has(a.id)) next.delete(a.id);
+        else if (next.size < room) next.set(a.id, a.name);
+        else api.showToast?.(room ? `A Fakémon has up to 4 abilities. You can add ${room} more.` : 'This Fakémon already has 4 abilities.', 'error');
+        return next;
+    });
+    const addPicked = () => {
+        const names = [...picks.values()];
+        for (const id of picks.keys()) api.addAbilityFromBrowser(id);
+        api.showToast?.(names.length === 1 ? `Added ${names[0]}.` : `Added ${names.length} abilities.`, 'success');
+        setPicks(new Map());
+        bump(x => x + 1);
+    };
+    const matches = (a: any) => {
+        const q = deferredQuery.trim().toLowerCase();
+        return (!group || a.group?.id === group) && (!q || a.name.toLowerCase().includes(q) || String(a.desc || '').toLowerCase().includes(q));
+    };
+    const recs = useMemo(() => (view === 'recommended' ? api.abilityRecommendations() : null), [view, version]);
+
+    let body: React.ReactNode;
+    let count = '';
+    if (view === 'all') {
+        const res = api.abilityBrowserResults({ query: deferredQuery, group, sort: 'az' });
+        const rows: any[] = res.groups.flatMap((g: any) => g.rows);
+        const val = (a: any) => (sort.key === 'group' ? AB_GROUP_ORDER[a.group?.id] ?? 4 : 0);
+        rows.sort((x, y) => ((val(x) - val(y)) || x.name.localeCompare(y.name)) * sort.dir);
+        count = `${rows.length} abilit${rows.length === 1 ? 'y' : 'ies'}`;
+        body = rows.length
+            ? <AbilityList items={rows.map(a => ({ a }))} picked={picked} onToggle={toggle} sort={sort} onSort={onSort} />
+            : <p className="mb-empty">No abilities match those filters.</p>;
+    } else {
+        const sections = (recs?.sections || []).map(s => ({ ...s, items: s.items.filter(matches) })).filter(s => s.items.length);
+        const total = sections.reduce((n, s) => n + s.items.length, 0);
+        count = `${total} recommended abilit${total === 1 ? 'y' : 'ies'}`;
+        body = (
+            <>
+                <div className="mb-view-note"><p>Abilities of real Pokémon like this one, best fits first, and abilities its name and Pokédex entries point to.</p></div>
+                {recs?.needsType
+                    ? <p className="mb-empty">Set a primary type or write a Pokédex entry first, then this view can suggest abilities.</p>
+                    : !sections.length
+                        ? <p className="mb-empty">No recommended abilities match.</p>
+                        : sections.map(sec => (
+                            <section key={sec.label} className="mb-section">
+                                <div className="mb-section-head"><h3>{sec.label}</h3><span>{sec.items.length} {sec.items.length === 1 ? 'ability' : 'abilities'}</span></div>
+                                <AbilityList items={sec.items.map((a, i) => ({ a, reason: a.reason, top: i < sec.top }))} picked={picked} onToggle={toggle} />
+                            </section>
                         ))}
-                    </div>
-                ))}
+            </>
+        );
+    }
+
+    return (
+        <Modal onClose={close} title="Browse Abilities" className="move-browser-modal ability-browser-modal" labelledBy="ability-browser-title">
+            <div className="mb-top">
+                <div className="tabs mb-views" role="tablist" aria-label="Which abilities">
+                    {AB_VIEWS.map(([key, label, icon]) => (
+                        <button key={key} type="button" role="tab" aria-selected={view === key} className={`tab mb-view${view === key ? ' active' : ''}`}
+                            onClick={async () => { if (key === 'recommended') await api.ensureLearnsets?.(); setView(key); }}>
+                            <Icon name={icon} size={15} />{label}
+                        </button>
+                    ))}
+                </div>
             </div>
+            <div className="mb-filters ab-filters">
+                <label className="mb-search">
+                    <Icon name="magnifying-glass" size={16} />
+                    <input type="search" placeholder="Search names and effects" autoFocus value={query} onChange={e => setQuery(e.target.value)} aria-label="Search abilities" />
+                </label>
+                <select className="ab-filter-group" value={group} onChange={e => setGroup(e.target.value)} aria-label="Group">
+                    {AB_GROUPS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+            </div>
+            <div className="mb-count">{count}{room < 4 ? ` · ${room ? `room for ${room} more` : 'this Fakémon has 4'}` : ''}</div>
+            <div className="mb-body is-table" ref={pane}>{body}</div>
+            {picks.size > 0 && (
+                <div className="mb-actions">
+                    <span>{picks.size} picked</span>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPicks(new Map())}>Clear</button>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={addPicked}>Add {picks.size === 1 ? 'ability' : `${picks.size} abilities`}</button>
+                </div>
+            )}
         </Modal>
     );
 }

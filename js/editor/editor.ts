@@ -16,6 +16,7 @@ import { multihitFields, parseMultihitText, readMultihit } from '../features/mul
 import { effectSourceOf, modifierFields, modifiersFromShowdown, readModifiers } from '../features/move-modifiers.ts';
 import { isFilterQuery, moveMatches, parseMoveQuery } from '../features/move-query.ts';
 import { universalForEditing } from '../features/universal-moves.ts';
+import { hasKeywords, keywordFit, keywordsOf } from '../features/keywords.ts';
 import { addNoRecommend, noRecommendEverywhere, noRecommendHere, noRecommendSet, removeNoRecommend, type NoRecommendScope } from '../features/no-recommend.ts';
 
 // ==================== SHOWDOWN DATA ====================
@@ -1731,7 +1732,65 @@ import { form } from './draft.ts';
             pushSection('Utility', buckets.utility, 3);
             pushSection('Coverage', buckets.coverage, 4);
 
+            // moves its name, species and Pokédex entries point to (js/features/keywords.ts)
+            const fits = keywordMoves(learnedNames, skip);
+            if (fits.length) sections.splice(1, 0, { label: 'Fits Its Name and Entry', top: Math.min(4, fits.length), moves: fits });
+
             return { sections, similar: pools.similar };
+        }
+
+        /** Main-game moves that fit the Fakémon's words, best first, as TMs. */
+        function keywordMoves(learned: Set<string>, skip: Set<string>) {
+            const k = keywordsOf({ name: form.name, species: form.species, dexEntry1: form.dexEntry1, dexEntry2: form.dexEntry2 });
+            if (!hasKeywords(k)) return [];
+            const signature = getSignatureMoveIds();
+            const out: Array<{ move: any; reason: string; learnMethod: string; level: null; score: number }> = [];
+            for (const [id, mv] of Object.entries<any>(state.sdMoves || {})) {
+                // no Z-moves (1 PP), Max or G-Max moves, or moves from outside the main games
+                if (!mv?.name || (mv.nonstandard && mv.nonstandard !== 'Past') || Number(mv.pp) === 1 || /^(G-)?Max /.test(mv.name) || signature.has(id) || learned.has(mv.name) || skip.has(mv.name)) continue;
+                const fit = keywordFit(k, mv.name, mv.shortDesc || mv.desc || '');
+                // a move of its own types fits a little better
+                if (fit) out.push({ move: mv, reason: fit.reason, learnMethod: 'tm', level: null, score: fit.score + ([form.type1, form.type2].includes(mv.type) ? 1 : 0) });
+            }
+            return out.sort((a, b) => b.score - a.score || a.move.name.localeCompare(b.move.name)).slice(0, 16);
+        }
+
+        /**
+         * Recommended abilities: the ones Pokémon like this one have (weighted
+         * by how alike they are), then the ones its words point to.
+         */
+        function abilityRecommendations(): { needsType: boolean; sections: Array<{ label: string; top: number; items: Array<{ id: string; name: string; desc: string; group: any; reason: string; added: boolean }> }> } {
+            const profile = getFakemonProfile();
+            const taken = new Set(state.abilities.map(a => (a.name || '').toLowerCase()));
+            const browsable = new Map<string, any>(getBrowsableAbilities().map((a: any) => [a.id, a]));
+            const row = (id: string, reason: string) => ({ ...browsable.get(id), reason, added: taken.has(String(browsable.get(id)?.name).toLowerCase()) });
+            const sections: Array<{ label: string; top: number; items: any[] }> = [];
+            if (profile.types.length) {
+                const agg = new Map<string, { weight: number; who: string[]; hidden: number }>();
+                findSimilarPokemon(profile, 30).forEach(({ dex, score }: any, rank: number) => {
+                    const weight = score / (1 + rank * 0.12);
+                    for (const [slot, name] of Object.entries<any>(dex.abilities || {})) {
+                        const id = String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+                        if (!browsable.has(id)) continue;
+                        const a = agg.get(id) || { weight: 0, who: [], hidden: 0 };
+                        a.weight += weight;
+                        if (slot === 'H') a.hidden += weight;
+                        if (a.who.length < 3 && !a.who.includes(dex.name)) a.who.push(dex.name);
+                        agg.set(id, a);
+                    }
+                });
+                const items = [...agg.entries()].sort((a, b) => b[1].weight - a[1].weight).slice(0, 24)
+                    .map(([id, a]) => row(id, `${a.hidden > a.weight / 2 ? 'Hidden Ability' : 'Ability'} of similar Pokémon (e.g. ${a.who.slice(0, 2).join(', ')})`));
+                if (items.length) sections.push({ label: 'Similar Pokémon', top: Math.min(6, items.length), items });
+            }
+            const k = keywordsOf({ name: form.name, species: form.species, dexEntry1: form.dexEntry1, dexEntry2: form.dexEntry2 });
+            if (hasKeywords(k)) {
+                const fits = [...browsable.values()].map((a: any) => ({ a, fit: keywordFit(k, a.name, a.desc) })).filter(x => x.fit)
+                    .sort((x, y) => y.fit!.score - x.fit!.score || x.a.name.localeCompare(y.a.name)).slice(0, 12)
+                    .map(x => row(x.a.id, x.fit!.reason));
+                if (fits.length) sections.push({ label: 'Fits Its Name and Entry', top: Math.min(4, fits.length), items: fits });
+            }
+            return { needsType: !profile.types.length && !hasKeywords(k), sections };
         }
 
         /** Recommend Moves is a view of Browse Moves now. */
@@ -2263,4 +2322,4 @@ function editCustomItemLibrary(id) { openCustomItemModal(id); }
         }
 
 
-export { getMoveEditorFlags, addBrowserPicks, universalMoveChoices, learnsetSearch, cycleLearnsetSort, addMoveFromSearch, ensureLearnsets, openAbilityBrowserModal, getExportableMovesText, moveRecommendations, setMoveRecommendable, addRecommendedMoves, moveDetail, MOVE_BROWSER_FLAGS, moveMatchesFilters, moveBrowserResults, abilityBrowserResults, addAbilityFromBrowser, openCustomAbilityLibraryModal, saveCustomAbility, saveCustomItem, saveCustomMoveEntry, customMoveDraft, customEntityChoices, rawCodeReport, rawCodeHooks, repairRawCode, getNewMoveMethod, setNewMoveMethod, abilitySuggestions, moveSuggestions, addAbilityByName, addMoveByName, getEditingAbilityIndex, getLearnsetFilters, setLearnsetFilters, learnsetEntries, getLearnsetChartGroup, setLearnsetChartGroup, learnsetChartSegments, describeAbility, getAllBrowsableMoves, sortLearnsetEntries, resetEditingCustomAbilityIndex, getAbilityRole, fetchShowdownData, openMoveBrowserModal, addMoveFromBrowser, findClosestAbility, findClosestMove, findClosestMoveForImport, parseMoveImportText, stripCustomMoveMarker, normalizeMoveCategoryInput, normalizeMoveTypeInput, openMoveImportExportModal, importMovesFromText, addAbility, openCustomAbilityChooser, addExistingCustomAbility, editCustomAbilityLibrary, updateAbility, toggleCustomAbilityEdit, finishCustomAbilityEdit, removeAbility, moveAbility, renderAbilities, showAbilityDetail, getSdMoveByName, hydrateLearnsetEntry, rehydrateCurrentLearnsetFromShowdown, addLearnsetMove, removeLearnsetMove, updateMoveMethod, updateMoveLevel, sortLearnset, renderLearnset, clearLearnsetFilters, addUniversalMoves, getFakemonStats, getFakemonProfile, findSimilarPokemon, classifyLearnsetSource, buildSimilarMovePools, classifyMoveRole, generateMoveRecommendations, openRecommendMovesModal, generateLearnset, formatLearnMethodLabel, clearMoveset, showMoveDetail, updateCustomAbility, removeCustomAbility, renderCustomAbilities, openCustomMoveChooser, addExistingCustomMove, editCustomMoveLibrary, openCustomMoveModal, removeCustomMove, renderCustomMoves, getCustomItemLibrary, openCustomItemModal, editCustomItemLibrary, loadCompetitiveMoveUsefulness, escapeHtml, isCustomMove, openCustomMoveLibraryModal };
+export { abilityRecommendations, getMoveEditorFlags, addBrowserPicks, universalMoveChoices, learnsetSearch, cycleLearnsetSort, addMoveFromSearch, ensureLearnsets, openAbilityBrowserModal, getExportableMovesText, moveRecommendations, setMoveRecommendable, addRecommendedMoves, moveDetail, MOVE_BROWSER_FLAGS, moveMatchesFilters, moveBrowserResults, abilityBrowserResults, addAbilityFromBrowser, openCustomAbilityLibraryModal, saveCustomAbility, saveCustomItem, saveCustomMoveEntry, customMoveDraft, customEntityChoices, rawCodeReport, rawCodeHooks, repairRawCode, getNewMoveMethod, setNewMoveMethod, abilitySuggestions, moveSuggestions, addAbilityByName, addMoveByName, getEditingAbilityIndex, getLearnsetFilters, setLearnsetFilters, learnsetEntries, getLearnsetChartGroup, setLearnsetChartGroup, learnsetChartSegments, describeAbility, getAllBrowsableMoves, sortLearnsetEntries, resetEditingCustomAbilityIndex, getAbilityRole, fetchShowdownData, openMoveBrowserModal, addMoveFromBrowser, findClosestAbility, findClosestMove, findClosestMoveForImport, parseMoveImportText, stripCustomMoveMarker, normalizeMoveCategoryInput, normalizeMoveTypeInput, openMoveImportExportModal, importMovesFromText, addAbility, openCustomAbilityChooser, addExistingCustomAbility, editCustomAbilityLibrary, updateAbility, toggleCustomAbilityEdit, finishCustomAbilityEdit, removeAbility, moveAbility, renderAbilities, showAbilityDetail, getSdMoveByName, hydrateLearnsetEntry, rehydrateCurrentLearnsetFromShowdown, addLearnsetMove, removeLearnsetMove, updateMoveMethod, updateMoveLevel, sortLearnset, renderLearnset, clearLearnsetFilters, addUniversalMoves, getFakemonStats, getFakemonProfile, findSimilarPokemon, classifyLearnsetSource, buildSimilarMovePools, classifyMoveRole, generateMoveRecommendations, openRecommendMovesModal, generateLearnset, formatLearnMethodLabel, clearMoveset, showMoveDetail, updateCustomAbility, removeCustomAbility, renderCustomAbilities, openCustomMoveChooser, addExistingCustomMove, editCustomMoveLibrary, openCustomMoveModal, removeCustomMove, renderCustomMoves, getCustomItemLibrary, openCustomItemModal, editCustomItemLibrary, loadCompetitiveMoveUsefulness, escapeHtml, isCustomMove, openCustomMoveLibraryModal };

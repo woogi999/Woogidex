@@ -367,6 +367,9 @@
     .mb-ls .ls-row:not(.ls-head) .mb-col-mark { grid-area: mark; }
     .mb-ls .mb-col-why { display: none; }
     .mb-ls .ls-head .mb-col-mark { display: none; }
+    /* an ability: mark, name and its effect, group */
+    .mb-ls.ab-ls .ls-row:not(.ls-head), .mb-ls.ab-ls.has-why .ls-row:not(.ls-head) { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: none; }
+    .mb-ls.ab-ls .ls-row:not(.ls-head) > * { grid-area: auto; }
     .mb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
