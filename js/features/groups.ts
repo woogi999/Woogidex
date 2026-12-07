@@ -20,6 +20,7 @@ import { confirmDialog } from '../core/confirm-dialog.ts';
 import { replaceRoute } from '../core/router.ts';
 import { DEV_MOCK } from '../core/dev-mock.ts';
 import type { FeedItem } from './feed-algorithm.ts';
+import { scrollPageTo } from '../core/scroll-root.ts';
 
 export interface Group {
     id: string; slug: string; name: string; description: string; rules: string;
@@ -105,7 +106,7 @@ export function showGroupView(v: GroupView, { route = true } = {}) {
     }
     loadForView(v);
     notify();
-    window.scrollTo({ top: 0 });
+    scrollPageTo(0);
 }
 
 function loadForView(v: GroupView) {

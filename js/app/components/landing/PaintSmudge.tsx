@@ -23,6 +23,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { artOpacityAt, sceneColorAt } from './LandingArt.tsx';
 import { effectiveZoom } from '../../../core/ui-scale.ts';
+import { scrollTopOf, scrollRoot } from '../../../core/scroll-root.ts';
 
 type RGB = [number, number, number];
 
@@ -220,7 +221,7 @@ export function PaintSmudge({ root }: { root: RefObject<HTMLElement | null> }) {
         // the canvases draw in CSS pixels; scrollY, rects, innerHeight and the pointer are
         // window pixels, so they are divided by the interface size (js/core/ui-scale.ts)
         const z = () => effectiveZoom(host);
-        const measure = () => { const k = z(); hostTop = (host.getBoundingClientRect().top + window.scrollY) / k; scrolled = window.scrollY / k; };
+        const measure = () => { const k = z(); hostTop = (host.getBoundingClientRect().top + scrollTopOf()) / k; scrolled = scrollTopOf() / k; };
         const fit = () => {
             const w = host.clientWidth, h = host.scrollHeight, winH = window.innerHeight / z();
             if (vh !== winH) {
@@ -346,8 +347,8 @@ export function PaintSmudge({ root }: { root: RefObject<HTMLElement | null> }) {
         const sizeWatch = new ResizeObserver(fit);
         sizeWatch.observe(host);
         window.addEventListener('resize', fit);
-        const onScroll = () => { scrolled = window.scrollY / z(); if (live) kick(); };
-        window.addEventListener('scroll', onScroll, { passive: true });
+        const onScroll = () => { scrolled = scrollTopOf() / z(); if (live) kick(); };
+        scrollRoot().addEventListener('scroll', onScroll, { passive: true });
 
         // ---- the brush ----
         let color: RGB | null = null;       // the pigment on it, as it reads on white
@@ -454,7 +455,7 @@ export function PaintSmudge({ root }: { root: RefObject<HTMLElement | null> }) {
             if (e.pointerType === 'touch' || document.body.dataset.page !== 'landing-view') return;
             if (pending) return;
             const box = host.getBoundingClientRect(), k = z();
-            hostTop = (box.top + window.scrollY) / k; scrolled = window.scrollY / k;
+            hostTop = (box.top + scrollTopOf()) / k; scrolled = scrollTopOf() / k;
             if (!page) {
                 const bg = parseRgb(getComputedStyle(document.body).backgroundColor) || [255, 255, 255, 1];
                 page = [bg[0], bg[1], bg[2]];
@@ -483,7 +484,7 @@ export function PaintSmudge({ root }: { root: RefObject<HTMLElement | null> }) {
             host.removeEventListener('pointermove', onMove);
             sizeWatch.disconnect();
             window.removeEventListener('resize', fit);
-            window.removeEventListener('scroll', onScroll);
+            scrollRoot().removeEventListener('scroll', onScroll);
             themeWatch.disconnect();
             cancelAnimationFrame(frameId);
             clearTimeout(timer);

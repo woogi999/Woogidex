@@ -52,6 +52,7 @@ import { MovesTab } from './editor/MovesTab.tsx';
 import { EditorBoard } from './board/EditorBoard.tsx';
 import { ThumbImg } from './ThumbImg.tsx';
 import { SkeletonRows } from './Skeleton.tsx';
+import { scrollPageTo } from '../../core/scroll-root.ts';
 
 export function EventsPanel() {
     useStore();
@@ -483,7 +484,7 @@ function EventView({ ev, d, tab, onTab, preview = false }: { ev: EventRow; d: De
             <button type="button" onClick={() => api.openPrivacyPage?.()}>Privacy Policy</button>
         </footer>
     );
-    useEffect(() => { if (!preview) window.scrollTo({ top: 0 }); }, [current]);
+    useEffect(() => { if (!preview) scrollPageTo(0); }, [current]);
     // signing in on a guest page brings the hub's sidebar back
     useEffect(() => { if (state.user) document.body.classList.remove('event-guest'); }, [state.user]);
     // The phase moves on with the clock, but what this page may see (entries,
@@ -1172,7 +1173,7 @@ function BallotView({ ev }: { ev: EventRow }) {
     const finished = (id: string) => voteReady(ev, stateOf(id));
     const done = b.order.filter(finished).length;
     const all = done === b.order.length;
-    const go = (i: number) => { updateBallot({ index: Math.max(0, Math.min(i, b.order.length - 1)) }); window.scrollTo({ top: 0 }); };
+    const go = (i: number) => { updateBallot({ index: Math.max(0, Math.min(i, b.order.length - 1)) }); scrollPageTo(0); };
     // on a phone the list is one scrolling row: keep the entry being rated in view
     const queue = useRef<HTMLElement>(null);
     useEffect(() => {
@@ -4382,7 +4383,7 @@ function EventEditor({ event }: { event: EventRow | null }) {
                 {event && perms.owner && <button type="button" className="btn btn-danger-ghost" onClick={() => deleteEvent(event)}><Icon name="trash-2" size={15} />Delete event</button>}
                 <span className="ev-autosave" aria-live="polite">{savedAt ? <><Icon name="check" size={13} />Draft saved on this device</> : ''}</span>
                 {mode === 'edit'
-                    ? <button className="btn btn-secondary" type="button" onClick={() => { setMode('preview'); window.scrollTo({ top: 0 }); }}><Icon name="eye" size={15} />Preview</button>
+                    ? <button className="btn btn-secondary" type="button" onClick={() => { setMode('preview'); scrollPageTo(0); }}><Icon name="eye" size={15} />Preview</button>
                     : <button className="btn btn-secondary" type="button" onClick={() => setMode('edit')}><Icon name="pencil" size={15} />Keep editing</button>}
                 <button className="btn btn-primary" type="button" disabled={busy} onClick={save}>{busy ? 'Saving…' : event ? 'Save changes' : 'Create draft'}</button>
             </div>

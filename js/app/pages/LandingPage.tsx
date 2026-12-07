@@ -18,6 +18,7 @@ import { LandingCard, type FeedRow } from '../components/community.tsx';
 import { FloatingLogo } from '../components/landing/FloatingLogo.tsx';
 import { LandingArt } from '../components/landing/LandingArt.tsx';
 import { PaintSmudge } from '../components/landing/PaintSmudge.tsx';
+import { scrollTopOf, scrollRoot } from '../../core/scroll-root.ts';
 
 // ---- actions ----
 async function makeFakemon() {
@@ -113,13 +114,13 @@ function useHeaderLogoAside() {
             document.body.classList.toggle('lp-at-top', logo.bottom > header);
         };
         update();
-        window.addEventListener('scroll', update, { passive: true });
+        scrollRoot().addEventListener('scroll', update, { passive: true });
         window.addEventListener('resize', update);
         // and whenever the page changes, since arriving here needn't involve a scroll
         const pageWatch = new MutationObserver(() => requestAnimationFrame(update));
         pageWatch.observe(document.body, { attributes: true, attributeFilter: ['data-page'] });
         return () => {
-            window.removeEventListener('scroll', update);
+            scrollRoot().removeEventListener('scroll', update);
             window.removeEventListener('resize', update);
             pageWatch.disconnect();
             // the class is left as it is: it only acts on the landing page (css/landing.css), and
@@ -186,10 +187,10 @@ function ScrollCue() {
     const [gone, setGone] = useState(false);
     useEffect(() => {
         if (gone) return;
-        const onScroll = () => { if (window.scrollY > 80) setGone(true); };
+        const onScroll = () => { if (scrollTopOf() > 80) setGone(true); };
         onScroll();
-        window.addEventListener('scroll', onScroll, { passive: true });
-        return () => window.removeEventListener('scroll', onScroll);
+        scrollRoot().addEventListener('scroll', onScroll, { passive: true });
+        return () => scrollRoot().removeEventListener('scroll', onScroll);
     }, [gone]);
     const go = () => {
         const target = document.querySelector('.lp-body');

@@ -2,6 +2,7 @@
 // so it can explain an empty shell instead of leaving it unexplained
 window.__woogidexBooted = true;
 import { log } from './log.ts';
+import { scrollTopOf, scrollRoot } from './scroll-root.ts';
 import { effectiveZoom } from './ui-scale.ts';
 import { LANDING_PAGE } from './flags.ts';
 import { isLowEndDevice, prefersSavingData, whenIdle } from './device.ts';
@@ -422,7 +423,7 @@ function showDynamicHeader() {
 function updateDynamicHeader() {
     const header = document.querySelector('.header');
     if (!header) return;
-    const y = window.scrollY || 0;
+    const y = scrollTopOf() || 0;
     const delta = y - lastScrollY;
     if (y <= 8) showDynamicHeader();
     else if (delta > 5) header.classList.add('header-retracted');
@@ -430,7 +431,7 @@ function updateDynamicHeader() {
     lastScrollY = y;
     headerScrollTick = false;
 }
-window.addEventListener('scroll', () => {
+scrollRoot().addEventListener('scroll', () => {
     if (!headerScrollTick) { headerScrollTick = true; requestAnimationFrame(updateDynamicHeader); }
 }, { passive: true });
 window.addEventListener('mousemove', (event) => {

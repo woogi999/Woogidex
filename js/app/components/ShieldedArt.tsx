@@ -10,6 +10,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { paintShieldedCanvas } from '../../core/art-shield.ts';
+import { pageRootFor } from '../../core/scroll-root.ts';
 
 export function ShieldedArt({ src, alt = '', className = '' }: { src: string; alt?: string; className?: string }) {
     const ref = useRef<HTMLCanvasElement>(null);
@@ -53,7 +54,7 @@ export function ArtLoader({ src = '', load, loadKey, alt = '', className = '', f
             if (!seen.some(s => s.isIntersecting)) return;
             io.disconnect();
             attempt(0);
-        }, { rootMargin: '300px' });
+        }, { root: pageRootFor(el), rootMargin: '300px' });
         io.observe(el);
         return () => { live = false; clearTimeout(timer); io.disconnect(); };
     }, [art, loadKey]);

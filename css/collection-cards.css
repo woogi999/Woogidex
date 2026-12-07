@@ -354,7 +354,27 @@ body.card-dragging .region-row { transition: background-color var(--dur-fast) ea
    search: dense rows, the art as an icon, each number with its small label
    above it. Every tab uses the same frame. */
 .dex-table-wrap { overflow-x: auto; border: 0; border-radius: 0; background: transparent; }
-.dex-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.dex-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; table-layout: fixed; }
+/* fixed layout: the header row sets every column, so new rows or a long
+   name never move a column. One column per table takes what is left:
+   Description where there is one, the name where there is not. */
+.dex-table th, .dex-table td { overflow: hidden; text-overflow: ellipsis; }
+.dex-table .col-icon { width: 52px; }
+.dex-table .col-num { width: 52px; }
+.dex-table .col-name { width: 220px; }
+.dex-table-fakemon .col-name, .dex-table-community .col-name { width: auto; }
+.dex-table .col-types { width: 156px; }
+.dex-table-moves .col-types { width: 104px; }
+.dex-table .col-abilities { width: 170px; }
+.dex-table .col-cat { width: 100px; }
+.dex-table .col-stat { width: 50px; }
+.dex-table-types .col-stat, .dex-table-conditions .col-stat { width: 84px; }
+.dex-table .col-desc { width: auto; }
+.dex-table-community .col-reactions { width: 170px; }
+.dex-table-community .col-stat:not(.col-bst):nth-last-child(2) { width: 84px; }
+.dex-table-community .col-author { width: 170px; }
+.dex-table-fakemon, .dex-table-community { min-width: 760px; }
+.dex-table-moves { min-width: 620px; }
 .dex-table thead th {
     position: sticky; top: 0; z-index: 1; padding: 7px 6px; text-align: left; white-space: nowrap;
     background: var(--bg-panel); color: var(--text-muted); font: 700 10.5px var(--font-sans);
@@ -371,7 +391,7 @@ body.card-dragging .region-row { transition: background-color var(--dur-fast) ea
 .dex-row[draggable="true"] { cursor: grab; }
 .dex-row.pinned td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 
-.dex-table .col-icon { width: 46px; padding-left: 8px; }
+.dex-table .col-icon { padding-left: 8px; }
 .dex-art {
     width: 36px !important; height: 36px; flex: 0 0 36px; padding: 0 !important; border-radius: 5px !important; aspect-ratio: auto !important;
     display: flex; align-items: center; justify-content: center; background: var(--bg-panel); overflow: hidden; color: var(--text-muted);
@@ -382,8 +402,7 @@ body.card-dragging .region-row { transition: background-color var(--dur-fast) ea
 .dex-art .type-emblem img { width: 60%; height: 60%; }
 .dex-art .library-emblem .item-icon-sheet { --item-icon-scale: 1.3; }
 
-.dex-table .col-num { width: 44px; font-family: var(--font-sans); font-size: 12px; color: var(--text-muted); }
-.dex-table .col-name { min-width: 150px; }
+.dex-table .col-num { font-family: var(--font-sans); font-size: 12px; color: var(--text-muted); }
 .dex-name { display: inline-flex; align-items: center; gap: 6px; max-width: 280px; min-width: 0; }
 .dex-name-text { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
 .dex-row.is-vanilla .dex-name-text { font-weight: 600; }
@@ -394,7 +413,7 @@ body.card-dragging .region-row { transition: background-color var(--dur-fast) ea
 
 .dex-table .card-types { display: flex; gap: 3px; }
 .dex-table .type-badge { font-size: 10px; padding: 2px 7px; }
-.dex-table .col-abilities { max-width: 160px; font-size: 11.5px; line-height: 1.2; color: var(--text-secondary); }
+.dex-table .col-abilities { font-size: 11.5px; line-height: 1.2; color: var(--text-secondary); }
 /* Showdown's way: one ability a line, the hidden one in italics */
 .dex-ability { display: block; overflow: hidden; text-overflow: ellipsis; }
 .dex-ability.is-hidden { font-style: italic; color: var(--text-muted); }
@@ -403,18 +422,17 @@ body.card-dragging .region-row { transition: background-color var(--dur-fast) ea
 /* a main-game Pokémon's icon from Showdown's sheet (40 by 30 each) */
 .dex-sd-icon { width: 40px; height: 30px; flex: none; background: url('https://play.pokemonshowdown.com/sprites/pokemonicons-sheet.png') no-repeat; image-rendering: pixelated; }
 .dex-art.dex-art-plain { background: transparent; overflow: visible; }
-.dex-table .col-cat { width: 1%; }
 /* the category badge at the size of the type badge beside it (below and line 68) */
 .dex-table .cat-badge.is-badge { min-width: 72px; height: 19px; padding: 0 7px 0 6px; font-size: 10px; gap: 4px; border-radius: 4px; vertical-align: middle; }
 .dex-table .cat-badge.is-badge .cat-icon, .collection-card .card-types .cat-badge.is-badge .cat-icon { width: 11px !important; height: 11px !important; }
 .collection-card .card-types .cat-badge.is-badge { min-width: 56px; height: auto; padding: 2px 8px 2px 6px; font-size: 10.5px; line-height: 1.2; gap: 4px; border-radius: 3px; }
 
 /* a number and its label, stacked: Showdown's stat cells */
-.dex-table td.col-stat { min-width: 36px; text-align: center; font-size: 12.5px; line-height: 1.15; }
+.dex-table td.col-stat { text-align: center; font-size: 12.5px; line-height: 1.15; }
 .dex-table td.col-stat em { display: block; font: 600 9px var(--font-sans); font-style: normal; letter-spacing: .02em; color: var(--text-muted); white-space: nowrap; }
 .dex-table td.col-bst { font-weight: 800; }
 
-.dex-table .col-desc { width: 100%; min-width: 200px; white-space: normal; }
+.dex-table .col-desc { white-space: normal; }
 .dex-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; line-height: 1.35; color: var(--text-secondary); }
 .dex-desc.is-empty { color: var(--text-muted); font-style: italic; }
 
@@ -433,7 +451,9 @@ body.card-dragging .dex-folder { background: color-mix(in srgb, var(--accent) 6%
     .dex-table-fakemon .col-stat:not(.col-bst), .dex-table .col-cat { display: none; }
     .dex-table .type-badge { min-width: 0; padding: 2px 6px; }
     .dex-name { max-width: 150px; }
-    .dex-table .col-desc { min-width: 160px; }
+    .dex-table-fakemon, .dex-table-community { min-width: 0; }
+    .dex-table-fakemon .col-name, .dex-table-community .col-name { width: auto; }
+    .dex-table .col-name { width: 150px; }
 }
 
 /* Quick add, next to Create */

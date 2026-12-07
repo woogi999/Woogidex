@@ -13,6 +13,7 @@
 
 import { log } from './log.ts';
 import { ext } from './extend.ts';
+import { scrollPageTo, scrollTopOf } from './scroll-root.ts';
 
 // Route segments the app owns. Order does not matter; these are matched as the
 // first path segment after the base. "/" is the landing page (My Collection
@@ -139,7 +140,7 @@ export async function replacingHistory<T>(fn: () => T | Promise<T>): Promise<T> 
 
 function rememberScroll() {
     try {
-        history.replaceState({ ...(history.state || {}), scrollY: window.scrollY }, '');
+        history.replaceState({ ...(history.state || {}), scrollY: scrollTopOf() }, '');
     } catch { /* file:// */ }
 }
 
@@ -198,7 +199,7 @@ export function listenForHistory(open: (route: Route) => Promise<unknown> | unkn
         }
         emit();
         // after the page has drawn, so there is something to scroll
-        requestAnimationFrame(() => window.scrollTo(0, scrollY));
+        requestAnimationFrame(() => scrollPageTo(scrollY));
     });
     // a reload keeps the scroll position the page was left at
     window.addEventListener('pagehide', rememberScroll);

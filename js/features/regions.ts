@@ -28,6 +28,7 @@ import { openDialog } from '../app/dialogs.tsx';
 import { MOVE_FLAG_OPTIONS } from '../editor/learnset-model.ts';
 import { entriesOf } from './collection-entries.ts';
 import { isSelected, selectedIds, selectionKind, selectionSize } from './selection.ts';
+import { scrollPageTo } from '../core/scroll-root.ts';
 
 export const REGION_TYPE = 'region' as const;
 const ACTIVE_KEY = 'woogidex.collection.region.v1';
@@ -210,7 +211,7 @@ function openRegionPage(page, id) {
     if (!state.sdLoaded) api.fetchShowdownData?.().then(() => { if (regionPage) notify(); });
     api.renderCollection?.();
     renderRegionSidebar();
-    window.scrollTo({ top: 0 });
+    scrollPageTo(0);
 }
 
 export function openRegionDetails(id: any = null) { openRegionPage('details', id); }

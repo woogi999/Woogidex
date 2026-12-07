@@ -11,6 +11,7 @@ import { confirmDialog } from '../core/confirm-dialog.ts';
 import { refreshCloudLimits } from './cloud-save.ts';
 import { cleanArtSets } from '../editor/art-sets.ts';
 import { dbCall, limiter } from '../core/net.ts';
+import { scrollPageTo } from '../core/scroll-root.ts';
 
 // ==================== live roles ====================
 // roles are db-driven so staff can edit them from the admin panel. cache
@@ -974,7 +975,7 @@ function switchCommunityPanel(panel) {
     const cs = ensureCommunityState();
     if (cs.panel === 'events') api.showEventsPanel?.();
     else if (cs.panel === 'feed') api.fetchFeed?.('foryou');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollPageTo(0, 'smooth');
 }
 
 // Kept as named entry points because the landing markup and the old call

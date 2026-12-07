@@ -12,6 +12,7 @@ import { log } from '../core/log.ts';
 import { api } from '../core/app.ts';
 import { renderMarkdown } from './legal-markdown.ts';
 import { closeDialog, openDialog } from '../app/dialogs.tsx';
+import { scrollPageTo } from '../core/scroll-root.ts';
 
 export type LegalKey = 'privacy' | 'terms';
 
@@ -65,7 +66,7 @@ export async function openLegalPage(key: string, anchor = ''): Promise<boolean> 
     pendingAnchor = anchor;
     api.activateTopLevelView?.('legal-view');
     api.setRoute?.(key, LEGAL_DOCS[key].title);
-    window.scrollTo({ top: 0 });
+    scrollPageTo(0);
     return true;
 }
 

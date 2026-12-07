@@ -20,6 +20,7 @@ import { DeviceTransferGroup } from '../components/DeviceTransfer.tsx';
 import { openUniversalMoves } from '../dialogs/universalMoves.tsx';
 import { openTierLists } from '../dialogs/tierMaker.tsx';
 import { PHONE_TAB_CHOICES, barLimits, barTabs, resetBarTabs, toggleBarTab } from '../shell/phoneTabs.ts';
+import { scrollPageTo } from '../../core/scroll-root.ts';
 
 // A row: `setting` names a boolean in app.ts's BOOLEAN_SETTINGS (it gets a
 // switch); otherwise `control` draws whatever sits on the right. A group is
@@ -159,7 +160,7 @@ export function SettingsPage() {
         for (const fn of ext.settingsOpened) fn();
     }, [opened]);
     // a new section starts at its top, with the search cleared
-    useEffect(() => { setQuery(''); window.scrollTo({ top: 0 }); }, [asked]);
+    useEffect(() => { setQuery(''); scrollPageTo(0); }, [asked]);
 
     // the Account section goes away on sign-out
     const current = sections.find(s => s.key === asked) || sections.find(s => s.key === 'appearance') || sections[0];

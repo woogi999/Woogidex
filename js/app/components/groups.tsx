@@ -18,6 +18,7 @@ import type { Group, GroupDraft, GroupTab, GroupSort, GroupRoleRow, Member, Memb
 import { GROUP_PERMS } from '../../features/groups.ts';
 import { openTierMaker, type GroupContext } from '../dialogs/tierMaker.tsx';
 import { changelog, cleanTierList, newTierList } from '../../features/tier-lists.ts';
+import { pageRootFor } from '../../core/scroll-root.ts';
 
 const GROUP_TAB_ORDER: GroupTab[] = ['posts', 'toolbox', 'about', 'members', 'settings'];
 const COLORS = ['', '#e0245e', '#f08030', '#d4a017', '#2d8a3e', '#1f9eb3', '#2c5aa0', '#55607a'];
@@ -479,7 +480,7 @@ function GroupPosts({ group, member }: { group: Group; member: boolean }) {
         if (!el || typeof IntersectionObserver === 'undefined') return;
         const io = new IntersectionObserver(entries => {
             if (entries.some(e => e.isIntersecting) && f.hasMore && !f.loading) api.loadGroupFeed(group.id, { older: true });
-        }, { rootMargin: '600px' });
+        }, { root: pageRootFor(el), rootMargin: '600px' });
         io.observe(el);
         return () => io.disconnect();
     }, [group.id, f.hasMore, f.loading, f.items.length]);

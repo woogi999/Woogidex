@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { currentRoute, onRouteChange, type Route } from '../core/router.ts';
 import { directionIn, slideIn } from '../core/motion.ts';
+import { pageRootFor } from '../core/scroll-root.ts';
 
 /** The phone layout (css/phone.css): a bottom tab bar, sheets instead of popovers. */
 export const PHONE = '(max-width: 760px)';
@@ -141,7 +142,7 @@ export function useOnScroll(total: number, key: string, first = 48, step = 48): 
         if (!el || n >= total) return;
         const io = new IntersectionObserver(seen => {
             if (seen.some(s => s.isIntersecting)) setAt({ key, n: n + step });
-        }, { rootMargin: '1200px 0px' });
+        }, { root: pageRootFor(el), rootMargin: '1200px 0px' });
         io.observe(el);
         return () => io.disconnect();
     }, [el, n, total, key, step]);

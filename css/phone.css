@@ -46,8 +46,8 @@
         --sp-7: 44px;
     }
     body { font-size: 14px; }
-    .app-container, body[data-page="collection-view"] .app-container { padding: 0 var(--sp-4) var(--sp-6); }
-    #main-content { padding-top: calc(var(--header-h) + var(--sp-4)); }
+    .app-container, body[data-page="collection-view"] .app-container { --pad-l: var(--sp-4); --pad-r: var(--sp-4); --pad-b: var(--sp-6); }
+    #main-content::before { height: calc(var(--header-h) + var(--sp-4)); }
 
     /* ==================== the top bar ==================== */
     .header { padding: 0 8px 0 var(--sp-4); gap: 4px; }

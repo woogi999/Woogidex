@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState, type ImgHTMLAttributes } from 'react';
 import { cachedThumb, thumbFor, wantsThumb } from '../../core/thumbs.ts';
+import { pageRootFor } from '../../core/scroll-root.ts';
 
 export function ThumbImg({ src, ...rest }: ImgHTMLAttributes<HTMLImageElement> & { src: string }) {
     const small = wantsThumb(src);
@@ -27,7 +28,7 @@ export function ThumbImg({ src, ...rest }: ImgHTMLAttributes<HTMLImageElement> &
                 if (!entries.some(e => e.isIntersecting)) return;
                 io?.disconnect();
                 thumbFor(src, 'now').then(show);
-            }, { rootMargin: '400px 0px' });
+            }, { root: pageRootFor(el), rootMargin: '400px 0px' });
             io.observe(el);
         } else thumbFor(src, 'now').then(show);
         return () => { live = false; io?.disconnect(); };

@@ -7,8 +7,8 @@
    the PNG logo in the header does. */
 
 /* the painting runs edge to edge; everything else is a centred column */
-body[data-page="landing-view"] .app-container { max-width: none; padding: 0; }
-body[data-page="landing-view"] #main-content { padding-top: var(--header-h); }
+body[data-page="landing-view"] .app-container { --col-max: 100%; --pad-l: 0px; --pad-r: 0px; --pad-b: 0px; }
+body[data-page="landing-view"] #main-content::before { height: var(--header-h); }
 /* how far the first panel tucks over the painting band's foot (the band and the content below both read it) */
 .lp { --tuck: 300px; }
 @media (max-width: 640px) { .lp { --tuck: 240px; } }

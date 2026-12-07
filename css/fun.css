@@ -10,7 +10,7 @@
 
 /* wide: the page uses the whole column, with less padding at the sides */
 .fun-page { max-width: none; margin: 0; }
-body[data-page="fun-view"] .app-container { padding-left: var(--sp-5); padding-right: var(--sp-5); }
+body[data-page="fun-view"] .app-container { --pad-l: var(--sp-5); --pad-r: var(--sp-5); }
 .fun-head { align-items: flex-end; }
 .fun-sub { margin-top: 4px; font-size: 14px; color: var(--text-secondary); }
 .fun-balance {
@@ -57,8 +57,8 @@ body[data-page="fun-view"] .app-container { padding-left: var(--sp-5); padding-r
    width (--sidebar-w), and the content clears it the same way */
 @media (min-width: 901px) {
     body[data-page="fun-view"] .app-container {
-        max-width: calc(var(--shell-max) + var(--sidebar-w));
-        padding-left: calc(var(--sidebar-w) + var(--sp-5));
+        --col-max: calc(var(--shell-max) + var(--sidebar-w));
+        --pad-l: calc(var(--sidebar-w) + var(--sp-5));
     }
     .fun-split { display: block; }
     .fun-side {

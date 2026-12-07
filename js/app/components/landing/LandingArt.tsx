@@ -14,6 +14,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { isLowEndDevice, prefersSavingData } from '../../../core/device.ts';
 import { useViewShown } from '../../store.ts';
 import { effectiveZoom } from '../../../core/ui-scale.ts';
+import { scrollTopOf, scrollRoot } from '../../../core/scroll-root.ts';
 
 export const ART_LAYERS = ['sky', 'clouds', 'far', 'sea', 'fg'] as const;
 type ArtLayer = typeof ART_LAYERS[number];
@@ -202,11 +203,11 @@ export function LandingArt({ children }: { children: ReactNode }) {
         let mx = 0, my = 0, tx = 0, ty = 0, sy = 2;
         // how far down the page the band has scrolled away, measured on resize rather than every frame
         // (reading layout each frame, right after writing the variables, made the browser lay out again)
-        let gone = 0, scrolled = window.scrollY;
+        let gone = 0, scrolled = scrollTopOf();
         const measure = () => {
             const r = el.getBoundingClientRect();
             const tuck = parseFloat(getComputedStyle(el).getPropertyValue('--tuck')) || 0;
-            scrolled = window.scrollY;
+            scrolled = scrollTopOf();
             gone = Math.max(1, r.top + scrolled + r.height - tuck);
         };
         measure();
@@ -229,7 +230,7 @@ export function LandingArt({ children }: { children: ReactNode }) {
         };
         const kick = () => { if (!frameId) frameId = requestAnimationFrame(tick); };
         // the scroll position, read in its own event rather than in the frame
-        const onScroll = () => { scrolled = window.scrollY; kick(); };
+        const onScroll = () => { scrolled = scrollTopOf(); kick(); };
         const onMove = (e: PointerEvent) => {
             if (e.pointerType === 'touch') return;
             tx = (e.clientX / window.innerWidth - 0.5) * 2;
@@ -258,7 +259,7 @@ export function LandingArt({ children }: { children: ReactNode }) {
             ask.call(DeviceOrientationEvent).then((answer: string) => { if (answer === 'granted') startTilt(); }).catch(() => {});
         };
         const coarse = !!window.matchMedia?.('(pointer: coarse)').matches;
-        window.addEventListener('scroll', onScroll, { passive: true });
+        scrollRoot().addEventListener('scroll', onScroll, { passive: true });
         kick();
         if (!coarse) window.addEventListener('pointermove', onMove, { passive: true });
         else if (typeof DeviceOrientationEvent !== 'undefined') {
@@ -268,7 +269,7 @@ export function LandingArt({ children }: { children: ReactNode }) {
         return () => {
             cancelAnimationFrame(frameId);
             sizeWatch.disconnect();
-            window.removeEventListener('scroll', onScroll);
+            scrollRoot().removeEventListener('scroll', onScroll);
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('deviceorientation', onTilt);
             document.removeEventListener('touchend', askTilt);

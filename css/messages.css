@@ -13,8 +13,8 @@
     background: transparent; border: 0; border-radius: 0; overflow: hidden;
 }
 /* the page uses the whole window under the header */
-body[data-page="messages-view"] #main-content { padding-top: var(--header-h); }
-body[data-page="messages-view"] .app-container { max-width: none; padding: 0; }
+body[data-page="messages-view"] #main-content::before { height: var(--header-h); }
+body[data-page="messages-view"] .app-container { --col-max: 100%; --pad-l: 0px; --pad-r: 0px; --pad-b: 0px; }
 
 /* ---- the list ---- */
 .chat-list { display: flex; flex-direction: column; border-right: 1px solid var(--border-light); min-height: 0; }

@@ -18,6 +18,7 @@ import { fadeSwap, staggerIn } from '../../core/motion.ts';
 import { NetworkNotice } from '../components/NetworkNotice.tsx';
 import { GroupsPanel, YourGroupsRail } from '../components/groups.tsx';
 import type { FeedItem } from '../../features/feed-algorithm.ts';
+import { pageRootFor } from '../../core/scroll-root.ts';
 
 type Panel = 'feed' | 'browse' | 'events' | 'groups';
 
@@ -105,7 +106,7 @@ function Feed() {
         const io = new IntersectionObserver(entries => {
             if (!entries.some(e => e.isIntersecting)) return;
             if (shown < items.length) setShown(n => n + CHUNK);
-        }, { rootMargin: '600px' });
+        }, { root: pageRootFor(el), rootMargin: '600px' });
         io.observe(el);
         return () => io.disconnect();
     }, [shown, items.length, tab, t.hasMore, t.loading]);

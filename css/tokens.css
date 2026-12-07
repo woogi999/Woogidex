@@ -104,15 +104,25 @@
 
 /* ==================== reset ==================== */
 * { margin: 0; padding: 0; box-sizing: border-box; }
+/* the app shell is locked to the viewport: the document never scrolls,
+   #main-content does (below; js/core/scroll-root.ts for code) */
+html, body { height: 100%; overflow: hidden; }
 body {
     font-family: var(--font-sans);
     background: var(--bg-dark);
     color: var(--text-primary);
-    min-height: 100vh;
-    /* clip, not hidden: hidden makes the body a scroll box and breaks every position: sticky */
-    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
+    /* numbers, prices and ids line up everywhere */
+    font-variant-numeric: tabular-nums;
 }
+/* layout stability: a flex or grid child may shrink below its content, so a
+   long name truncates inside its own box instead of pushing its siblings
+   (a 1fr track then behaves as minmax(0, 1fr)). Things with an intrinsic
+   size keep it. :where() keeps all of this at zero specificity. */
+:where(*) { min-width: 0; }
+:where(svg, img, canvas, video, button, .btn, input[type="checkbox"], input[type="radio"], .avatar) { flex-shrink: 0; }
+/* one-line text that does not fit ends in "..." (give it a title for the full text) */
+.truncate { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 h1, h2, h3, h4 { color: var(--text-primary); line-height: 1.25; }
 /* a link that is styled as a control (a nav tab, a card, a menu row) looks
    like the control, not like blue underlined text. :where() keeps this at
@@ -132,24 +142,45 @@ h1, h2, h3, h4 { color: var(--text-primary); line-height: 1.25; }
    My Collection also gets a sidebar column (css/sidebar.css), which the
    content clears only on that page -- body[data-page] is set by
    activateTopLevelView() in js/core/app.ts. */
+/* .app-container fills the viewport and only sets the column: --col-max is
+   the column's widest, --pad-l/-r/-b its inner padding. #main-content is the
+   one scroll box, full width (its scrollbar sits at the window edge) and
+   under the fixed header (so sticky top: var(--header-h) still works).
+   scrollbar-gutter keeps the width the same whether it scrolls or not. */
 .app-container {
     position: relative;
     z-index: 1;
-    max-width: var(--shell-max);
-    margin: 0 auto;
-    padding: 0 var(--sp-6) var(--sp-7);
+    height: 100%;
+    --col-max: var(--shell-max);
+    --pad-l: var(--sp-6);
+    --pad-r: var(--sp-6);
+    --pad-b: var(--sp-7);
 }
 body[data-page="collection-view"] .app-container {
-    max-width: calc(var(--shell-max) + var(--sidebar-w));
-    padding-left: calc(var(--sidebar-w) + var(--sp-6));
+    --col-max: calc(var(--shell-max) + var(--sidebar-w));
+    --pad-l: calc(var(--sidebar-w) + var(--sp-6));
 }
-#main-content { padding-top: calc(var(--header-h) + var(--sp-6)); }
+#main-content {
+    --gutter: max(0px, (100% - var(--col-max)) / 2);
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior-y: none;
+    padding: 0 calc(var(--gutter) + var(--pad-r)) var(--pad-b) calc(var(--gutter) + var(--pad-l));
+}
+/* the room under the header is a spacer, not padding: a sticky child counts
+   its top from the scroll box's padding edge, so padding would add to every
+   top: var(--header-h) */
+#main-content::before { content: ''; display: block; height: calc(var(--header-h) + var(--sp-6)); }
+/* a dialog or the editor sheet holds the page behind it still (the gutter stays, so nothing moves) */
+body.modal-open #main-content, body.editor-sheet-open #main-content { overflow-y: hidden; }
 
 /* the 404 is the whole screen: no header, no sidebar */
 body[data-page="not-found-view"] .header,
 body[data-page="not-found-view"] .app-sidebar { display: none; }
-body[data-page="not-found-view"] .app-container { max-width: none; padding: 0 var(--sp-4); }
-body[data-page="not-found-view"] #main-content { padding-top: 0; }
+body[data-page="not-found-view"] .app-container { --col-max: 100%; --pad-l: var(--sp-4); --pad-r: var(--sp-4); --pad-b: 0px; }
+body[data-page="not-found-view"] #main-content::before { display: none; }
 
 .header {
     position: fixed;
@@ -189,8 +220,8 @@ body[data-page="not-found-view"] #main-content { padding-top: 0; }
 
 @media (max-width: 900px) {
     .app-container,
-    body[data-page="collection-view"] .app-container { padding: 0 var(--sp-4) var(--sp-6); }
-    #main-content { padding-top: calc(var(--header-h) + var(--sp-4)); }
+    body[data-page="collection-view"] .app-container { --pad-l: var(--sp-4); --pad-r: var(--sp-4); --pad-b: var(--sp-6); }
+    #main-content::before { height: calc(var(--header-h) + var(--sp-4)); }
     .header { padding: 0 var(--sp-3); gap: 6px; }
     .page-title { font-size: 22px; }
 }
@@ -237,10 +268,8 @@ body[data-page="not-found-view"] #main-content { padding-top: 0; }
 
 /* pages and tabs swipe in from their side through js/core/motion.ts (slideIn);
    the page must not grow a sideways scrollbar while one is still off to the side */
-html { overflow-x: clip; }
 
 /* a dialog or the editor sheet holds the page behind it still */
-html:has(> body.modal-open), html:has(> body.editor-sheet-open) { overflow: clip; }
 
 /* reduced motion: state changes still fade, nothing moves */
 .reduce-motion :where(*):active { transform: none !important; }

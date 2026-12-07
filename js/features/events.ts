@@ -18,6 +18,7 @@ import { notify } from '../app/store.ts';
 import { ALL_VANILLA_TYPES } from './custom-types.ts';
 import { NAME_MAX } from '../core/data.ts';
 import { applyMyReaction } from './comments.ts';
+import { scrollPageTo } from '../core/scroll-root.ts';
 
 /** 'announced': visible to everyone, entries not open yet (they open on the date, or by hand). */
 export type Phase = 'draft' | 'announced' | 'open' | 'voting' | 'ended';
@@ -712,7 +713,7 @@ export function showEventView(v: View, { route = true } = {}) {
     if (v.kind === 'list') loadEventsList();
     else if (v.kind !== 'new' && !detailIsFresh(v.id)) loadEvent(v.id);
     notify();
-    window.scrollTo({ top: 0 });
+    scrollPageTo(0);
 }
 
 function viewFromParam(param = ''): View {
@@ -1597,7 +1598,7 @@ export function startBallot(ev: EventRow) {
     const sameEntries = saved?.order?.length === ids.length && saved.order.every((id: string) => ids.includes(id));
     events.ballot = sameEntries ? { answers: {}, ...saved, eventId: ev.id } : { eventId: ev.id, order: shuffle(ids), index: 0, scores: {}, remarks: {}, answers: {} };
     notify();
-    window.scrollTo({ top: 0 });
+    scrollPageTo(0);
 }
 
 export function updateBallot(patch: Partial<NonNullable<typeof events.ballot>>) {
