@@ -142,8 +142,7 @@ function MoveList({ items, layout, picked, onToggle, battle, sort, onSort }: {
                     {!battle && <span className="ls-c mb-col-mark" role="cell">{mark(it.m, it.locked)}</span>}
                     <span className="ls-c ls-name" role="cell">
                         <span className="ls-name-text">{it.m.name}</span>
-                        {it.m.custom && <span className="ls-custom-tag">Custom</span>}
-                        {it.locked && <span className="mb-tag">Not learnable</span>}
+                        <span className="ls-tags">{it.m.custom && <span className="ls-tag">Custom</span>}{it.locked && <span className="ls-tag">Not learnable</span>}</span>
                         {(it.m.shortDesc || it.m.desc) && <span className="ls-desc">{it.m.shortDesc || it.m.desc}</span>}
                     </span>
                     <span className="ls-c ls-type" role="cell"><TypePill type={it.m.type || 'Normal'} /></span>

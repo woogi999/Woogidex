@@ -214,7 +214,7 @@ function MoveRow({ move, index, ghost, onAdd }: { move: any; index?: number; gho
             title={ghost ? `Add ${move.name} to the learnset` : custom ? 'Edit this custom move' : 'See what it does'}>
             <span className="ls-c ls-name" role="cell">
                 <span className="ls-name-text">{move.name}</span>
-                {custom && <span className="ls-custom-tag">Custom</span>}
+                <span className="ls-tags">{custom && <span className="ls-tag">Custom</span>}</span>
                 <span className="ls-desc">{move.shortDesc || move.desc || ''}</span>
             </span>
             <span className="ls-c ls-type" role="cell"><span className={`type-pill type-${type.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>{type}</span></span>
@@ -251,7 +251,7 @@ function MoveCard({ move, index, ghost, onAdd }: { move: any; index?: number; gh
             <span className="ls-card-top">
                 <span className={`type-pill type-${type.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>{type}</span>
                 <CategoryBadge category={move.category} iconOnly />
-                {custom && <span className="ls-custom-tag">Custom</span>}
+                {custom && <span className="ls-tag">Custom</span>}
                 {!ghost && <button className="ls-remove" type="button" aria-label={`Remove ${move.name}`} title="Remove" onClick={e => { stop(e); api.removeLearnsetMove(index); }}><Icon name="x" size={14} /></button>}
             </span>
             <span className="ls-card-name">{move.name}</span>
