@@ -49,7 +49,12 @@ function EffectRow({ effect, statusMove, onChange, onRemove }: { effect: ModEffe
     };
     return (
         <div className="mod-effect">
-            {!statusMove && (
+            {statusMove ? (
+                <label className="mod-chance is-off" title="A Status move does its effects every time">
+                    <input type="number" value={100} disabled aria-label="Chance in percent" />
+                    <span>%</span>
+                </label>
+            ) : (
                 <label className="mod-chance" title="The chance it happens on a hit">
                     <ChanceInput value={effect.chance} onChange={chance => onChange({ ...effect, chance })} />
                     <span>%</span>
@@ -95,11 +100,11 @@ export function ModifiersField({ value, category, onChange }: { value: MoveModif
     }, [likeQuery, sdMoves]);
     const summary = modifierSummary(value, category, likeName);
     const setEffect = (i: number, e: ModEffect) => set({ effects: value.effects.map((x, j) => (j === i ? e : x)) });
-    const pct = (key: 'drain' | 'recoil' | 'heal', label: string, hint: string) => (
-        <label className="mod-pct" title={hint}>
+    const pct = (key: 'drain' | 'recoil' | 'heal', label: string, hint: string, off = false) => (
+        <label className={`mod-pct${off ? ' is-off' : ''}`} title={hint}>
             <span>{label}</span>
             <span className="mod-pct-input">
-                <input type="number" min={0} max={100} value={value[key] || ''} placeholder="0" aria-label={`${label} in percent`}
+                <input type="number" min={0} max={100} value={value[key] || ''} placeholder="0" aria-label={`${label} in percent`} disabled={off}
                     onChange={e => set({ [key]: Math.min(100, Math.max(0, Math.round(Number(e.target.value)) || 0)) } as any)} />
                 <span>%</span>
             </span>
@@ -107,7 +112,7 @@ export function ModifiersField({ value, category, onChange }: { value: MoveModif
     );
     return (
             <div className="mod-panel">
-                <div className="battle-effect-help">Pick what the move does from lists. <HelpTip><p>Only one of Modifiers and Blocks runs in battle: the tab marked <strong>Runs</strong>, which is the one you picked last.</p><p>Code from the Code tab always runs on top of it.</p></HelpTip></div>
+                <div className="battle-effect-help">Pick what the move does from lists. <HelpTip><p>Only one of Modifiers and Blocks runs in battle: the one you picked last.</p><p>Code from the Code tab always runs on top of it.</p></HelpTip></div>
 
                 <section className="mod-section" aria-label="Effects">
                     <h5>Effects{statusMove ? '' : ' on a hit'}</h5>
@@ -123,18 +128,16 @@ export function ModifiersField({ value, category, onChange }: { value: MoveModif
                 </section>
 
                 <section className="mod-section mod-grid" aria-label="Damage and healing">
-                    {statusMove
-                        ? pct('heal', 'Heals the user', 'Percent of the user\'s max HP, like Recover (50)')
-                        : <>
-                            {pct('drain', 'Drains', 'Percent of the damage the user heals, like Giga Drain (50)')}
-                            {pct('recoil', 'Recoil', 'Percent of the damage the user takes, like Double-Edge (33)')}
-                            <label className="mod-pct">
-                                <span>Critical hits</span>
-                                <select value={value.crit} onChange={e => set({ crit: e.target.value as CritLevel })}>
-                                    {CRITS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                                </select>
-                            </label>
-                        </>}
+                    {pct('drain', 'Drains', 'Percent of the damage the user heals, like Giga Drain (50)', statusMove)}
+                    {pct('recoil', 'Recoil', 'Percent of the damage the user takes, like Double-Edge (33)', statusMove)}
+                    <label className={`mod-pct${statusMove ? ' is-off' : ''}`}>
+                        <span>Critical hits</span>
+                        <select value={value.crit} disabled={statusMove} onChange={e => set({ crit: e.target.value as CritLevel })}>
+                            {CRITS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                        </select>
+                    </label>
+                    {pct('heal', 'Heals the user', 'Percent of the user\'s max HP, like Recover (50). A damaging move heals after it hits.')}
+                    {statusMove && <p className="lib-hint mod-grid-note">Drain, recoil, critical hits and chances work on Physical and Special moves. Change the category to use them.</p>}
                 </section>
 
                 <section className="mod-section mod-toggles" aria-label="More">

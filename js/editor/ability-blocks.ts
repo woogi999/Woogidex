@@ -9,7 +9,7 @@ import { SELECTABLE_TYPES } from '../core/data.ts';
 // never disagree about what a paste means
 import { parseRawEntry } from '../battle/engine/sd-hooks.ts';
 import { readMultihit, showdownMultihitLines } from '../features/multihit.ts';
-import { behavesLikeOf, effectSourceOf, hasModifiers, modifierSummary, showdownModifierLines } from '../features/move-modifiers.ts';
+import { behavesLikeOf, critSentence, drainSentence, effectSentence, effectSourceOf, hasModifiers, healSentence, modifierSummary, recoilSentence, showdownModifierLines } from '../features/move-modifiers.ts';
 import { holdsFunction, moveDataLines, toSource, translateEntry, type BlockCompiler, type EntryKind } from './code-to-blocks.ts';
 
 // ==================== ability block coding ====================
@@ -2028,34 +2028,70 @@ function describeBlockList(list) {
         return def ? fillBlockLabel(def.label, def.params, b.params).replace(/^./, c => c.toLowerCase()) : '';
     }).filter(Boolean).join(', then ');
 }
+/**
+ * A "Move effects" block in Smogon's words ("10% chance to burn the target.",
+ * "Has 33% recoil."), or '' for a block with no such sentence.
+ */
+function moveEffectSentence(b, statusMove: boolean): string {
+    const def = ACTIONS[b?.action];
+    if (!def || def.category !== 'Move effects') return '';
+    const v = (key: string) => b.params?.[key] ?? def.params.find(x => x.key === key)?.default;
+    const pctOf = () => Math.round((Number(v('num')) / Math.max(1, Number(v('den')))) * 100);
+    const named = (id: string) => (state.sdMoves as any)?.[id]?.name || id;
+    switch (b.action) {
+        case 'moveStatus': return effectSentence({ kind: 'status', status: v('status') }, 100, true);
+        case 'moveVolatile': return effectSentence({ kind: 'volatile', volatile: v('volatile') }, 100, true);
+        case 'moveBoost': return effectSentence({ kind: 'boost', who: 'target', stat: v('stat'), stages: Number(v('stages')) }, 100, true);
+        case 'moveSelfBoost': return effectSentence({ kind: 'boost', who: 'self', stat: v('stat'), stages: Number(v('stages')) }, 100, true);
+        case 'moveChanceStatus': return effectSentence({ kind: 'status', status: v('status') }, Number(v('chance')), statusMove);
+        case 'moveChanceVolatile': return effectSentence({ kind: 'volatile', volatile: v('volatile') }, Number(v('chance')), statusMove);
+        case 'moveChanceBoost': return effectSentence({ kind: 'boost', who: v('target') === 'self' ? 'self' : 'target', stat: v('stat'), stages: Number(v('stages')) }, Number(v('chance')), statusMove);
+        case 'moveDrain': return drainSentence(pctOf());
+        case 'moveRecoil': return recoilSentence(pctOf());
+        case 'moveHeal': return healSentence(pctOf());
+        case 'moveCritRatio': return critSentence(Number(v('ratio')));
+        case 'moveWeather': case 'moveTerrain': return `Starts ${named(v('id'))}.`;
+        case 'moveSideCondition': return `Sets ${named(v('id'))}.`;
+        case 'moveSwitchUser': return statusMove ? 'User switches out.' : 'User switches out after damaging the target.';
+        case 'moveForceSwitch': return 'Forces the target to switch to a random ally.';
+        default: return '';
+    }
+}
 /** What a saved block program does, in words: one sentence per trigger. */
-function describeBlockProgram(ast): string[] {
+function describeBlockProgram(ast, category = ''): string[] {
     return getAbilityEvents(ast).filter(ev => TRIGGERS[ev.trigger]).map(ev => {
+        // "What this move does" is the move itself, not a moment in battle:
+        // each block is its own sentence, Smogon's where it has one
+        if (TRIGGERS[ev.trigger].dataOnly) {
+            return (Array.isArray(ev.body) ? ev.body : []).map(b => moveEffectSentence(b, category === 'Status')
+                || describeBlockList([b]).replace(/^./, c => c.toUpperCase()).replace(/.$/, c => (c ? `${c}.` : ''))).filter(Boolean).join(' ');
+        }
         const body = describeBlockList(ev.body);
         if (!body) return '';
-        // "What this move does" is the move itself, not a moment in battle
-        if (TRIGGERS[ev.trigger].dataOnly) return body.replace(/^./, c => c.toUpperCase()) + '.';
         const when = fillBlockLabel(TRIGGERS[ev.trigger].label, TRIGGERS[ev.trigger].params, ev.triggerParams);
         return `When ${when.replace(/^./, c => c.toLowerCase())}: ${body}.`;
     }).filter(Boolean);
 }
 /**
  * The move's description, written from what it does, the way Smogon writes
- * them: the hit count, then the chosen effect source (modifiers or blocks),
- * then priority. "No additional effect." when it does nothing more.
+ * them: priority, then the hit count, then the chosen effect source
+ * (modifiers or blocks). "No additional effect." when it does nothing more.
  */
 function autoMoveDesc(draft: any, blocks: any): string {
     const parts: string[] = [];
+    // Showdown puts priority first: "Usually goes first. Hits 2-5 times in one turn." (Water Shuriken)
+    const priority = Number(draft.priority) || 0;
+    if (priority) parts.push(priority >= 2 ? 'Nearly always goes first.' : priority > 0 ? 'Usually goes first.' : 'Usually goes last.');
     const mh = draft.multihit && typeof draft.multihit === 'object' && 'on' in draft.multihit ? draft.multihit : readMultihit(draft);
     if (mh?.on && draft.category !== 'Status') parts.push(mh.min === mh.max ? `Hits ${mh.min} times in one turn.` : `Hits ${mh.min}-${mh.max} times in one turn.`);
-    if (draft.effectSource === 'blocks') parts.push(...(describeBlockProgram(blocks)));
+    if (draft.effectSource === 'blocks') parts.push(...(describeBlockProgram(blocks, draft.category)));
     else {
         const like = draft.modifiers?.behavesLike;
         parts.push(...modifierSummary(draft.modifiers, draft.category, like ? (state.sdMoves as any)?.[like]?.name || like : ''));
     }
-    const priority = Number(draft.priority) || 0;
-    if (priority) parts.push(priority > 0 ? `Usually goes first. Priority +${priority}.` : `Usually goes last. Priority ${priority}.`);
-    return parts.join(' ') || 'No additional effect.';
+    // a move whose only words are its priority still says it does nothing more
+    if (parts.length === (priority ? 1 : 0)) parts.push('No additional effect.');
+    return parts.join(' ');
 }
 
 function compileEssentialsEvent(ev, index = 0) {

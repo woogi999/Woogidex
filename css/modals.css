@@ -263,6 +263,9 @@
 .mod-pct { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
 .mod-pct-input { display: inline-flex; align-items: center; gap: 4px; }
 .mod-pct-input input { width: 72px; }
+/* a field this category does not use: there, but greyed (ModifiersField.tsx) */
+.mod-pct.is-off, .mod-chance.is-off { opacity: .5; }
+.mod-grid-note { grid-column: 1 / -1; margin: 0; }
 .mod-toggles { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 12px; }
 .mod-toggle { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; font-size: 13px; cursor: pointer; }
 .mod-toggle input { margin-top: 2px; width: 16px; height: 16px; accent-color: var(--accent); }

@@ -1552,6 +1552,8 @@ export class Battle {
         const self = move.self;
         if (self && !user.fainted) {
             if (self.boosts) this.boost(user, self.boosts, user, move.name);
+            // a damaging move that heals its user by max HP (a custom move's "Heals the user")
+            if (Array.isArray(self.heal) && self.heal[1]) this.heal(Math.max(1, Math.floor(user.maxhp * self.heal[0] / self.heal[1])), user, move.name);
             if (self.volatileStatus) this.addVolatile(user, self.volatileStatus);
             if (self.sideCondition) this.addSideCondition(user.side, self.sideCondition);
         }

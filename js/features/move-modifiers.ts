@@ -38,7 +38,7 @@ export interface MoveModifiers {
     drain: number;
     /** percent of the damage dealt the user takes (Double-Edge: 33) */
     recoil: number;
-    /** a status move: percent of max HP the user heals (Recover: 50) */
+    /** percent of max HP the user heals (Recover: 50). A damaging move heals after it hits */
     heal: number;
     crit: CritLevel;
     breaksProtect: boolean;
@@ -168,6 +168,9 @@ export function modifierFields(mods: MoveModifiers | null | undefined, category:
             return { chance: e.chance, boosts: { [e.stat!]: e.stages } };
         });
         if (secondaries.length) fields.secondaries = secondaries;
+        // Showdown heals a move's target: on a damaging move that is the foe,
+        // so the user's heal goes in `self`, which Showdown applies to the user
+        if (m.heal) fields.self = { heal: fraction(m.heal) };
         if (m.drain) fields.drain = fraction(m.drain);
         if (m.recoil) fields.recoil = fraction(m.recoil);
         if (m.crit === 'high') fields.critRatio = 2;
@@ -215,27 +218,121 @@ export function modifiersFromShowdown(sd: any): MoveModifiers {
     return readModifiers({ modifiers: m });
 }
 
-const statName = (id?: StatId) => STATS.find(s => s[0] === id)?.[1] || id || '';
+// ==================== Smogon wording ====================
+// The move's description reads like Smogon's and Showdown's own:
+// "10% chance to burn the target.", "Has 33% recoil.", "High critical hit ratio."
 
-/** One line for each modifier, for the editor and the move's description. */
+/** Showdown's stat names in a sentence: "the target's Sp. Def", "the target's accuracy". */
+export const statWord = (id?: string) => (id === 'accuracy' ? 'accuracy' : id === 'evasion' ? 'evasiveness' : STATS.find(s => s[0] === id)?.[1] || id || '');
+
+// [after "N% chance to", on its own (a Status move)]
+const STATUS_WORDS: Record<StatusId, [string, string]> = {
+    brn: ['burn the target', 'Burns the target.'],
+    par: ['paralyze the target', 'Paralyzes the target.'],
+    psn: ['poison the target', 'Poisons the target.'],
+    tox: ['badly poison the target', 'Badly poisons the target.'],
+    slp: ['make the target fall asleep', 'Causes the target to fall asleep.'],
+    frz: ['freeze the target', 'Freezes the target.']
+};
+const VOLATILE_WORDS: Record<VolatileId, [string, string]> = {
+    flinch: ['make the target flinch', 'Makes the target flinch.'],
+    confusion: ['confuse the target', 'Confuses the target.'],
+    attract: ['infatuate the target', 'Infatuates the target.'],
+    taunt: ['taunt the target', 'Target can\'t use status moves its next 3 turns.'],
+    encore: ['encore the target', 'Target repeats its last move for its next 3 turns.'],
+    torment: ['torment the target', 'Target can\'t select the same move twice in a row.'],
+    healblock: ['stop the target from healing', 'For 5 turns, the target is prevented from healing.'],
+    embargo: ['stop the target\'s item', 'For 5 turns, the target\'s item has no effect.'],
+    leechseed: ['seed the target', '1/8 of target\'s HP is restored to user every turn.'],
+    yawn: ['make the target drowsy', 'Puts the target to sleep after 1 turn.'],
+    partiallytrapped: ['trap the target', 'Traps and damages the target for 4-5 turns.'],
+    nightmare: ['give the target nightmares', 'A sleeping target is hurt by 1/4 max HP per turn.'],
+    curse: ['curse the target', 'Curses the target.']
+};
+
+/** "lower the target's Defense by 1" (Showdown: stat names joined with "and"). */
+function boostPhrase(who: Who, stats: string[], stages: number): string {
+    const names = stats.map(statWord);
+    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+    return `${stages > 0 ? 'raise' : 'lower'} the ${who === 'self' ? 'user' : 'target'}'s ${list} by ${Math.abs(stages)}`;
+}
+const upper = (s: string) => s.replace(/^./, c => c.toUpperCase());
+/** "Raises the user's Attack by 2." */
+const boostSentence = (who: Who, stats: string[], stages: number) => upper(boostPhrase(who, stats, stages)).replace(/^(Raise|Lower)/, '$1s') + '.';
+
+/**
+ * One effect as Smogon writes it. A Status move does it outright ("Burns the
+ * target."). A damaging move has a chance ("10% chance to burn the target."),
+ * and a sure stat change reads outright too ("Lowers the user's Defense by 1.").
+ */
+export function effectSentence(e: { kind: string; who?: Who; status?: string; volatile?: string; stat?: string; stages?: number }, chance: number, statusMove: boolean): string {
+    const sure = statusMove || chance >= 100;
+    if (e.kind === 'boost') {
+        const stats = [e.stat || 'atk'];
+        return sure ? boostSentence(e.who || 'target', stats, e.stages || 0) : `${chance}% chance to ${boostPhrase(e.who || 'target', stats, e.stages || 0)}.`;
+    }
+    const words = e.kind === 'status' ? STATUS_WORDS[e.status as StatusId] : VOLATILE_WORDS[e.volatile as VolatileId];
+    const phrase = words?.[0] || `give the target ${e.status || e.volatile}`;
+    if (statusMove) return words?.[1] || upper(phrase) + '.';
+    return `${chance}% chance to ${phrase}.`;
+}
+
+/** Drain, recoil, healing and critical hits, in Smogon's words. */
+export const drainSentence = (p: number) => `User recovers ${p}% of the damage dealt.`;
+export const recoilSentence = (p: number) => `Has ${p}% recoil.`;
+export const healSentence = (p: number) => `Heals the user by ${p}% of its max HP.`;
+export const critSentence = (level: CritLevel | number) => (level === 'always' ? 'Always results in a critical hit.'
+    : level === 'veryhigh' || Number(level) >= 3 ? 'Very high critical hit ratio.' : 'High critical hit ratio.');
+
+/** The yes/no modifiers in Smogon's words. */
+const TOGGLE_WORDS: Partial<Record<keyof MoveModifiers, string>> = {
+    selfSwitch: 'User switches out after damaging the target.',
+    forceSwitch: 'Forces the target to switch to a random ally.',
+    breaksProtect: 'Nullifies Detect, Protect, and Quick/Wide Guard.',
+    ohko: 'OHKOs the target. Fails if user is a lower level.',
+    selfdestruct: 'The user faints.',
+    thawsTarget: 'Thaws target.',
+    sleepUsable: 'Can be used while asleep.'
+};
+
+/** One line for each modifier, for the editor and the move's description, in Smogon's words. */
 export function modifierSummary(mods: MoveModifiers, category: string, behavesLikeName = ''): string[] {
     const m = readModifiers({ modifiers: mods });
     const status = category === 'Status';
-    const chance = (c: number) => (status || c >= 100 ? '' : `${c}% chance to `);
-    const lines = m.effects.map(e => {
-        if (e.kind === 'status') return `${chance(e.chance) || 'Will '}${STATUSES.find(s => s[0] === e.status)?.[2]} the target.`.replace(/^./, c => c.toUpperCase());
-        if (e.kind === 'volatile') return `${chance(e.chance) || 'Will '}${VOLATILES.find(v => v[0] === e.volatile)?.[2]} the target.`.replace(/^./, c => c.toUpperCase());
-        const who = e.who === 'self' ? 'the user\'s' : 'the target\'s';
-        const verb = (e.stages || 0) > 0 ? 'raise' : 'lower';
-        return `${chance(e.chance) || 'Will '}${verb} ${who} ${statName(e.stat)} by ${Math.abs(e.stages || 0)}.`.replace(/^./, c => c.toUpperCase());
+    const lines: string[] = [];
+    // sure stat changes for the same Pokémon by the same amount share a line:
+    // "Lowers the user's Defense and Sp. Def by 1." (Close Combat)
+    const merged = new Map<string, { who: Who; stages: number; stats: string[] }>();
+    for (const e of m.effects) {
+        if (e.kind === 'boost' && (status || e.chance >= 100)) {
+            const key = `${e.who}|${e.stages}`;
+            const at = merged.get(key);
+            if (at) { at.stats.push(e.stat!); continue; }
+            const group = { who: e.who, stages: e.stages || 0, stats: [e.stat!] };
+            merged.set(key, group);
+            lines.push(`\u0000${key}`);
+            continue;
+        }
+        lines.push(effectSentence(e, e.chance, status));
+    }
+    const out = lines.map(l => {
+        if (!l.startsWith('\u0000')) return l;
+        const g = merged.get(l.slice(1))!;
+        return boostSentence(g.who, g.stats, g.stages);
     });
-    if (!status && m.drain) lines.push(`The user heals ${m.drain}% of the damage dealt.`);
-    if (!status && m.recoil) lines.push(`The user takes ${m.recoil}% of the damage dealt as recoil.`);
-    if (status && m.heal) lines.push(`The user heals ${m.heal}% of its max HP.`);
-    if (!status && m.crit !== 'normal') lines.push(m.crit === 'always' ? 'Always lands a critical hit.' : `A ${m.crit === 'high' ? 'high' : 'very high'} critical hit ratio.`);
-    for (const [key, label] of TOGGLES) if (m[key]) lines.push(`${label}.`);
-    if (m.behavesLike) lines.push(`Behaves like ${behavesLikeName || m.behavesLike}.`);
-    return lines;
+    if (!status && m.drain) out.push(drainSentence(m.drain));
+    if (!status && m.recoil) out.push(recoilSentence(m.recoil));
+    if (m.heal) out.push(healSentence(m.heal));
+    if (!status && m.crit !== 'normal') out.push(critSentence(m.crit));
+    if (!status && (m.ignoreDefensive || m.ignoreEvasion)) {
+        out.push(m.ignoreDefensive ? 'Ignores the target\'s stat stage changes.' : 'Ignores the target\'s evasiveness.');
+    }
+    for (const [key, words] of Object.entries(TOGGLE_WORDS) as Array<[keyof MoveModifiers, string]>) {
+        if (!m[key] || (status && (key === 'ohko' || key === 'thawsTarget'))) continue;
+        out.push(key === 'selfSwitch' && status ? 'User switches out.' : words);
+    }
+    if (m.behavesLike) out.push(`Behaves like ${behavesLikeName || m.behavesLike}.`);
+    return out;
 }
 
 const SKIP_WHEN_WRITTEN = ['secondaries', 'status', 'volatileStatus', 'boosts', 'self', 'drain', 'recoil', 'heal', 'critRatio', 'willCrit',
