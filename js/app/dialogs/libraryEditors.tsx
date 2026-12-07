@@ -237,7 +237,9 @@ function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index
     const set = (patch: object) => setDraft((d: any) => ({ ...d, ...patch }));
     const editing = !!libraryId || index != null;
     const statusOnly = draft.category === 'Status';
-    const run = () => api.saveCustomMoveEntry({ index, libraryId, draft });
+    const blocksNow = draft.blocks || (libraryId ? (state.customMoves || []).find((m: any) => m.id === libraryId)?.blocks : seed?.blocks);
+    const autoText: string = api.autoMoveDesc(draft, blocksNow);
+    const run = () => api.saveCustomMoveEntry({ index, libraryId, draft: draft.autoDesc ? { ...draft, desc: autoText } : draft });
     const save = saving(run, close);
     const blocks = libraryId ? (state.customMoves || []).find((m: any) => m.id === libraryId)?.blocks : seed?.blocks;
     const hasMods = modifierSummary(draft.modifiers, draft.category, '').length > 0;
@@ -261,6 +263,7 @@ function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index
                 };
             }
         }
+        if (next.autoDesc) next.desc = api.autoMoveDesc(next, next.blocks || blocks);
         blocksOpener(() => api.saveCustomMoveEntry({ index, libraryId, draft: next }), () => libraryId || byName(state.customMoves, next.name), api.openMoveBlockEditor, close)();
     };
     const num = (key: string, label: string, min: number, max: number) => (
@@ -309,8 +312,19 @@ function CustomMoveDialog({ index, libraryId, seed, close }: DialogProps<{ index
                 <FlagPicker value={draft.flags} onChange={flags => set({ flags })} statusOnly={statusOnly} />
             </details>
             <div className="form-group">
-                <label htmlFor="custom-move-desc">Description</label>
-                <textarea id="custom-move-desc" rows={3} placeholder="Describe what this move does..." value={draft.desc} onChange={e => set({ desc: e.target.value })} />
+                <div className="desc-head">
+                    <label htmlFor="custom-move-desc">Description</label>
+                    <label className="pp-boost-toggle">
+                        <input type="checkbox" checked={!!draft.autoDesc} onChange={e => set(e.target.checked ? { autoDesc: true } : { autoDesc: false, desc: draft.desc || autoText })} />
+                        Describe automatically
+                    </label>
+                </div>
+                <textarea id="custom-move-desc" rows={3} placeholder="Describe what this move does..." disabled={!!draft.autoDesc}
+                    value={draft.autoDesc ? autoText : draft.desc} onChange={e => set({ desc: e.target.value })} />
+                <label className="pp-boost-toggle board-show-toggle">
+                    <input type="checkbox" checked={!draft.hideOnBoard} onChange={e => set({ hideOnBoard: !e.target.checked })} />
+                    Show this move's card on the preview graphic
+                </label>
             </div>
             {/* what the move does: modifiers picked from lists, blocks, or code (one section, three tabs) */}
             <BattleEffect kind="move" blocks={blocks} code={draft.rawCode || ''} setCode={rawCode => set({ rawCode })} openBlocks={openBlocks}

@@ -612,7 +612,7 @@ function boardModel() {
     // moves inherited from prevolutions are part of what it knows, so the board lists them too
     const knownMoves = [...allMoves, ...(api.inheritedMovesForEditor?.() || [])];
     const byCategory = cat => knownMoves.filter(m => m.category === cat).map(moveTag);
-    const customMoves = allMoves.filter(isCustomMove).map(m => {
+    const customMoves = allMoves.filter(m => isCustomMove(m) && !m.hideOnBoard).map(m => {
         const acc = (m.accuracy === true || m.accuracy === undefined || m.accuracy === false) ? '-' : m.accuracy + '%';
         const method = m.learnMethod === 'level' && m.level ? ' · Level ' + m.level : m.learnMethod === 'tm' ? ' · TM' : m.learnMethod === 'egg' ? ' · Egg' : '';
         return {

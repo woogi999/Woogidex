@@ -7,8 +7,8 @@ import { SELECTABLE_TYPES } from '../core/data.ts';
 // the same parser the battle engine uses, so exporters and pasted code can
 // never disagree about what a paste means
 import { parseRawEntry } from '../battle/engine/sd-hooks.ts';
-import { showdownMultihitLines } from '../features/multihit.ts';
-import { behavesLikeOf, effectSourceOf, hasModifiers, showdownModifierLines } from '../features/move-modifiers.ts';
+import { readMultihit, showdownMultihitLines } from '../features/multihit.ts';
+import { behavesLikeOf, effectSourceOf, hasModifiers, modifierSummary, showdownModifierLines } from '../features/move-modifiers.ts';
 import { holdsFunction, moveDataLines, toSource, translateEntry, type BlockCompiler, type EntryKind } from './code-to-blocks.ts';
 
 // ==================== ability block coding ====================
@@ -2003,6 +2003,60 @@ function describeBlockTriggers(ast): Array<{ label: string; icon: string; blocks
     return getAbilityEvents(ast).filter(ev => TRIGGERS[ev.trigger])
         .map(ev => ({ label: TRIGGERS[ev.trigger].label, icon: TRIGGERS[ev.trigger].icon, blocks: count(ev.body) }));
 }
+/** A block's template ("Heal __ by __% of __") with its values in the blanks. */
+function fillBlockLabel(label, defs, values) {
+    let i = 0;
+    return String(label || '').replace(/__/g, () => {
+        const def = (defs || [])[i++];
+        if (!def) return '';
+        const v = values?.[def.key] ?? def.default;
+        const opt = (def.options || []).find(o => String(o.value) === String(v));
+        return String(opt ? opt.label : v);
+    }).replace(/ +/g, ' ').trim();
+}
+function describeBlockList(list) {
+    return (Array.isArray(list) ? list : []).map(b => {
+        if (b?.kind === 'if') {
+            const cond = CONDITIONS[b.condition];
+            const then = describeBlockList(b.then);
+            const other = describeBlockList(b.else);
+            if (!cond || !then) return '';
+            return `if its ${fillBlockLabel(cond.label, cond.params, b.condParams)}, ${then}${other ? `, otherwise ${other}` : ''}`;
+        }
+        const def = ACTIONS[b?.action];
+        return def ? fillBlockLabel(def.label, def.params, b.params).replace(/^./, c => c.toLowerCase()) : '';
+    }).filter(Boolean).join(', then ');
+}
+/** What a saved block program does, in words: one sentence per trigger. */
+function describeBlockProgram(ast): string[] {
+    return getAbilityEvents(ast).filter(ev => TRIGGERS[ev.trigger]).map(ev => {
+        const body = describeBlockList(ev.body);
+        if (!body) return '';
+        // "What this move does" is the move itself, not a moment in battle
+        if (TRIGGERS[ev.trigger].dataOnly) return body.replace(/^./, c => c.toUpperCase()) + '.';
+        const when = fillBlockLabel(TRIGGERS[ev.trigger].label, TRIGGERS[ev.trigger].params, ev.triggerParams);
+        return `When ${when.replace(/^./, c => c.toLowerCase())}: ${body}.`;
+    }).filter(Boolean);
+}
+/**
+ * The move's description, written from what it does, the way Smogon writes
+ * them: the hit count, then the chosen effect source (modifiers or blocks),
+ * then priority. "No additional effect." when it does nothing more.
+ */
+function autoMoveDesc(draft: any, blocks: any): string {
+    const parts: string[] = [];
+    const mh = draft.multihit && typeof draft.multihit === 'object' && 'on' in draft.multihit ? draft.multihit : readMultihit(draft);
+    if (mh?.on && draft.category !== 'Status') parts.push(mh.min === mh.max ? `Hits ${mh.min} times in one turn.` : `Hits ${mh.min}-${mh.max} times in one turn.`);
+    if (draft.effectSource === 'blocks') parts.push(...(describeBlockProgram(blocks)));
+    else {
+        const like = draft.modifiers?.behavesLike;
+        parts.push(...modifierSummary(draft.modifiers, draft.category, like ? (state.sdMoves as any)?.[like]?.name || like : ''));
+    }
+    const priority = Number(draft.priority) || 0;
+    if (priority) parts.push(priority > 0 ? `Usually goes first. Priority +${priority}.` : `Usually goes last. Priority ${priority}.`);
+    return parts.join(' ') || 'No additional effect.';
+}
+
 function compileEssentialsEvent(ev, index = 0) {
     const def = TRIGGERS[ev.trigger]; if (!def) return '';
     const t = def.es(ev); const ctx = { selfVar:t.selfVar, foeVar:t.foeVar, moveVar:t.moveVar };
@@ -2454,6 +2508,14 @@ function saveAbilityBlockEditor() {
     entry.blocks = JSON.parse(JSON.stringify(normalizeAbilityBlocks(abState, abKind === 'condition' ? 'condStart' : 'switchIn')));
     if (abPendingRawCode) entry.rawCode = entry.rawCode ? `${entry.rawCode},\n${abPendingRawCode}` : abPendingRawCode;
     abPendingRawCode = '';
+    // a move that describes itself follows its new blocks, in the library and in every learnset
+    if (abKind === 'move' && entry.autoDesc && effectSourceOf(entry) === 'blocks') {
+        entry.desc = autoMoveDesc(entry, entry.blocks);
+        const follow = (m: any) => { if (m && m.customId === entry.id) m.desc = entry.desc; };
+        (state.fakemonDB || []).forEach((f: any) => (f.learnset || []).forEach(follow));
+        (state.learnset || []).forEach(follow);
+        api.updatePreview?.();
+    }
     if (abKind !== 'condition') api.settleVanillaCopy?.({ move: 'moves', item: 'items' }[abKind] || 'abilities', entry);
     api.saveToStorage?.();
     api.showToast?.(`${abKindInfo().Noun} battle code saved!`, 'success');
@@ -3095,7 +3157,7 @@ export {
     abilityBlockView, updateAbilityEventParam,
     handleConnectionDragOver, handleConnectionDragLeave, handleConnectionDrop,
     handleBlockConnectionDragStart, handleBlockConnectionDragEnd, addAbilityEvent,
-    openAbilityBlockEditor, openMoveBlockEditor, openItemBlockEditor, describeBlockTriggers, compileShowdownCondition, buildShowdownConditionsFile, closeAbilityBlockEditor, onTopLevelNavigation, hideAbilityBlockEditorForNavigation, saveAbilityBlockEditor,
+    openAbilityBlockEditor, openMoveBlockEditor, openItemBlockEditor, describeBlockTriggers, describeBlockProgram, autoMoveDesc, compileShowdownCondition, buildShowdownConditionsFile, closeAbilityBlockEditor, onTopLevelNavigation, hideAbilityBlockEditorForNavigation, saveAbilityBlockEditor,
     setAbilityBlockTrigger, updateAbilityTriggerParam,
     addAbilityBlock, removeAbilityBlock, moveAbilityBlock,
     updateAbilityBlockParam, updateAbilityIfCondition, updateAbilityIfCondParam,
