@@ -161,8 +161,7 @@
 .type-chart .type-chart-corner span + span { text-align: right; }
 .type-chart-col { padding: 6px 4px; vertical-align: bottom; }
 .type-chart .type-badge { text-align: center; }
-/* every pill in the chart, row or column, is the ordinary type pill */
-.type-chart-col .type-badge { display: inline-block; }
+/* every pill in the chart, row or column, is the ordinary type pill (inline-flex keeps its name centred) */
 .chart-cell { width: 30px; min-width: 30px; height: 28px; text-align: center; font-weight: 800; font-family: var(--font-sans); }
 .chart-cell.mult-2 { background: color-mix(in srgb, #3fae5a 26%, transparent); color: #1f7a35; }
 .chart-cell.mult-05 { background: color-mix(in srgb, #e2574c 20%, transparent); color: #b3372d; }
