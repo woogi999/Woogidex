@@ -1409,10 +1409,12 @@ function FieldInput({ field: f, value, autofilled, onChange }: { field: Field; v
     const id = `ev-f-${f.id}`;
     const [busy, setBusy] = useState(false);
     const isPrivate = isPrivateField(f);
-    const label = (
+    // tip: a (?) with how the field works, when its type needs one
+    const renderLabel = (tip: React.ReactNode = null) => (
         <label htmlFor={id} className="ev-field-label">
             {f.label}{f.required ? <span className="ev-req" aria-hidden="true"> *</span> : <span className="ev-optional"> (optional)</span>}
             {isPrivate && <span className="ev-private" title="Only the organizers see this"><Icon name="lock-closed" size={11} />Private</span>}
+            {tip}
         </label>
     );
     const help = (f.help || autofilled) && (
@@ -1576,10 +1578,19 @@ function FieldInput({ field: f, value, autofilled, onChange }: { field: Field; v
         default: input = <input id={id} type="text" maxLength={200} value={value || ''} onChange={e => onChange(e.target.value)} required={f.required} />;
     }
     return (
-        <div className="ev-field">{label}{input}{help}
+        <div className="ev-field">{renderLabel(
+            f.type === 'library' ? <HelpTip label="How to add one">
+                <p>This field takes a {nouns}.</p>
+                <p>Pick one you made, import a Woogidex export (.json), or make one here.</p>
+            </HelpTip>
+            : f.type === 'fakemon' ? <HelpTip label="How to add a Fakémon">
+                <p>Pick one from your collection. Its evolution line comes with it.</p>
+                <p>No collection on Woogidex? Import a Woogidex export (paste the text, or pick a .json or .txt file), or make one here.</p>
+                <p>Your entry keeps its own copy. It does not count toward your Community uploads or your cloud storage.</p>
+            </HelpTip>
+            : null
+        )}{input}{help}
             {ruleList.length > 0 && <ul className="ev-mon-rules" aria-label="Rules">{ruleList.map(r => <li key={r}><Icon name="shield-check" size={12} />{r}</li>)}</ul>}
-            {f.type === 'library' && <small className="ev-field-help">Takes a {nouns}. Pick one you've made, import a Woogidex export (.json), or make one right here.</small>}
-            {f.type === 'fakemon' && <small className="ev-field-help">Pick one from your collection and its evolution line comes with it. No Woogidex collection? Import a Woogidex export (paste its plain text, or a .json or .txt file), or make one right here in the editor. Your entry holds its own copy, so it doesn't count toward your Community uploads or cloud storage.</small>}
         </div>
     );
 }
@@ -3553,8 +3564,10 @@ function TeamTab({ ev, d }: { ev: EventRow; d: Detail }) {
     }
     return (
         <section className="ev-block">
-            <h3>Team</h3>
-            <p className="ev-hint">People you add can open this dashboard. Give each one only what they need. An organizer can do everything you can except delete the event.</p>
+            <h3>Team<HelpTip label="What the team can do">
+                <p>People you add can open this dashboard. Give each one only what they need.</p>
+                <p>An organizer can do everything you can, but cannot delete the event.</p>
+            </HelpTip></h3>
             <ul className="ev-team">
                 <li>
                     <Avatar userId={ev.owner_id} url={owner?.avatar_url} name={personName(owner)} className="ev-avatar" />
@@ -3601,8 +3614,10 @@ function TeamPicker({ team, onChange }: { team: TeamPick[]; onChange: (t: TeamPi
     }
     return (
         <div className="ev-field">
-            <span className="ev-field-label">Team <span className="ev-optional">(optional)</span></span>
-            <small className="ev-field-help">Added to the team as soon as the event is created. Save it as a template and the next event starts with the same people.</small>
+            <span className="ev-field-label">Team <span className="ev-optional">(optional)</span><HelpTip label="When the team joins">
+                <p>These people join the team when you create the event.</p>
+                <p>Save the event as a template, and the next event starts with the same people.</p>
+            </HelpTip></span>
             {team.length > 0 && (
                 <ul className="ev-team">
                     {team.map((t, i) => (
@@ -3962,8 +3977,10 @@ function TemplatesDialog({ close, onLoad }: DialogProps<{ onLoad: (values: any, 
         if (values) { onLoad(values, t.name); close(); }
     }
     return (
-        <Modal onClose={close} title="Templates" className="ev-template-modal">
-            <p className="ev-hint">Loading one fills in its setup: the form, voting, rules, about text and team. Dates and the link stay yours to set.</p>
+        <Modal onClose={close} className="ev-template-modal" title={<>Templates<HelpTip label="What a template fills in">
+            <p>A template fills in the setup: the form, the voting, the rules, the about text and the team.</p>
+            <p>You set the dates and the link yourself.</p>
+        </HelpTip></>}>
             <h4 className="ev-template-group">Yours</h4>
             {status === 'loading' && !list.length ? <SkeletonRows count={3} />
                 : !list.length ? <p className="ev-hint">None yet. Set up an event the way you like it, then "Save as template" at the top of the editor.</p>
@@ -4153,13 +4170,15 @@ function EventEditor({ event }: { event: EventRow | null }) {
                         <input id="ev-title" required minLength={3} maxLength={NAME_MAX} value={f.title} onChange={e => set({ title: e.target.value })} placeholder="New PoA Contest!" /></div>
                     <div className="ev-field"><label className="ev-field-label" htmlFor="ev-tagline">One-line pitch <span className="ev-optional">(optional)</span></label>
                         <input id="ev-tagline" maxLength={200} value={f.tagline} onChange={e => set({ tagline: e.target.value })} placeholder="Bring your best Fakémon to this round's PoA" /></div>
-                    <div className="ev-field"><label className="ev-field-label" htmlFor="ev-slug">Link <span className="ev-optional">(optional)</span></label>
+                    <div className="ev-field"><label className="ev-field-label" htmlFor="ev-slug">Link <span className="ev-optional">(optional)</span><HelpTip label="How the link works">
+                        <p>Use lowercase letters, numbers and dashes. Leave it empty, and Woogidex makes a link for you.</p>
+                        <p>A change later breaks the links you already shared.</p>
+                    </HelpTip></label>
                         <div className="ev-slug">
                             <span className="ev-slug-base" title={routeUrl('events/')}>{routeUrl('events/').replace(/^https?:\/\//, '')}</span>
                             <input id="ev-slug" maxLength={48} value={f.slug} placeholder="new-poa-contest" spellCheck={false} autoComplete="off"
                                 onChange={e => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+/, '') })} />
-                        </div>
-                        <small className="ev-field-help">Lowercase letters, numbers and dashes. Leave it empty for a generated link. Changing it later breaks links you've already shared.</small></div>
+                        </div></div>
                     <div className="ev-field ev-field-half"><label className="ev-field-label" htmlFor="ev-category">Kind of event</label>
                         <input id="ev-category" list="ev-categories" maxLength={40} value={f.category} onChange={e => set({ category: e.target.value })} placeholder="PoA contest" />
                         <datalist id="ev-categories">{CATEGORIES.map(c => <option key={c} value={c} />)}</datalist></div>
@@ -4174,12 +4193,14 @@ function EventEditor({ event }: { event: EventRow | null }) {
                         </div>
                     </div>
                     <div className="ev-field">
-                        <span className="ev-field-label">About, rules and prizes</span>
+                        <span className="ev-field-label">About, rules and prizes<HelpTip label="How to write the about text">
+                            <p>Use the bar above the box to format the text, or type markdown.</p>
+                            <p>Type : to add an emoji, and @ to mention someone.</p>
+                            <p>Variables like {'{{entries_close}}'} fill in with the event's dates, counts and winners.</p>
+                        </HelpTip></span>
                         <EmojiInput value={f.description} onChange={v => set({ description: v })} rows={9} maxLength={8000} className="ev-about-input" ariaLabel="About, rules and prizes"
                             toolbar variables={VARIABLES}
-                            placeholder={'# New PoA Contest!\nMake a Fakémon for this round\'s PoA theme.\n\n## Rules\n- One entry each, original designs only\n- Keep it SFW\n\nEntries close {{entries_close}}.'} />
-                        <small className="ev-field-help">Use the bar above to format (or type markdown), : to add an emoji, @ to mention someone. Variables like {'{{entries_close}}'} fill in with the event's dates, counts and winners.</small>
-                    </div>
+                            placeholder={'# New PoA Contest!\nMake a Fakémon for this round\'s PoA theme.\n\n## Rules\n- One entry each, original designs only\n- Keep it SFW\n\nEntries close {{entries_close}}.'} />                    </div>
                 </section>
 
                 {!event ? (
@@ -4267,8 +4288,10 @@ function EventEditor({ event }: { event: EventRow | null }) {
                     )}
                     {scored && (
                         <div className="ev-field">
-                            <span className="ev-field-label">Voting form</span>
-                            <small className="ev-field-help">What voters score each entry on. Each line gets its own scale and a note on what to look for.</small>
+                            <span className="ev-field-label">Voting form<HelpTip label="How the voting form works">
+                                <p>Each line is one thing voters score every entry on.</p>
+                                <p>Each line has its own scale and a note on what to look for.</p>
+                            </HelpTip></span>
                             <ol className="ev-builder">
                                 {f.criteria.map((c, i) => (
                                     <li key={i} className="ev-q">
@@ -4313,8 +4336,10 @@ function EventEditor({ event }: { event: EventRow | null }) {
                         };
                         return (
                             <div className="ev-field">
-                                <span className="ev-field-label">What voters see of each entry</span>
-                                <small className="ev-field-help">Untick answers voters shouldn't judge by. Private answers are never shown. This changes what the voting screens show, not who can look it up.</small>
+                                <span className="ev-field-label">What voters see of each entry<HelpTip label="What this changes">
+                                    <p>Untick the answers that voters must not judge by. Voters never see private answers.</p>
+                                    <p>This changes the voting screens only. It does not change who can look up an answer.</p>
+                                </HelpTip></span>
                                 <div className="ev-perm-chips">
                                     {shown.map(q => {
                                         const on = !fields || fields.includes(q.id);
@@ -4329,22 +4354,26 @@ function EventEditor({ event }: { event: EventRow | null }) {
                     })()}
                     {scored && (
                         <div className="ev-field">
-                            <span className="ev-field-label">Questions for voters <span className="ev-optional">(optional)</span></span>
-                            <small className="ev-field-help">Asked about every entry, next to the scores, Google Forms style. They don't count toward the score; you see the answers in Results.</small>
+                            <span className="ev-field-label">Questions for voters <span className="ev-optional">(optional)</span><HelpTip label="How voter questions work">
+                                <p>Voters answer these about every entry, next to the scores, like a Google Form.</p>
+                                <p>The answers do not change the score. You see them in Results.</p>
+                            </HelpTip></span>
                             <FormBuilder form={f.vote_form} onChange={vote_form => set({ vote_form })} types={VOTE_FIELD_TYPES} prefix="v" personal={false} />
                         </div>
                     )}
                     <fieldset className="ev-lockable" disabled={locked}>
                     {f.votingOn && (
                         <div className="ev-field">
-                            <span className="ev-field-label">Who wins</span>
+                            <span className="ev-field-label">Who wins<HelpTip label="How the winners are picked">
+                                <p>An entry wins if it meets any rule you tick. With no rule ticked, the top 3 win.</p>
+                                <p>Possible points are the most each voter can give that entry{scored ? ` (voters × ${f.criteria.reduce((n, c) => n + c.max, 0)})` : ' (one vote from each voter)'}.</p>
+                                <p>Only the votes set the places. Nobody can move an entry by hand.</p>
+                            </HelpTip></span>
                             <div className="ev-rules">
                                 {winnerRule('topn', 'The top', 'entries', 1000)}
                                 {winnerRule('toppct', 'The top', '% of entries', 100)}
                                 {winnerRule('minscore', 'Any entry with at least', '% of the possible points', 100)}
-                            </div>
-                            <small className="ev-field-help">An entry wins if it meets any ticked rule. Nothing ticked means the top 3. Possible points are every voter's maximum for that entry{scored ? ` (voters × ${f.criteria.reduce((n, c) => n + c.max, 0)})` : ' (one vote from each voter)'}. The standings come from the votes alone: nobody can place entries by hand.</small>
-                        </div>
+                            </div>                        </div>
                     )}
                     {f.votingOn && (
                         <div className="ev-field">

@@ -7,6 +7,7 @@ import { api } from '../../core/app.ts';
 import { registerDialog, openDialog, type DialogProps } from '../dialogs.tsx';
 import { Modal } from '../components/Modal.tsx';
 import { Icon } from '../components/Icon.tsx';
+import { HelpTip } from '../components/HelpTip.tsx';
 import { useStore } from '../store.ts';
 import { cleanTierList, deleteTierList, savedTierLists, snapshot, type TierList } from '../../features/tier-lists.ts';
 
@@ -52,8 +53,10 @@ function TierListsDialog({ close }: DialogProps) {
     useStore();
     const lists = savedTierLists();
     return (
-        <Modal onClose={close} title="Tier lists" className="tier-lists-modal" labelledBy="tier-lists-title">
-            <p className="region-details-help">Rank anything into tiers, for a format or for fun. Send a list in a chat or a group so others can change it.</p>
+        <Modal onClose={close} className="tier-lists-modal" labelledBy="tier-lists-title" title={<>Tier lists<HelpTip label="What a tier list is">
+            <p>Rank anything into tiers, for a format or for fun.</p>
+            <p>Send a list in a chat or a group, and others can change it.</p>
+        </HelpTip></>}>
             <div className="tm-saved">
                 {lists.map(l => (
                     <div key={l.id} className="tm-saved-row">
