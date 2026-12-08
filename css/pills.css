@@ -6,7 +6,7 @@
 :is(.cat-badge, .cat-pill, .status-badge, .ls-chip, .tf-chip, .ev-line-stage, .ev-winner-chip, .community-open-badge, .ability-code-badge, .cond-chip) {
     display: inline-flex; align-items: center; justify-content: center; gap: 3px;
     box-sizing: border-box; flex: 0 0 auto; height: var(--type-pill-h); padding: 0 4px;
-    border-radius: 4px; font: 700 10px/1 var(--font-sans); letter-spacing: .02em;
+    border-radius: 4px; font: 700 10px/1 var(--font-sans); 
     white-space: nowrap; vertical-align: middle;
 }
 /* a category pill stands beside the type pills: the same width too */

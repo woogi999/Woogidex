@@ -24,7 +24,7 @@
 .name-roll-popover-head {
     display: flex; align-items: center; justify-content: space-between;
     padding: 2px 4px 6px; font: 700 10px/1 var(--font-sans);
-    letter-spacing: .08em; color: var(--text-muted);
+ color: var(--text-muted);
 }
 .name-roll-reroll {
     display: flex; align-items: center; justify-content: center; width: 24px; height: 24px;
@@ -60,12 +60,12 @@
 @media (prefers-reduced-motion: reduce) {
     .tab.active, .tab-content-enter, .top-level-view-enter, .color-option.selected {
         animation: none !important;
-    }
+ }
     .tab:hover:not(.active), .form-group input:focus, .form-group select:focus,
     .form-group textarea:focus, .color-option, .file-upload-btn:hover,
     .gender-bar .male, .gender-bar .female, .gender-bar .genderless {
         transition: none !important;
         transform: none !important;
-    }
+ }
 }
 

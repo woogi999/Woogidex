@@ -90,7 +90,7 @@ img.emoji.emoji-jumbo { width: 3em; height: 3em; vertical-align: middle; }
 .rich-text p { margin: 0 0 .5em; }
 .rich-text p:last-child { margin-bottom: 0; }
 .rich-text a { color: var(--accent); text-underline-offset: 3px; }
-.rich-text h1, .rich-text h2, .rich-text h3 { color: var(--text-primary); line-height: 1.25; margin: 1em 0 .4em; letter-spacing: -0.01em; }
+.rich-text h1, .rich-text h2, .rich-text h3 { color: var(--text-primary); line-height: 1.25; margin: 1em 0 .4em; }
 .rich-text h1 { font-size: 1.5em; }
 .rich-text h2 { font-size: 1.25em; }
 .rich-text h3 { font-size: 1.08em; }

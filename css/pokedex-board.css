@@ -37,7 +37,7 @@
 .board-name {
     font-size: 34px;
     font-weight: 800;
-    letter-spacing: -0.015em;
+ 
     line-height: 1.1;
     overflow-wrap: anywhere;
 }
@@ -296,14 +296,14 @@
             "art facts"
             "art abil"
             "dex dex";
-    }
+ }
 }
 @container board (min-width: 760px) {
     .board-lower-row {
         grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
         grid-template-areas: "learn stats" "learn sets";
         gap: var(--sp-5) var(--sp-6);
-    }
+ }
     .board-sets-slot { align-self: start; }
 }
 @container board (min-width: 900px) {
@@ -315,7 +315,7 @@
             "art abil dex";
         grid-template-rows: auto 1fr;
         column-gap: var(--sp-6);
-    }
+ }
 }
 
 /* ==================== the art viewer (js/app/components/board/ArtViewer.tsx) ====================

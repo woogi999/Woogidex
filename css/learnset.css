@@ -8,7 +8,7 @@
             display: flex;
             flex-wrap: wrap;
             gap: 5px;
-        }
+ }
         .flag-tidbit {
             display: inline-flex;
             align-items: center;
@@ -16,12 +16,12 @@
             border-radius: 8px;
             font-size: 11px;
             font-weight: 700;
-            letter-spacing: 0.3px;
+ 
             background: var(--bg-panel);
             color: var(--text-secondary);
             border: 1px solid var(--border);
             white-space: nowrap;
-        }
+ }
 
 /* the breakdown donut under the learnset (js/app/components/editor/lists.tsx) */
 .learnset-chart-wrap { display: flex; gap: 20px; align-items: center; justify-content: center; flex-wrap: wrap; }
@@ -166,7 +166,7 @@
     .ls-head {
         display: flex; flex-wrap: nowrap; gap: 14px; overflow-x: auto; scrollbar-width: none;
         min-height: 34px; padding: 6px 4px;
-    }
+ }
     .ls-head::-webkit-scrollbar { display: none; }
     .ls-head .ls-c { flex: 0 0 auto; text-align: left; }
     .ls-head .ls-num .sort-th-btn { flex-direction: row; }
@@ -176,7 +176,7 @@
         grid-template-columns: auto auto auto minmax(0, 1fr) auto auto 26px;
         grid-template-areas: "name name name name type cat x" "bp acc pp . learn learn learn";
         column-gap: 10px; row-gap: 6px; padding: 9px 4px;
-    }
+ }
     .ls-row:not(.ls-head) .ls-name { grid-area: name; }
     .ls-row:not(.ls-head) .ls-type { grid-area: type; }
     .ls-row:not(.ls-head) .ls-cat { grid-area: cat; }

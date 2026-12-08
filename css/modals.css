@@ -12,7 +12,7 @@
             background: rgba(17,17,20,.42);
             opacity: 0; pointer-events: none;
             transition: opacity .15s ease;
-        }
+ }
         .modal-overlay.active { opacity: 1; pointer-events: all; }
         .modal {
             width: 100%; max-width: 500px; max-height: min(86vh, 900px);
@@ -24,7 +24,7 @@
             box-shadow: var(--shadow-lg);
             transform: translateY(6px) scale(.985);
             transition: transform .18s cubic-bezier(.2,.8,.2,1);
-        }
+ }
         .modal-overlay.active .modal { transform: none; }
         .reduce-motion .modal,
         .reduce-motion .modal-overlay.active .modal { transition: opacity .15s ease; transform: none; }
@@ -33,7 +33,7 @@
         .modal-header {
             display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3);
             margin: 0 0 var(--sp-4);
-        }
+ }
         .modal-header h3 { font-size: 17px; font-weight: 700; }
         .modal-close {
             flex: 0 0 auto;
@@ -42,7 +42,7 @@
             border: 0; border-radius: var(--ctl-r);
             background: transparent; color: var(--text-muted);
             cursor: pointer;
-        }
+ }
         .modal-close:hover { background: var(--bg-panel); color: var(--text-primary); }
 
         .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 13000; display: flex; flex-direction: column; gap: 8px; }
@@ -54,7 +54,7 @@
             box-shadow: var(--shadow-md);
             font-size: 13px;
             animation: slideIn .25s ease;
-        }
+ }
         .toast-icon { width: 18px; height: 18px; flex: 0 0 auto; }
         .toast.success .toast-icon { color: var(--success); }
         .toast.error .toast-icon { color: var(--danger); }
@@ -84,7 +84,7 @@
             background: var(--bg-panel); border: 1px dashed var(--border-strong); border-radius: var(--ctl-r);
             color: var(--text-secondary); font-family: var(--font-sans); font-size: 14px;
             cursor: pointer; transition: var(--t-ui); width: 100%; justify-content: center;
-        }
+ }
 
         /* ==================== lost Fakemon recovery ==================== */
         .recovery-list { display: flex; flex-direction: column; max-height: 340px; overflow-y: auto; margin: 14px 0; border-top: 1px solid var(--border-light); }
@@ -465,7 +465,7 @@ body.quick-search-open { overflow: hidden; }
 .qs-calc-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .qs-calc-side.is-defender { align-items: flex-end; text-align: right; }
 .qs-calc-move { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 0 4px; }
-.qs-calc-name { font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
+.qs-calc-name { font-size: 15px; font-weight: 800; }
 .qs-calc-label { font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
 .qs-calc-immune { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
 .qs-roll { display: flex; flex-direction: column; gap: 6px; }
@@ -484,7 +484,7 @@ body.quick-search-open { overflow: hidden; }
 /* a sum: the answer, big */
 .qs-math { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding: 10px 12px 14px; font-variant-numeric: tabular-nums; }
 .qs-math-expr { font: 600 14px var(--font-mono, monospace); color: var(--text-muted); overflow-wrap: anywhere; text-align: right; }
-.qs-math-value { font-size: 34px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; overflow-wrap: anywhere; text-align: right; }
+.qs-math-value { font-size: 34px; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; text-align: right; }
 
 @media (max-width: 640px) {
     .qs-calc-sides { grid-template-columns: 1fr 1fr; }

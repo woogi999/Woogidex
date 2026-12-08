@@ -20,7 +20,7 @@
 
 /* ---- shared heads ---- */
 .ev-list-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-5); margin-bottom: var(--sp-6); }
-.ev-list-head h2 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 4px; }
+.ev-list-head h2 { font-size: 28px; margin: 0 0 4px; }
 .ev-list-head p { margin: 0; color: var(--text-secondary); font-size: 14px; }
 .ev-head-actions { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
 .ev-back {
@@ -64,7 +64,7 @@
 .ev-banner.is-empty { aspect-ratio: auto; height: 120px; }
 .ev-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-5); margin-bottom: var(--sp-5); }
 .ev-page-title { min-width: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
-.ev-page-title h2 { font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; margin: 2px 0 0; overflow-wrap: anywhere; text-wrap: balance; }
+.ev-page-title h2 { font-size: 32px; line-height: 1.15; margin: 2px 0 0; overflow-wrap: anywhere; text-wrap: balance; }
 .ev-tagline { margin: 0; font-size: 16px; color: var(--text-secondary); line-height: 1.45; max-width: 62ch; }
 .ev-organizer { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
 .ev-avatar {
@@ -210,7 +210,7 @@
 
 /* ---- dashboard ---- */
 .ev-dash-head { display: flex; align-items: center; gap: var(--sp-4); margin-bottom: var(--sp-5); }
-.ev-dash-head h2 { font-size: 24px; margin: 4px 0 0; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.ev-dash-head h2 { font-size: 24px; margin: 4px 0 0; overflow-wrap: anywhere; }
 .ev-dash-art { width: 72px; aspect-ratio: 1; border-radius: var(--card-r); flex: 0 0 auto; }
 .ev-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: var(--sp-5); overflow-x: auto; scrollbar-width: none; }
 .ev-tab {
@@ -427,7 +427,7 @@
 
 /* ---- the ballot ---- */
 .ev-ballot-head { display: flex; flex-direction: column; gap: var(--sp-3); margin-bottom: var(--sp-5); }
-.ev-ballot-head h2 { font-size: 26px; line-height: 1.25; margin: 0 0 4px; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.ev-ballot-head h2 { font-size: 26px; line-height: 1.25; margin: 0 0 4px; overflow-wrap: anywhere; }
 .ev-ballot-head .ev-hint { margin: 0; }
 .ev-ballot-progress { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
 .ev-ballot-progress span { display: block; height: 100%; background: var(--ev); transform-origin: left; transition: transform .35s cubic-bezier(.16, 1, .3, 1); }
@@ -568,7 +568,7 @@ body.event-guest .hub { display: block; max-width: 1080px; margin: 0 auto; }
 .ev-ticket-art svg { width: 30px; height: 30px; }
 .ev-ticket-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .ev-ticket-body .ev-meta-line { font-size: 11px; color: var(--accent); }
-.ev-ticket-title { font-size: 19px; line-height: 1.25; letter-spacing: -0.01em; overflow-wrap: anywhere; text-wrap: balance; }
+.ev-ticket-title { font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
 .ev-ticket-tagline { font-size: 13px; color: var(--text-secondary); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ev-ticket-stub {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center;
@@ -576,7 +576,7 @@ body.event-guest .hub { display: block; max-width: 1080px; margin: 0 auto; }
 }
 .ev-ticket.is-live .ev-ticket-stub { background: var(--accent-soft); }
 .ev-stub-what { margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--text-muted); }
-.ev-stub-when { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ev-stub-when { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .ev-stub-rel { font-size: 12px; color: var(--text-secondary); }
 .ev-stub-go { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--accent); }
 .ev-ticket-stub .btn { margin-top: 6px; }
@@ -594,10 +594,10 @@ body.event-guest .hub { display: block; max-width: 1080px; margin: 0 auto; }
 /* ---- entry codes ---- */
 .ev-code-toggle { margin-top: calc(-1 * var(--sp-2)); }
 .ev-code-box h4 { margin-bottom: 4px; }
-.ev-code-box .ev-share-field input { font-family: var(--font-mono); font-size: 15px; letter-spacing: .08em; }
-.ev-code { font-family: var(--font-mono); font-size: 15px; font-weight: 700; letter-spacing: .08em; padding: 4px 10px; border-radius: 5px; background: var(--bg-panel); }
+.ev-code-box .ev-share-field input { font-family: var(--font-mono); font-size: 15px; }
+.ev-code { font-family: var(--font-mono); font-size: 15px; font-weight: 700; padding: 4px 10px; border-radius: 5px; background: var(--bg-panel); }
 .ev-code-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
-.ev-code-form input[type="text"] { width: 150px; font-family: var(--font-mono); letter-spacing: .06em; height: var(--ctl-h-sm); }
+.ev-code-form input[type="text"] { width: 150px; font-family: var(--font-mono); height: var(--ctl-h-sm); }
 .ev-code-form input[type="number"] { height: var(--ctl-h-sm); }
 .ev-vote-sheet .ev-vote-entry { margin-bottom: var(--sp-2); }
 
@@ -607,7 +607,7 @@ body.event-guest .hub { display: block; max-width: 1080px; margin: 0 auto; }
 .ev-focus-head { background: transparent; border: 0; border-top: 4px solid var(--ev); border-radius: 0; overflow: hidden; }
 .ev-focus-cover { aspect-ratio: 5 / 1; }
 .ev-focus-title { padding: var(--sp-5) 0; display: flex; flex-direction: column; gap: 6px; }
-.ev-focus-title h2 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
+.ev-focus-title h2 { margin: 0; font-size: 26px; line-height: 1.2; overflow-wrap: anywhere; text-wrap: balance; }
 .ev-focus-title .ev-hint { margin: 0; }
 .ev-focus-kicker { font-size: 12px; font-weight: 800; color: var(--ev-ink); }
 .ev-form { display: flex; flex-direction: column; gap: var(--sp-3); }
@@ -781,7 +781,7 @@ img.ev-lib-art { background: var(--bg-panel); }
                       radial-gradient(circle var(--notch) at 100% calc(100% - var(--stub-h)), #0000 98%, #000) right / 51% 100% no-repeat;
                 mask: radial-gradient(circle var(--notch) at 0 calc(100% - var(--stub-h)), #0000 98%, #000) left / 51% 100% no-repeat,
                       radial-gradient(circle var(--notch) at 100% calc(100% - var(--stub-h)), #0000 98%, #000) right / 51% 100% no-repeat;
-    }
+ }
     .ev-ticket-main { padding: var(--sp-4); gap: var(--sp-4); }
     .ev-ticket-art { width: 76px; height: 76px; }
     .ev-ticket-title { font-size: 17px; }

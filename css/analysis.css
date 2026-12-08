@@ -6,7 +6,7 @@
 .analysis-shell { display:flex; flex-direction:column; gap:14px; }
 .analysis-controls { display:grid; grid-template-columns: repeat(4, minmax(150px,1fr)); gap:12px; align-items:end; }
 .analysis-controls > div { min-width:0; }
-.analysis-controls label { display:block; font-size:11px; font-weight:700; color:var(--text-secondary); margin-bottom:6px; letter-spacing:.04em; }
+.analysis-controls label { display:block; font-size:11px; font-weight:700; color:var(--text-secondary); margin-bottom:6px; }
 .analysis-controls select { width:100%; padding:9px 10px; border:1px solid var(--border); border-radius:5px; background:var(--bg-input); color:var(--text-primary); font-family:var(--font-sans); }
 .analysis-controls .analysis-check { align-self:center; }
 .analysis-controls .analysis-check label { text-transform:none; letter-spacing:0; font-size:12px; margin:0; }
@@ -14,7 +14,7 @@
 .panel-lite { background:var(--bg-panel); border:0; border-radius:var(--panel-r); padding:16px; }
 .analysis-status { font-size:12px; color:var(--text-secondary); }
 
-.analysis-kicker { font-size:11px; letter-spacing:.08em; color:var(--text-muted); font-weight:800; }
+.analysis-kicker { font-size:11px; color:var(--text-muted); font-weight:800; }
 
 .analysis-score { font-family:var(--font-sans); font-size:12px; color:var(--text-secondary); }
 .analysis-card h3 { margin:0 0 12px; font-size:15px; }
@@ -27,13 +27,13 @@
 
 .analysis-error { color:var(--danger); font-size:13px; }
 @media(max-width:900px){ .analysis-controls{grid-template-columns:1fr 1fr;} .analysis-two-col {grid-template-columns:1fr;} }
-@media(max-width:600px){ .analysis-controls{grid-template-columns:1fr;}  }
+@media(max-width:600px){ .analysis-controls{grid-template-columns:1fr;} }
 
 /* analysis tab polish */
 .analysis-shell{gap:20px;padding:2px 0 8px}
 .analysis-controls{display:grid;grid-template-columns:minmax(180px,1.05fr) minmax(160px,.9fr) minmax(180px,1fr) minmax(170px,.95fr);gap:18px;padding:20px;margin-bottom:2px;align-items:start}
 .analysis-control{min-width:0}
-.analysis-controls label{margin:0 0 8px;font-size:10px;letter-spacing:.08em}
+.analysis-controls label{margin:0 0 8px;font-size:10px;}
 .analysis-controls select,.analysis-controls input[type=search]{box-sizing:border-box;width:100%;min-height:40px;padding:10px 12px;border-radius:7px}
 .analysis-check{align-self:end;padding:10px 0 11px}
 .analysis-check label{margin:0!important;text-transform:none!important;letter-spacing:0!important;font-size:12px!important}
@@ -151,7 +151,7 @@
 /* analysis tab: hierarchy and matchup-card refresh */
 .analysis-profile{display:grid;grid-template-columns:minmax(190px,.7fr) minmax(300px,1.5fr) minmax(230px,1fr);gap:20px;align-items:center;margin-bottom:18px;background:linear-gradient(135deg,var(--bg-panel),var(--bg-card));}
 .analysis-profile-main{min-width:0;padding-right:18px;border-right:1px solid var(--border-light)}
-.analysis-profile-tier{font-size:42px;font-weight:800;line-height:1;margin:6px 0 8px;letter-spacing:-.02em}
+.analysis-profile-tier{font-size:42px;font-weight:800;line-height:1;margin:6px 0 8px;}
 .analysis-profile-summary{min-width:0}
 .analysis-profile-note{font-size:11px;line-height:1.55;color:var(--text-muted);padding-left:4px}
 .analysis-strength-row{margin-bottom:18px}
@@ -168,10 +168,10 @@
 .analysis-matchups-header h3{margin-bottom:4px!important}
 .analysis-matchups-header p{margin:0!important}
 .analysis-matchups-score{min-width:78px;text-align:right;padding:8px 12px;border:1px solid var(--border-light);border-radius:7px;background:var(--bg-input)}
-.analysis-matchups-score span{display:block;font-size:9px;letter-spacing:.06em;color:var(--text-muted)}
+.analysis-matchups-score span{display:block;font-size:9px;color:var(--text-muted)}
 .analysis-matchups-score b{font-family:var(--font-sans);font-size:16px}
 .analysis-matchup-columns{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-.analysis-matchup-group h4{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:12px;letter-spacing:.05em;color:var(--text-secondary)}
+.analysis-matchup-group h4{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:12px;color:var(--text-secondary)}
 .analysis-matchup-group.favorable h4>span{color:var(--success)}
 .analysis-matchup-group.unfavorable h4>span{color:var(--danger)}
 .analysis-matchup-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
@@ -199,7 +199,7 @@
   min-height:230px;
 }
 .analysis-profile-main{padding-right:24px}
-.analysis-profile-tier{font-size:58px;line-height:.98;font-weight:900;letter-spacing:-.035em;margin:10px 0 12px}
+.analysis-profile-tier{font-size:58px;line-height:.98;font-weight:900;margin:10px 0 12px}
 .analysis-profile-summary{padding:4px 0;min-width:0}
 .analysis-profile-summary .analysis-discord-message{margin:0;padding:0}
 .analysis-profile-summary .analysis-discord-text{font-size:13px;line-height:1.8}

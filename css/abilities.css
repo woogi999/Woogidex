@@ -10,7 +10,7 @@
     cursor: grab;
     user-select: none;
     font-size: 16px;
-    letter-spacing: -3px;
+ 
     line-height: 1;
     text-align: center;
     touch-action: none;
@@ -94,7 +94,7 @@
     padding: 2px 8px;
     border-radius: 7px;
     font-weight: 700;
-    letter-spacing: 0.5px;
+ 
 }
 .ability-label.hidden {
     background: rgba(168, 85, 247, 0.15);
@@ -133,7 +133,7 @@
     padding: 2px 7px;
     border-radius: 7px;
     font-weight: 700;
-    letter-spacing: .5px;
+ 
 }
 .board-ability-role.hidden {
     background: rgba(168, 85, 247, .15);
@@ -184,7 +184,7 @@
     font-size: 11px; font-weight: 700; color: var(--text-muted);
     border-bottom: 1px solid var(--border);
 }
-.ab-group-header span { font-family: var(--font-sans); font-weight: 400; letter-spacing: 0; }
+.ab-group-header span { font-family: var(--font-sans); font-weight: 400; }
 .ability-browser-row {
     display: flex; flex-direction: column; gap: 3px; width: 100%;
     padding: 10px 8px; border: 0; border-bottom: 1px solid var(--border-light); border-radius: 0;

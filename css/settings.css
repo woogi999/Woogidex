@@ -7,7 +7,7 @@
    ==================== */
 
 .st {
-    --st-accent-ink: var(--accent-dark);   /* accent as text, readable on the soft tint */
+    --st-accent-ink: var(--accent-dark); /* accent as text, readable on the soft tint */
     display: grid;
     grid-template-columns: 300px minmax(0, 1fr);
     gap: var(--sp-7);
@@ -26,7 +26,7 @@
     flex-direction: column;
     gap: var(--sp-4);
 }
-.st-title { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+.st-title { font-size: 28px; font-weight: 800; }
 
 .st-search {
     display: flex;
@@ -144,7 +144,7 @@
     margin: var(--sp-1) 0 var(--sp-6);
 }
 .st-head-text { min-width: 0; }
-.st-head h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
+.st-head h2 { font-size: 26px; font-weight: 800; text-wrap: balance; }
 .st-head p { margin-top: 2px; font-size: 14px; color: var(--text-secondary); }
 .st-back { flex: 0 0 auto; }
 
@@ -155,7 +155,7 @@
 /* ---------- groups and rows ---------- */
 .st-group { margin-bottom: var(--sp-6); }
 .st-group-head { margin-bottom: var(--sp-3); padding: 0 2px; }
-.st-group-head h3 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+.st-group-head h3 { font-size: 16px; font-weight: 800; }
 .st-group-head p { margin-top: 3px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); max-width: 68ch; }
 
 /* a group's rows: no box, hairlines between the rows */
@@ -436,8 +436,8 @@ label.st-row:hover { background: color-mix(in srgb, var(--bg-panel) 60%, var(--b
 /* Move to another device (js/app/components/DeviceTransfer.tsx) */
 .xfer-step { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 .xfer-step.is-error .st-label { color: var(--danger, #c0392b); }
-.xfer-code { margin: 4px 0; font-family: Inconsolata, ui-monospace, monospace; font-size: 28px; font-weight: 700; letter-spacing: .12em; color: var(--text-primary); user-select: all; }
-.xfer-code-input { margin-top: 8px; max-width: 220px; font-family: Inconsolata, ui-monospace, monospace; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; }
+.xfer-code { margin: 4px 0; font-family: Inconsolata, ui-monospace, monospace; font-size: 28px; font-weight: 700; color: var(--text-primary); user-select: all; }
+.xfer-code-input { margin-top: 8px; max-width: 220px; font-family: Inconsolata, ui-monospace, monospace; font-size: 16px; text-transform: uppercase; }
 .xfer-summary { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-secondary); }
 .xfer-summary strong { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .xfer-progress { position: relative; height: 6px; border-radius: 3px; background: var(--border); overflow: visible; margin: 4px 0 18px; }

@@ -44,7 +44,7 @@
         --sp-5: 24px;
         --sp-6: 32px;
         --sp-7: 44px;
-    }
+ }
     body { font-size: 14px; }
     .app-container, body[data-page="collection-view"] .app-container { --pad-l: var(--sp-4); --pad-r: var(--sp-4); --pad-b: var(--sp-6); }
     #main-content::before { height: calc(var(--header-h) + var(--sp-4)); }
@@ -59,7 +59,7 @@
     .header .notifications-bell-btn {
         width: 38px; height: 38px;
         background: transparent;
-    }
+ }
     .header .notifications-bell-btn:hover { background: var(--bg-panel); }
     .header .notifications-bell-btn svg { width: 22px; height: 22px; }
     /* a tab in the bottom bar leaves the top bar (js/app/shell/phoneTabs.ts) */
@@ -79,7 +79,7 @@
         border-radius: 999px;
         background: var(--bg-card);
         box-shadow: 0 10px 30px rgba(17, 17, 20, .16), 0 2px 6px rgba(17, 17, 20, .06);
-    }
+ }
     [data-theme="dark"] .header-nav { border-color: var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .3); }
     .header-nav-btn { position: relative; z-index: 1; justify-content: center; color: var(--text-secondary); }
     .header-nav-btn::before { inset: 6px 3px; border-radius: 999px; }
@@ -96,7 +96,7 @@
         border-radius: 999px;
         background: var(--accent-soft);
         --ink-inset: 0.06;
-    }
+ }
     .header-nav-badge { top: 7px; left: calc(50% + 6px); }
     .header-nav-badge.is-ping { top: 11px; left: calc(50% + 8px); }
     /* You: your picture in place of an icon */
@@ -104,11 +104,11 @@
     .header-profile-wrap.is-tab .header-profile-btn {
         flex: 1 1 0; width: auto; height: auto; padding: 0;
         border: 0; border-radius: 0; background: transparent;
-    }
+ }
     .header-profile-wrap.is-tab .header-profile-avatar {
         width: 26px; height: 26px; flex: 0 0 26px;
         font-size: 11px;
-    }
+ }
     .header-profile-wrap.is-tab .header-profile-btn[aria-expanded="true"] .header-profile-avatar { box-shadow: 0 0 0 1.5px var(--bg-card), 0 0 0 3px var(--accent); }
     .header-profile-wrap.is-tab .header-profile-avatar svg { width: 18px; height: 18px; }
     /* signed out: the menu icon, drawn like the other tab icons */
@@ -123,14 +123,14 @@
         position: fixed; inset: 0;
         background: rgba(17, 17, 20, .42);
         animation: dialog-fade .18s ease both;
-    }
+ }
     .ctx-backdrop { z-index: 20999; }
     .no-overlay-blur .ctx-backdrop, .no-overlay-blur .header-profile-backdrop { background: rgba(17, 17, 20, .2); }
     .ctx-grip {
         display: block; flex: 0 0 auto;
         width: 36px; height: 4px; margin: 4px auto 10px;
         border-radius: 2px; background: var(--border-strong);
-    }
+ }
     .ctx-menu.is-sheet,
     .header-profile-wrap.is-tab .header-profile-popover {
         position: fixed; left: 0; right: 0; bottom: 0; top: auto;
@@ -142,7 +142,7 @@
         border-radius: var(--sheet-r) var(--sheet-r) 0 0;
         background: var(--bg-card);
         box-shadow: 0 -12px 40px rgba(0, 0, 0, .14);
-    }
+ }
     .ctx-menu.is-sheet .ctx-head { padding: 2px 12px 10px; margin-bottom: 6px; }
     .ctx-menu.is-sheet .ctx-head strong { font-size: 14.5px; }
     .ctx-menu.is-sheet .ctx-head span { font-size: 12px; }
@@ -151,7 +151,7 @@
         height: 44px; gap: 14px; padding: 0 12px;
         border-radius: 10px;
         font: 500 14px var(--font-sans);
-    }
+ }
     .ctx-menu.is-sheet .ctx-icon { width: 22px; }
     .ctx-menu.is-sheet .ctx-icon svg,
     .header-profile-wrap.is-tab .header-profile-popover-item svg { width: 19px; height: 19px; }
@@ -164,7 +164,7 @@
     .header-profile-wrap.is-tab .header-profile-popover-identity { padding: 10px 12px; border-radius: 10px; }
 
     /* ==================== type ==================== */
-    .page-title { font-size: 20px; letter-spacing: -0.015em; }
+    .page-title { font-size: 20px; }
     .page-header { margin-bottom: var(--sp-5); gap: var(--sp-3); }
 
     /* ==================== controls: small, soft fills, no outlines ==================== */
@@ -175,7 +175,7 @@
         background: var(--bg-panel);
         border-color: transparent;
         box-shadow: none;
-    }
+ }
     .btn-secondary:hover:not(:disabled) { background: color-mix(in srgb, var(--text-primary) 8%, var(--bg-panel)); }
     .segmented { border-color: transparent; background: var(--bg-panel); }
     .segmented button.active { background: var(--bg-card); box-shadow: var(--shadow-sm); }
@@ -184,11 +184,11 @@
         background: var(--bg-panel);
         border-color: transparent;
         font-size: 14px;
-    }
+ }
     :where(input[type="text"], input[type="number"], input[type="email"], input[type="password"],
            input[type="search"], input[type="url"], input[type="datetime-local"], input[type="date"], input[type="time"], input:not([type]), select) {
         height: 36px;
-    }
+ }
     :where(input, select, textarea):focus-visible { background: var(--bg-input); }
     .form-group { margin-bottom: var(--sp-5); }
     .form-group label { font-size: 12px; margin-bottom: 6px; }
@@ -216,7 +216,7 @@
        bottom of the screen, so a swipe below short content still lands */
     .hub, .st-narrow.st-in-section .st-main {
         min-height: calc(100dvh - var(--header-h) - var(--bottom-nav-h) - env(safe-area-inset-bottom, 0px) - var(--sp-6));
-    }
+ }
 
     /* ==================== Community Hub ==================== */
     /* Publish lives in the Create tab now */
@@ -252,7 +252,7 @@
     .profile2-avatar-wrap { padding: 3px; }
     .profile2-avatar, canvas.profile2-avatar, img.profile2-avatar, .profile2-avatar-fallback { width: 80px; height: 80px; font-size: 32px; }
     .profile2-identity { gap: 4px; padding-bottom: 4px; }
-    .profile2-identity h1 { font-size: 19px; letter-spacing: -0.01em; }
+    .profile2-identity h1 { font-size: 19px; }
     .profile2-handle { font-size: 12.5px; }
     .profile2-numbers { font-size: 13px; }
     /* the main buttons share the width, like Instagram */
@@ -284,7 +284,7 @@
         top: var(--header-h);
         bottom: 0;
         width: 100vw;
-    }
+ }
     #editor-view::before { top: var(--header-h); }
     .editor-sheet-head { min-height: 46px; gap: 6px; padding: 4px 8px; }
     .editor-sheet-title { font-size: 15px; }
@@ -306,13 +306,13 @@
         border-width: 1px 0 0; border-radius: var(--sheet-r) var(--sheet-r) 0 0;
         box-shadow: 0 -12px 40px rgba(0, 0, 0, .14);
         transform: translateY(24px);
-    }
+ }
     .modal-overlay:not(.confirm-dialog-overlay).active .modal { transform: none; }
     #react-dialogs .modal-overlay:not(.confirm-dialog-overlay).active .modal { animation: sheet-up .3s var(--ease-out) both; }
     .modal-overlay:not(.confirm-dialog-overlay) .modal::before {
         content: ""; display: block; width: 36px; height: 4px; margin: -6px auto 12px;
         border-radius: 2px; background: var(--border-strong);
-    }
+ }
     /* the library editors draw their own edges, so their buttons sit flush with the bottom */
     .modal-overlay:not(.confirm-dialog-overlay) .modal.library-editor { padding: 10px 0 0; }
     .modal.library-editor > .library-editor-actions, .modal.library-editor > .custom-type-actions { padding-bottom: calc(var(--sp-3) + env(safe-area-inset-bottom, 0px)); }
@@ -324,7 +324,7 @@
     .toast-container {
         left: 12px; right: 12px;
         bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 10px);
-    }
+ }
     .toast { min-width: 0; width: 100%; font-size: 13px; }
 
     /* ==================== search: rows on the page, not in a box ==================== */
@@ -360,7 +360,7 @@
     .mb-ls .ls-row:not(.ls-head), .mb-ls.has-why .ls-row:not(.ls-head) {
         grid-template-columns: 22px auto auto auto minmax(0, 1fr) auto auto 26px;
         grid-template-areas: "mark name name name name type cat x" "mark bp acc pp . . . .";
-    }
+ }
     .mb-ls.is-battle .ls-row:not(.ls-head) { grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; grid-template-areas: "name name name name type cat" "bp acc pp . . ."; }
     .mb-ls .ls-row:not(.ls-head) .mb-col-mark { grid-area: mark; }
     .mb-ls .mb-col-why { display: none; }

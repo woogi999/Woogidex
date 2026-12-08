@@ -264,11 +264,11 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
         background: var(--bg-card);
         border-top: 1px solid var(--border);
         box-shadow: 0 -4px 16px rgba(0,0,0,.04);
-    }
+ }
     .header-nav-btn {
         flex: 1 1 0; width: auto;
         flex-direction: column; gap: 3px;
-    }
+ }
     .header-nav-btn::before { inset: 5px 8px; }
     .header-nav-btn svg { width: 21px; height: 21px; }
     .header-nav-label { display: block; position: relative; font: 600 10.5px var(--font-sans); }
@@ -294,7 +294,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
         background: var(--bg-card);
         border-bottom: 1px solid var(--border);
         z-index: 2;
-    }
+ }
     .global-search.open .global-search-back { display: flex; }
     .global-search.open .global-search-icon { left: 58px; }
     .global-search-results {
@@ -303,7 +303,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
         width: auto; max-width: none;
         max-height: calc(100vh - var(--header-h));
         border-radius: 0; border-width: 0 0 1px;
-    }
+ }
 }
 @media (max-width: 400px) {
     .header-nav-label { font-size: 10px; }
@@ -394,7 +394,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
 .search-hashtag { max-width: 640px; margin: 0 auto; }
 .search-hashtag-head { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; }
 .search-hashtag-icon { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: 0 0 auto; }
-.search-hashtag-head h2 { font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+.search-hashtag-head h2 { font-size: 22px; font-weight: 800; }
 .search-hashtag-head p { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
 .search-hashtag-related { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
 .search-hashtag-related .chip {

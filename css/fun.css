@@ -42,13 +42,13 @@ body[data-page="fun-view"] .app-container { --pad-l: var(--sp-5); --pad-r: var(-
     body[data-page="fun-view"] .app-container {
         --col-max: calc(var(--shell-max) + var(--sidebar-w));
         --pad-l: calc(var(--sidebar-w) + var(--sp-5));
-    }
+ }
     .fun-split { display: block; }
     .fun-side {
         position: fixed; top: var(--header-h); left: 0; bottom: 0; z-index: 11000;
         width: var(--sidebar-w); padding: var(--sp-4) var(--sp-3);
         background: var(--bg-dark); overflow-y: auto; scrollbar-width: thin;
-    }
+ }
 }
 
 /* ==================== Home: the bento grid ==================== */
@@ -76,7 +76,7 @@ body[data-page="fun-view"] .app-container { --pad-l: var(--sp-5); --pad-r: var(-
 .fun-tile button:not(.fun-tile-link), .fun-tile a:not(.fun-tile-link) { pointer-events: auto; }
 .fun-tile:has(.fun-tile-link):hover { transform: translateY(-2px); background: color-mix(in srgb, var(--text-primary) 4%, var(--bg-panel)); }
 .fun-tile-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.fun-tile-text strong { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+.fun-tile-text strong { font-size: 17px; font-weight: 800; }
 .fun-tile-text small { font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
 .fun-tile-text b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .fun-tile-btn { align-self: flex-start; margin-top: var(--sp-3); }
@@ -103,7 +103,7 @@ body[data-page="fun-view"] .app-container { --pad-l: var(--sp-5); --pad-r: var(-
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-auto-rows: minmax(132px, auto);
         grid-template-areas: "tier battle" "soon soon";
-    }
+ }
 }
 @media (max-width: 760px) {
     /* the sidebar becomes a row of chips above the main area, that scrolls sideways */

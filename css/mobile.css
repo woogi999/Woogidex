@@ -20,7 +20,7 @@
         border-radius: 50%;
         background: color-mix(in srgb, var(--bg-card) 90%, transparent);
         color: var(--text-secondary);
-    }
+ }
     /* closed: only the toggle */
     .collection-card .card-actions:not(.open) > :not(.card-actions-toggle) { display: none !important; }
 
@@ -32,7 +32,7 @@
         padding: 0;
         flex-direction: row;
         opacity: 1;
-    }
+ }
     .collection-grid:not(.collection-list) .collection-card .card-actions.open {
         top: 0; left: 0; right: 0;
         aspect-ratio: 1;
@@ -42,11 +42,11 @@
         gap: 6px;
         border-radius: calc(var(--card-r) - 1px) calc(var(--card-r) - 1px) 0 0;
         background: color-mix(in srgb, var(--bg-card) 86%, transparent);
-    }
+ }
     .collection-card .card-actions.open button:not(.card-actions-toggle),
     .collection-card .card-actions.open .collection-card-export-wrap {
         width: 34px; height: 34px; flex: 0 0 34px;
-    }
+ }
     .collection-card .card-actions.open .collection-card-export-wrap > button { width: 100%; height: 100%; }
     .collection-card .card-actions.open button svg { width: 15px; height: 15px; }
     .collection-card.actions-open { z-index: 300; }
@@ -57,7 +57,7 @@
     .collection-card .card-actions.open .collection-card-export-menu {
         position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
         min-width: 220px; z-index: 1000;
-    }
+ }
 }
 
 /* the setting to always show them keeps its old meaning on touch too: the
@@ -67,7 +67,7 @@
     html.always-show-card-actions .collection-card .card-actions > :not(.card-actions-toggle) { display: flex !important; }
     html.always-show-card-actions .collection-grid:not(.collection-list) .collection-card .card-actions {
         right: 6px; flex-wrap: wrap; gap: 4px;
-    }
+ }
 }
 
 /* ==================== phones ==================== */
@@ -77,7 +77,7 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
         padding-right: 0;
-    }
+ }
     .collection-grid:not(.collection-list) .collection-card .card-art { padding: 6px; }
     .collection-grid:not(.collection-list) .collection-card .card-body { gap: 2px; padding: 6px 7px 8px; }
     .collection-grid:not(.collection-list) .collection-card .card-name { font-size: 12.5px; }
@@ -90,10 +90,10 @@
         min-width: 0; flex: 1 1 0; padding: 1px 3px;
         font-size: 9px; text-align: center;
         overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
+ }
     .collection-grid:not(.collection-list) .collection-card .library-tag { flex: 0 1 auto; padding: 1px 6px; }
     .collection-grid:not(.collection-list) .collection-card .card-art .card-number { top: 5px; font-size: 10px; }
-    .collection-grid:not(.collection-list) .collection-card .card-art .library-tile-corner { font-size: 8.5px; letter-spacing: .03em; }
+    .collection-grid:not(.collection-list) .collection-card .card-art .library-tile-corner { font-size: 8.5px; }
     .collection-grid:not(.collection-list) .vanilla-card-tag { left: 5px; bottom: 5px; padding: 1px 6px; font-size: 8.5px; }
     .collection-grid:not(.collection-list) .library-tile-desc { font-size: 10px; }
     .collection-grid:not(.collection-list) .folder-card-art svg { width: 36px !important; height: 36px !important; }
@@ -139,7 +139,7 @@
         overflow-x: auto;
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
-    }
+ }
     .tabs::-webkit-scrollbar { display: none; }
     /* justified: the tabs share the width; a strip too long for the screen still scrolls */
     .tabs .tab { flex: 1 0 auto !important; white-space: nowrap; }

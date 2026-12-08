@@ -61,7 +61,7 @@
 }
 .collection-card .card-meta-row { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; }
 .collection-card .card-bst { font-family: var(--font-sans); font-size: 11px; font-weight: 700; color: var(--text-secondary); }
-.collection-card .card-bst em { font-style: normal; font-size: 9px; letter-spacing: .06em; color: var(--text-muted); margin-right: 3px; }
+.collection-card .card-bst em { font-style: normal; font-size: 9px; color: var(--text-muted); margin-right: 3px; }
 .collection-card .card-date { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .collection-card .card-date::before { content: "·"; margin-right: var(--sp-2); }
 .collection-card .card-types { display: flex; gap: var(--sp-1); flex-wrap: wrap; margin-top: 4px; }
@@ -312,7 +312,7 @@ body.card-dragging .region-row { transition: background-color var(--dur-fast) ea
     display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 999px;
     background: color-mix(in srgb, var(--status) 12%, var(--bg-card)); color: var(--status);
     border: 1px solid color-mix(in srgb, var(--status) 30%, transparent);
-    font: 700 10.5px var(--font-sans); letter-spacing: .02em; white-space: nowrap;
+    font: 700 10.5px var(--font-sans); white-space: nowrap;
 }
 .collection-card .card-art > .status-badge { position: absolute; top: 7px; left: 7px; z-index: 2; }
 .status-badge .status-icon { flex: 0 0 auto; }
@@ -427,7 +427,7 @@ body.card-dragging .region-row { transition: background-color var(--dur-fast) ea
 
 /* a number and its label, stacked: Showdown's stat cells */
 .dex-table td.col-stat { text-align: center; font-size: 12.5px; line-height: 1.15; }
-.dex-table td.col-stat em { display: block; font: 600 9px var(--font-sans); font-style: normal; letter-spacing: .02em; color: var(--text-muted); white-space: nowrap; }
+.dex-table td.col-stat em { display: block; font: 600 9px var(--font-sans); font-style: normal; color: var(--text-muted); white-space: nowrap; }
 .dex-table td.col-bst { font-weight: 800; }
 
 .dex-table .col-desc { white-space: normal; }

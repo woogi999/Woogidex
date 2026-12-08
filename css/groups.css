@@ -9,7 +9,7 @@
 
 /* ---- the list ---- */
 .groups-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; }
-.groups-head h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; }
+.groups-head h2 { font-size: 24px; font-weight: 800; }
 .groups-head p { margin-top: 2px; color: var(--text-secondary); font-size: 14px; }
 .groups-search { width: 100%; max-width: 420px; }
 .groups-section { display: flex; flex-direction: column; gap: var(--sp-2); }
@@ -85,7 +85,7 @@
 }
 .group-head { display: flex; align-items: flex-end; gap: var(--sp-4); padding: 0 var(--sp-4); margin-top: -46px; flex-wrap: wrap; }
 .group-head-text { flex: 1; min-width: 200px; padding-bottom: 4px; }
-.group-head-text h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; }
+.group-head-text h1 { font-size: 26px; font-weight: 800; }
 .group-head-text p { display: inline-flex; align-items: center; gap: 5px; margin-top: 2px; color: var(--text-secondary); font-size: 13px; }
 .group-head-actions { display: flex; align-items: center; gap: var(--sp-2); padding-bottom: 6px; }
 .group-tabs { margin-bottom: 0; }

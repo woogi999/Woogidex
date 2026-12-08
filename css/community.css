@@ -59,7 +59,7 @@
     color: var(--text-secondary);
     font-size: 9px;
     font-weight: 700;
-    letter-spacing: .02em;
+ 
 }
 
 .mon-detail-comments-heading { margin: 4px 0 10px; font-size: 14px; }
@@ -401,7 +401,7 @@ button.community-detail-stat:focus-visible {
     .hub-nav-list {
         flex-direction: row; gap: var(--sp-1); overflow-x: auto; scrollbar-width: none;
         min-width: 0; flex: 1;
-    }
+ }
     .hub-nav-list::-webkit-scrollbar { display: none; }
     /* justified: the chips share the row's width (a row too long for the screen still scrolls) */
     .hub-nav-item { flex: 1 0 auto; justify-content: center; height: 36px; padding: 0 var(--sp-3); border-radius: var(--ctl-r); }
