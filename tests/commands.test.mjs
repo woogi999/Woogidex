@@ -24,7 +24,8 @@ const dex = {
     moves: [
         { id: 'earthquake', name: 'Earthquake', type: 'Ground', category: 'Physical', basePower: 100, accuracy: 100 },
         { id: 'surf', name: 'Surf', type: 'Water', category: 'Special', basePower: 90, accuracy: 100 },
-        { id: 'recover', name: 'Recover', type: 'Normal', category: 'Status', basePower: 0, accuracy: true }
+        { id: 'recover', name: 'Recover', type: 'Normal', category: 'Status', basePower: 0, accuracy: true },
+        { id: 'freezedry', name: 'Freeze-Dry', type: 'Ice', category: 'Special', basePower: 70, accuracy: 100 }
     ],
     abilities: [{ id: 'regenerator', name: 'Regenerator' }, { id: 'drizzle', name: 'Drizzle' }],
     items: [{ id: 'leftovers', name: 'Leftovers', desc: 'Heals a little each turn.' }],
@@ -78,6 +79,22 @@ test('/weakness and /coverage', () => {
     const c = runCommand(dex, cmd('coverage'), 'ground, ice');
     assert.match(c.lines[0], /Super effective on \d+: .*Fire.*Grass/);
     assert.match(runCommand(dex, cmd('weakness'), 'notatype').error, /Name a Pokémon/);
+});
+
+test('/weakness takes abilities, /coverage takes moves and abilities', () => {
+    const w = runCommand(dex, cmd('weakness'), 'water/flying, volt absorb');
+    assert.equal(w.head, 'Water/Flying with Volt Absorb');
+    assert.ok(w.typeGroups.some(g => g.label === 'Immune' && g.types.includes('Electric') && g.types.includes('Ground')));
+    assert.ok(!w.typeGroups.some(g => g.label === 'Weak ×4'));
+    const f = runCommand(dex, cmd('weakness'), 'garchomp, filter');
+    assert.ok(f.lines.includes('Weak ×3: Ice'));
+    assert.match(runCommand(dex, cmd('weakness'), 'toxapex, regenerator').note, /Regenerator does not change/);
+    const fd = runCommand(dex, cmd('coverage'), 'freeze-dry');
+    assert.ok(fd.typeGroups[0].types.includes('Water'));
+    const tl = runCommand(dex, cmd('coverage'), 'fire, tinted lens');
+    assert.ok(tl.typeGroups.find(g => g.label.startsWith('Neutral')).types.includes('Water'));
+    assert.ok(runCommand(dex, cmd('coverage'), 'normal, refrigerate').typeGroups[0].types.includes('Dragon'));
+    assert.match(runCommand(dex, cmd('coverage'), 'banana').error, /not a type, move or ability/);
 });
 
 test('/learn, /dt, /randpoke, /bulk', () => {

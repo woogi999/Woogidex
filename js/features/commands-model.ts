@@ -3,8 +3,8 @@
 //   /ms fire, physical, bp > 80       move search (js/features/move-query.ts)
 //   /ds water, spe > 100, ability:x   dex search over Showdown's dex and your Fakémon
 //   /dt garchomp                      data for a Pokémon, move, ability, item or type
-//   /weakness ground/flying           what hits a type pair (or a Pokémon) hard
-//   /coverage fire, water             what a set of attacking types hits
+//   /weakness ground/flying, levitate what hits a type pair (or a Pokémon) hard, with an ability
+//   /coverage fire, freeze-dry        what a set of attacking types, moves and abilities hits
 //   /learn garchomp, earthquake       whether it learns the move
 //   /randpoke 3                       random Pokémon
 //   /calc 252+ Atk Choice Band garchomp earthquake vs 252 HP / 4 Def toxapex   a damage range
@@ -76,8 +76,8 @@ export const COMMANDS: CommandDef[] = [
     { name: 'ms', aliases: ['movesearch'], usage: '/ms fire, physical, bp > 80', help: 'Search moves, like Showdown\'s /ms.' },
     { name: 'ds', aliases: ['dexsearch'], usage: '/ds water, spe > 100', help: 'Search Pokémon and your Fakémon by type, ability, move or stat.' },
     { name: 'dt', aliases: ['data'], usage: '/dt garchomp', help: 'Data for a Pokémon, move, ability, item or type.' },
-    { name: 'weakness', aliases: ['weak'], usage: '/weakness ground/flying', help: 'What a type pair or a Pokémon is weak and resistant to.' },
-    { name: 'coverage', aliases: ['cover'], usage: '/coverage fire, water', help: 'What a set of attacking types hits super effectively.' },
+    { name: 'weakness', aliases: ['weak'], usage: '/weakness water/flying, volt absorb', help: 'What a type pair or a Pokémon is weak and resistant to. Add an ability like Levitate or Volt Absorb.' },
+    { name: 'coverage', aliases: ['cover'], usage: '/coverage ice, freeze-dry', help: 'What a set of attacking types or moves hits super effectively. Moves like Freeze-Dry and abilities like Tinted Lens count.' },
     { name: 'learn', aliases: ['learnset'], usage: '/learn garchomp, earthquake', help: 'Whether a Pokémon learns a move.' },
     { name: 'randpoke', aliases: ['randompokemon'], usage: '/randpoke 3', help: 'Random Pokémon.' },
     { name: 'calc', aliases: ['damage', 'calculate'], usage: '/calc 252+ Atk garchomp earthquake vs toxapex', help: 'A damage range, written like Showdown\'s calc (EVs and nature, then items and abilities, then the Pokémon), or plain math like /calc (2 + 3) ^ 2.' },
@@ -178,25 +178,112 @@ function typesOf(dex: Dex, args: string): { types: string[]; label: string } | n
     return { types: parts as string[], label: parts.join('/') };
 }
 
+// Abilities that change what hurts their holder: attacking type, multiplier -> new multiplier.
+type DefRule = (attack: string, x: number) => number;
+const typeImmune = (...types: string[]): DefRule => (a, x) => types.includes(a) ? 0 : x;
+const DEF_ABILITIES: Record<string, { name: string; rule: DefRule }> = {
+    levitate: { name: 'Levitate', rule: typeImmune('Ground') },
+    eartheater: { name: 'Earth Eater', rule: typeImmune('Ground') },
+    voltabsorb: { name: 'Volt Absorb', rule: typeImmune('Electric') },
+    lightningrod: { name: 'Lightning Rod', rule: typeImmune('Electric') },
+    motordrive: { name: 'Motor Drive', rule: typeImmune('Electric') },
+    waterabsorb: { name: 'Water Absorb', rule: typeImmune('Water') },
+    stormdrain: { name: 'Storm Drain', rule: typeImmune('Water') },
+    dryskin: { name: 'Dry Skin', rule: (a, x) => a === 'Water' ? 0 : a === 'Fire' ? x * 1.25 : x },
+    flashfire: { name: 'Flash Fire', rule: typeImmune('Fire') },
+    wellbakedbody: { name: 'Well-Baked Body', rule: typeImmune('Fire') },
+    sapsipper: { name: 'Sap Sipper', rule: typeImmune('Grass') },
+    thickfat: { name: 'Thick Fat', rule: (a, x) => a === 'Fire' || a === 'Ice' ? x / 2 : x },
+    heatproof: { name: 'Heatproof', rule: (a, x) => a === 'Fire' ? x / 2 : x },
+    waterbubble: { name: 'Water Bubble', rule: (a, x) => a === 'Fire' ? x / 2 : x },
+    purifyingsalt: { name: 'Purifying Salt', rule: (a, x) => a === 'Ghost' ? x / 2 : x },
+    fluffy: { name: 'Fluffy', rule: (a, x) => a === 'Fire' ? x * 2 : x },
+    filter: { name: 'Filter', rule: (_a, x) => x > 1 ? x * 0.75 : x },
+    solidrock: { name: 'Solid Rock', rule: (_a, x) => x > 1 ? x * 0.75 : x },
+    prismarmor: { name: 'Prism Armor', rule: (_a, x) => x > 1 ? x * 0.75 : x },
+    wonderguard: { name: 'Wonder Guard', rule: (_a, x) => x > 1 ? x : 0 }
+};
+
+// Abilities that change what their holder's attacks hit.
+type AtkRule = { name: string; retype?: (t: string) => string; rule?: (attack: string, defend: string, x: number) => number };
+const ATK_ABILITIES: Record<string, AtkRule> = {
+    scrappy: { name: 'Scrappy', rule: (a, d, x) => d === 'Ghost' && (a === 'Normal' || a === 'Fighting') ? 1 : x },
+    mindseye: { name: 'Mind\'s Eye', rule: (a, d, x) => d === 'Ghost' && (a === 'Normal' || a === 'Fighting') ? 1 : x },
+    tintedlens: { name: 'Tinted Lens', rule: (_a, _d, x) => x > 0 && x < 1 ? x * 2 : x },
+    refrigerate: { name: 'Refrigerate', retype: t => t === 'Normal' ? 'Ice' : t },
+    pixilate: { name: 'Pixilate', retype: t => t === 'Normal' ? 'Fairy' : t },
+    aerilate: { name: 'Aerilate', retype: t => t === 'Normal' ? 'Flying' : t },
+    galvanize: { name: 'Galvanize', retype: t => t === 'Normal' ? 'Electric' : t },
+    normalize: { name: 'Normalize', retype: () => 'Normal' }
+};
+// Moves whose matchups differ from their type's.
+const MOVE_RULES: Record<string, (dex: Dex, attack: string, defend: string) => number> = {
+    freezedry: (dex, a, d) => d === 'Water' ? 2 : effectiveness(dex, a, [d]),
+    flyingpress: (dex, _a, d) => effectiveness(dex, 'Fighting', [d]) * effectiveness(dex, 'Flying', [d]),
+    thousandarrows: (dex, a, d) => d === 'Flying' ? 1 : effectiveness(dex, a, [d])
+};
+
+/** An ability name in the dex or the tables above, or undefined. */
+const abilityName = (dex: Dex, s: string) => {
+    const id = toId(s.replace(/^ability:/i, ''));
+    return DEF_ABILITIES[id]?.name || ATK_ABILITIES[id]?.name || dex.abilities.find(a => a.id === id || toId(a.name) === id)?.name;
+};
+const share = (x: number) => x === 0.5 ? '½' : x === 0.25 ? '¼' : fmt(x);
+
 function weakness(dex: Dex, args: string): Result {
-    const t = typesOf(dex, args);
-    if (!t) return { error: 'Name a Pokémon or one or two types, like /weakness ground/flying.' };
+    // commas between parts: a Pokémon or types, and abilities (like garchomp, rough skin)
+    const kept: string[] = [], abilities: string[] = [];
+    for (const part of args.split(',').map(s => s.trim()).filter(Boolean)) {
+        const ab = !typeName(dex, part) && !findMon(dex, part) && abilityName(dex, part);
+        if (ab) abilities.push(ab); else kept.push(part);
+    }
+    const t = typesOf(dex, kept.join('/'));
+    if (!t) return { error: 'Name a Pokémon or one or two types, and an ability if you like: /weakness ground/flying, levitate.' };
+    const rules = abilities.map(a => DEF_ABILITIES[toId(a)]?.rule).filter(Boolean) as DefRule[];
     const by = new Map<number, string[]>();
-    for (const a of dex.types) { const x = effectiveness(dex, a, t.types); by.set(x, [...(by.get(x) || []), a]); }
-    const groups: TypeGroup[] = ([[4, 'Weak ×4', 'weak'], [2, 'Weak ×2', 'weak'], [0.5, 'Resists ×½', 'resist'], [0.25, 'Resists ×¼', 'resist'], [0, 'Immune', 'immune']] as const)
-        .filter(([x]) => by.get(x)?.length).map(([x, label, tone]) => ({ label, types: by.get(x)!, tone }));
-    return { head: t.label, lines: groups.map(g => `${g.label}: ${g.types.join(', ')}`), typeGroups: groups };
+    for (const a of dex.types) {
+        const x = rules.reduce((v, r) => r(a, v), effectiveness(dex, a, t.types));
+        by.set(x, [...(by.get(x) || []), a]);
+    }
+    const groups: TypeGroup[] = [...by.keys()].filter(x => x !== 1).sort((p, q) => q - p).map(x => ({
+        label: x === 0 ? 'Immune' : x > 1 ? `Weak ×${share(x)}` : `Resists ×${share(x)}`,
+        types: by.get(x)!, tone: x === 0 ? 'immune' : x > 1 ? 'weak' : 'resist'
+    }));
+    const idle = abilities.filter(a => !DEF_ABILITIES[toId(a)]);
+    return {
+        head: t.label + (abilities.length ? ` with ${abilities.join(', ')}` : ''),
+        lines: groups.map(g => `${g.label}: ${g.types.join(', ')}`), typeGroups: groups,
+        ...(idle.length ? { note: `${idle.join(', ')} does not change type matchups.` } : {})
+    };
 }
 
 // ---- /coverage ----
 function coverage(dex: Dex, args: string): Result {
     // commas or slashes between them; a space can be inside a move's name (ice beam)
-    const attacks = args.split(/[\/,]+/).map(s => s.trim()).filter(Boolean).flatMap(s => {
-        const one = findMove(dex, s)?.type || typeName(dex, s);
-        return one ? [one] : s.split(/\s+/).map(w => findMove(dex, w)?.type || typeName(dex, w));
-    });
-    if (!attacks.length || attacks.some(a => !a)) return { error: 'Name attacking types or moves, like /coverage fire, water.' };
-    const best = (d: string) => Math.max(...(attacks as string[]).map(a => effectiveness(dex, a, [d])));
+    // an attack is a type or a move; abilities change every attack in the list
+    type Attack = { type: string; move?: string };
+    const one = (s: string): Attack | string | null => {
+        const mv = findMove(dex, s);
+        if (mv) return { type: mv.type, move: mv.id };
+        const ty = typeName(dex, s);
+        if (ty) return { type: ty };
+        return abilityName(dex, s) || null;
+    };
+    const attacks: Attack[] = [], abilities: string[] = [];
+    for (const s of args.split(/[\/,]+/).map(s => s.trim()).filter(Boolean)) {
+        const whole = one(s);
+        const got = whole ? [whole] : s.split(/\s+/).map(one);
+        if (got.some(g => !g)) return { error: `"${s}" is not a type, move or ability. Try /coverage fire, freeze-dry, tinted lens.` };
+        for (const g of got) typeof g === 'string' ? abilities.push(g) : attacks.push(g!);
+    }
+    if (!attacks.length) return { error: 'Name attacking types or moves, like /coverage fire, water.' };
+    const mods = abilities.map(a => ATK_ABILITIES[toId(a)]).filter(Boolean);
+    for (const m of mods) if (m.retype) for (const a of attacks) a.type = m.retype(a.type);
+    const hit = (a: Attack, d: string) => {
+        const base = a.move && MOVE_RULES[a.move] ? MOVE_RULES[a.move](dex, a.type, d) : effectiveness(dex, a.type, [d]);
+        return mods.reduce((x, m) => m.rule ? m.rule(a.type, d, x) : x, base);
+    };
+    const best = (d: string) => Math.max(...attacks.map(a => hit(a, d)));
     const group = (test: (x: number) => boolean) => dex.types.filter(d => test(best(d)));
     const se = group(x => x > 1), neutral = group(x => x === 1), resisted = group(x => x > 0 && x < 1), immune = group(x => x === 0);
     const typeGroups: TypeGroup[] = [
@@ -205,7 +292,12 @@ function coverage(dex: Dex, args: string): Result {
         { label: `Resisted by ${resisted.length}`, types: resisted, tone: 'resist' },
         ...(immune.length ? [{ label: 'No effect on', types: immune, tone: 'immune' as const }] : [])
     ];
-    return { head: `Coverage of ${[...new Set(attacks as string[])].join(', ')}`, typeGroups, lines: [
+    const names = attacks.map(a => a.move ? findMove(dex, a.move)!.name : a.type);
+    const idle = abilities.filter(a => !ATK_ABILITIES[toId(a)]);
+    return {
+        head: `Coverage of ${[...new Set(names)].join(', ')}${abilities.length ? ` with ${abilities.join(', ')}` : ''}`, typeGroups,
+        ...(idle.length ? { note: `${idle.join(', ')} does not change type matchups.` } : {}),
+        lines: [
         `Super effective on ${se.length}: ${se.join(', ') || 'none'}`,
         `Neutral on ${neutral.length}: ${neutral.join(', ') || 'none'}`,
         `Resisted by ${resisted.length}: ${resisted.join(', ') || 'none'}`,
