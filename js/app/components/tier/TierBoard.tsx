@@ -4,6 +4,11 @@
 // Moving an item: drag it (mouse or finger) onto a row, a cell or the plane,
 // or tap it and pick where in the side panel (keyboard and screen readers
 // use the panel too). A full pyramid row refuses more.
+//
+// With `editable`, the board edits itself: type in a row label or a column
+// head, change a row's colour with its swatch, open its menu (move, add,
+// delete), and add rows and columns with the buttons under the board. These
+// controls carry data-html2canvas-ignore, so the saved picture leaves them out.
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { api, state } from '../../../core/app.ts';
@@ -12,9 +17,58 @@ import { Icon } from '../Icon.tsx';
 import { ShieldedArt } from '../ShieldedArt.tsx';
 import { ThumbImg } from '../ThumbImg.tsx';
 import { BANNER_PRESETS } from '../profile.tsx';
+import { ColorInput } from '../ColorInput.tsx';
+import { openContextMenu } from '../ContextMenu.tsx';
 import {
-    UNRANKED, columnOf, moveMonTo, placeAt, rowCapacity, tierOf, toID, type TierList, type TierMon
+    UNRANKED, addColumn, addTier, columnOf, insertTierAfter, moveMonTo, moveTier, placeAt, removeColumn, removeTier, rowCapacity, tierOf, toID,
+    type TierList, type TierMon
 } from '../../../features/tier-lists.ts';
+
+type Tier = TierList['tiers'][number];
+
+/** A row's label. Editable: the name is a text field, with a colour swatch and a menu beside it. */
+function TierLabel({ list, t, editable, onChange, as = 'div', span }: { list: TierList; t: Tier; editable?: boolean; onChange: (next: TierList) => void; as?: 'div' | 'th'; span?: number }) {
+    const Tag = as as any;
+    const extra = as === 'th' ? { scope: 'rowgroup', rowSpan: span } : {};
+    const sd = list.kind === 'showdown' && t.sd !== t.name ? <small>{t.sd}</small> : null;
+    if (!editable) return <Tag className={as === 'th' ? 'tm-tcell-tier' : 'tm-label'} style={{ background: t.color }} {...extra}><strong>{t.name}</strong>{sd}</Tag>;
+    const i = list.tiers.findIndex(x => x.id === t.id);
+    const set = (patch: Partial<Tier>) => onChange({ ...list, tiers: list.tiers.map(x => (x.id === t.id ? { ...x, ...patch } : x)) });
+    const menu = (e: React.MouseEvent) => openContextMenu(e, {
+        title: t.name || 'Row',
+        items: [
+            { label: 'Move up', icon: 'chevron-up', disabled: i <= 0, run: () => onChange(moveTier(list, t.id, -1)) },
+            { label: 'Move down', icon: 'chevron-down', disabled: i >= list.tiers.length - 1, run: () => onChange(moveTier(list, t.id, 1)) },
+            { label: 'Add a row below', icon: 'plus', run: () => onChange(insertTierAfter(list, t.id)) },
+            'sep',
+            { label: 'Delete this row', icon: 'trash-2', danger: true, disabled: list.tiers.length <= 1, run: () => onChange(removeTier(list, t.id)) }
+        ]
+    });
+    return (
+        <Tag className={`${as === 'th' ? 'tm-tcell-tier' : 'tm-label'} is-edit`} style={{ background: t.color }} {...extra}>
+            <input className="tm-label-input" value={t.name} maxLength={24} aria-label={`Row name: ${t.name}`} size={Math.max(1, t.name.length)}
+                onChange={e => set({ name: e.target.value })} onPointerDown={e => e.stopPropagation()} />
+            {sd}
+            <span className="tm-label-tools" data-html2canvas-ignore="true">
+                <ColorInput className="tm-label-color" aria-label={`${t.name} colour`} value={t.color} onChange={c => set({ color: c })} />
+                <button type="button" className="tm-label-menu" aria-label={`${t.name} row options`} title="Row options" onClick={menu}><Icon name="ellipsis-horizontal" size={14} /></button>
+            </span>
+        </Tag>
+    );
+}
+
+/** The add buttons under an editable board. */
+function AddBar({ list, onChange, layout }: { list: TierList; onChange: (next: TierList) => void; layout: string }) {
+    const rows = layout !== 'grid' && layout !== 'quadrant';
+    const cols = layout === 'tiers' || layout === 'alignment';
+    if (!rows && !cols) return null;
+    return (
+        <div className="tm-addbar" data-html2canvas-ignore="true">
+            {rows && <button type="button" onClick={() => onChange(addTier(list, layout === 'pyramid' ? String(list.tiers.length + 1) : 'New tier'))}><Icon name="plus" size={14} />{layout === 'pyramid' ? 'Add a level' : 'Add a row'}</button>}
+            {cols && <button type="button" onClick={() => onChange(addColumn(list, `Column ${(list.columns?.length || 0) + 1}`))}><Icon name="plus" size={14} />Add a column</button>}
+        </div>
+    );
+}
 
 /** The colours a word item gets, from its name, so it stays the same everywhere. */
 const WORD_COLORS = ['#7c5cff', '#e05252', '#3aa0c0', '#3ab07a', '#e0a83a', '#b05ac0', '#4a78d0', '#e07a3a'];
@@ -71,6 +125,8 @@ export interface BoardProps {
     badge?: (id: string) => ReactNode;
     boardRef?: React.RefObject<HTMLDivElement | null>;
     hideUnranked?: boolean;
+    /** edit rows, columns and axes on the board itself */
+    editable?: boolean;
 }
 
 /** The board's own look: the background, the width and the sizes (list.look). */
@@ -86,7 +142,7 @@ export function boardStyle(list: TierList): CSSProperties {
     return style as CSSProperties;
 }
 
-export function TierBoard({ list, onChange, picked, onPick, badge, boardRef, hideUnranked = false }: BoardProps) {
+export function TierBoard({ list, onChange, picked, onPick, badge, boardRef, hideUnranked = false, editable = false }: BoardProps) {
     const own = useRef<HTMLDivElement>(null);
     const board = boardRef || own;
     const layout = list.layout || 'tiers';
@@ -175,12 +231,13 @@ export function TierBoard({ list, onChange, picked, onPick, badge, boardRef, hid
     let body: ReactNode;
     if (layout === 'quadrant') {
         const axes = list.axes || { top: '', bottom: '', left: '', right: '' };
+        const axis = (k: 'top' | 'bottom' | 'left' | 'right') => editable
+            ? <input className={`tm-axis tm-axis-input is-${k}`} value={axes[k]} maxLength={24} placeholder={`${k[0].toUpperCase()}${k.slice(1)} label`} aria-label={`${k} axis label`}
+                onChange={e => onChange({ ...list, axes: { ...axes, [k]: e.target.value } })} />
+            : <span className={`tm-axis is-${k}`}>{axes[k]}</span>;
         body = (
             <div className="tm-quadrant">
-                <span className="tm-axis is-top">{axes.top}</span>
-                <span className="tm-axis is-bottom">{axes.bottom}</span>
-                <span className="tm-axis is-left">{axes.left}</span>
-                <span className="tm-axis is-right">{axes.right}</span>
+                {axis('top')}{axis('bottom')}{axis('left')}{axis('right')}
                 <div className="tm-plane" data-plane data-drop>
                     {Object.entries(list.pos || {}).map(([id, p]) => list.mons[id] && (
                         <div key={id} className="tm-plane-spot" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}>{item(id)}</div>
@@ -193,10 +250,17 @@ export function TierBoard({ list, onChange, picked, onPick, badge, boardRef, hid
         body = (
             <div className={`tm-matrix${layout === 'alignment' ? ' is-alignment' : ''}`} style={{ ['--tm-cols' as any]: cols.length }}>
                 <div className="tm-matrix-corner" />
-                {cols.map(c => <div key={c.id} className="tm-matrix-colhead">{c.name}</div>)}
+                {cols.map(c => editable ? (
+                    <div key={c.id} className="tm-matrix-colhead is-edit">
+                        <input value={c.name} maxLength={24} aria-label={`Column name: ${c.name}`}
+                            onChange={e => onChange({ ...list, columns: cols.map(x => (x.id === c.id ? { ...x, name: e.target.value } : x)) })} />
+                        <button type="button" className="tm-col-x" data-html2canvas-ignore="true" aria-label={`Delete the ${c.name} column`} title="Delete this column"
+                            onClick={() => onChange(removeColumn(list, c.id))}><Icon name="x" size={12} /></button>
+                    </div>
+                ) : <div key={c.id} className="tm-matrix-colhead">{c.name}</div>)}
                 {list.tiers.map(t => (
                     <div key={t.id} className="tm-matrix-row">
-                        <div className="tm-label" style={{ background: t.color }}><strong>{t.name}</strong></div>
+                        <TierLabel list={list} t={t} editable={editable} onChange={onChange} />
                         {cols.map(c => (
                             <div key={c.id} className="tm-cell" data-tier={t.id} data-col={c.id} data-drop
                                 aria-label={layout === 'alignment' ? `${t.name} ${c.name}` : `${t.name}, ${c.name}`}>
@@ -211,12 +275,12 @@ export function TierBoard({ list, onChange, picked, onPick, badge, boardRef, hid
     } else if (layout === 'table') {
         // a spreadsheet for real tiering: one row for each item, grouped by tier, small icons only
         const moveTo = (id: string, tierId: string) => onChange(moveMonTo(list, id, tierId, null, null));
-        const row = (t: { id: string; name: string; color: string }, id: string, i: number, n: number) => {
+        const row = (t: Tier, id: string, i: number, n: number) => {
             const m = list.mons[id];
             if (!m) return null;
             return (
                 <tr key={id} className={`tm-trow${picked === id ? ' is-picked' : ''}`} data-tier={t.id} data-mon={id} data-drop onPointerDown={startDrag(id)}>
-                    {i === 0 && <th scope="rowgroup" rowSpan={n} className="tm-tcell-tier" style={{ background: t.color }}>{t.name}</th>}
+                    {i === 0 && <TierLabel list={list} t={t} as="th" span={n} editable={editable} onChange={onChange} />}
                     <td className="tm-tcell-n">{i + 1}</td>
                     <td className="tm-tcell-icon"><span className="tm-ticon"><ItemArt m={m} /></span></td>
                     <td className="tm-tcell-name"><button type="button" onClick={() => onPick(picked === id ? null : id)}>{m.name}</button>{m.note && <small>{m.note}</small>}</td>
@@ -240,7 +304,7 @@ export function TierBoard({ list, onChange, picked, onPick, badge, boardRef, hid
                         <tbody key={t.id}>
                             {ids.length
                                 ? ids.map((id, i) => row(t, id, i, ids.length))
-                                : <tr className="tm-trow is-empty" data-tier={t.id} data-drop><th scope="rowgroup" className="tm-tcell-tier" style={{ background: t.color }}>{t.name}</th><td colSpan={badge ? 6 : 5} className="tm-empty">Drop here, or pick a tier on a row</td></tr>}
+                                : <tr className="tm-trow is-empty" data-tier={t.id} data-drop><TierLabel list={list} t={t} as="th" span={1} editable={editable} onChange={onChange} /><td colSpan={badge ? 6 : 5} className="tm-empty">Drop here, or pick a tier on a row</td></tr>}
                         </tbody>
                     );
                 })}
@@ -272,10 +336,7 @@ export function TierBoard({ list, onChange, picked, onPick, badge, boardRef, hid
             <div className="tm-rows">
                 {list.tiers.map(t => (
                     <div key={t.id} className="tm-row" data-tier={t.id} data-drop>
-                        <div className="tm-label" style={{ background: t.color }}>
-                            <strong>{t.name}</strong>
-                            {list.kind === 'showdown' && t.sd !== t.name && <small>{t.sd}</small>}
-                        </div>
+                        <TierLabel list={list} t={t} editable={editable} onChange={onChange} />
                         <div className="tm-drop">
                             {(list.placed[t.id] || []).map(item)}
                         </div>
@@ -291,6 +352,7 @@ export function TierBoard({ list, onChange, picked, onPick, badge, boardRef, hid
             <div className="tm-board" ref={board} style={boardStyle(list)} data-layout={layout}>
                 <h2 className="tm-board-title">{list.title}</h2>
                 {body}
+                {editable && <AddBar list={list} onChange={onChange} layout={layout} />}
             </div>
         </div>
     );

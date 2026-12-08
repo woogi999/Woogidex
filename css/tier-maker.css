@@ -39,8 +39,8 @@
 .tm-results button:hover:not(:disabled), .tm-results button:focus-visible { background: var(--accent-soft); }
 .tm-results button:disabled { opacity: .5; cursor: default; }
 .tm-results small { color: var(--text-muted); }
-.tmp-tile { display: inline-flex; align-items: center; gap: 6px; }
-.tmp-tile > input { width: 140px; }
+.tmp-tile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tmp-tile > input { width: 220px; }
 .tmp-tile-colors { display: inline-flex; gap: 3px; }
 .tmp-tile-colors button { width: 18px; height: 18px; padding: 0; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
 .tmp-tile-colors button.is-on { border-color: var(--text-primary); }
@@ -246,3 +246,40 @@
 @keyframes tmp-side-in { from { opacity: 0; transform: translateX(18px); } }
 .reduce-motion .tmp-side { animation-name: fade-only; }
 @media (prefers-reduced-motion: reduce) { .tmp-side { animation-name: fade-only; } }
+
+/* ==================== editing on the board (TierBoard editable) ==================== */
+/* a row label is a text field: it looks like the label until you point at it or type */
+.tm-label.is-edit, .tm-tcell-tier.is-edit { position: relative; }
+.tm-label-input {
+    width: 100%; min-width: 0; padding: 2px 4px; border: 1px solid transparent; border-radius: 4px;
+    background: transparent; color: inherit; font: 800 17px var(--font-sans); text-align: center; text-shadow: inherit;
+}
+.tm-tcell-tier .tm-label-input { font-size: 15px; font-weight: 900; }
+.tm-label-input:hover { border-color: rgb(255 255 255 / .45); }
+.tm-label-input:focus { outline: none; border-color: #fff; background: rgb(0 0 0 / .18); }
+/* the swatch and the menu show on hover and focus, in the label's top corner */
+.tm-label-tools { position: absolute; top: 4px; right: 4px; display: flex; gap: 3px; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+.tm-label.is-edit:hover .tm-label-tools, .tm-label.is-edit:focus-within .tm-label-tools,
+.tm-tcell-tier.is-edit:hover .tm-label-tools, .tm-tcell-tier.is-edit:focus-within .tm-label-tools { opacity: 1; }
+@media (hover: none) { .tm-label-tools { opacity: 1; } }
+.tm-label-tools .color-input.tm-label-color { width: 22px; height: 22px; padding: 2px; border-color: rgb(255 255 255 / .6); background: rgb(0 0 0 / .2); }
+.tm-label-menu { width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 1px solid rgb(255 255 255 / .6); border-radius: var(--ctl-r); background: rgb(0 0 0 / .2); color: #fff; cursor: pointer; }
+.tm-label-menu:hover { background: rgb(0 0 0 / .35); }
+/* column heads */
+.tm-matrix-colhead.is-edit { position: relative; display: flex; align-items: center; padding: 2px; }
+.tm-matrix-colhead.is-edit input { flex: 1; min-width: 0; padding: 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; font: 800 13px var(--font-sans); color: var(--text-secondary); text-align: center; }
+.tm-matrix-colhead.is-edit input:hover { border-color: var(--border); }
+.tm-matrix-colhead.is-edit input:focus { outline: none; border-color: var(--accent); background: var(--bg-card); color: var(--text-primary); }
+.tm-col-x { position: absolute; top: 50%; right: 2px; translate: 0 -50%; width: 20px; height: 20px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer; opacity: 0; }
+.tm-matrix-colhead.is-edit:hover .tm-col-x, .tm-matrix-colhead.is-edit:focus-within .tm-col-x { opacity: 1; }
+.tm-col-x:hover { background: var(--bg-panel); color: var(--danger); }
+/* quadrant axes */
+.tm-axis-input { min-width: 0; padding: 4px; border: 1px dashed var(--border); border-radius: 4px; background: transparent; font: 800 13px var(--font-sans); color: var(--text-secondary); text-align: center; }
+.tm-axis-input:focus { outline: none; border-style: solid; border-color: var(--accent); color: var(--text-primary); }
+.tm-axis-input.is-left, .tm-axis-input.is-right { width: 32px; }
+/* add a row, add a column */
+.tm-addbar { display: flex; gap: 6px; margin-top: 8px; }
+.tm-addbar button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px dashed var(--border-strong); border-radius: 8px; background: transparent; color: var(--text-secondary); font: 600 13px var(--font-sans); cursor: pointer; }
+.tm-addbar button:hover { border-color: var(--accent); color: var(--accent); }
+.tm-sd-row { display: grid; grid-template-columns: minmax(0, 1fr) 100px; align-items: center; gap: 8px; }
+.tm-sd-chip { padding: 4px 8px; border-radius: 4px; color: #fff; font: 800 12px var(--font-sans); text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }

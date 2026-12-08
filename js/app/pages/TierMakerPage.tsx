@@ -168,6 +168,7 @@ function TierMaker() {
     const [query, setQuery] = useState('');
     const [tileText, setTileText] = useState('');
     const [tileColor, setTileColor] = useState(TILE_COLORS[0]);
+    const [tiling, setTiling] = useState(false);
     const [importing, setImporting] = useState(false);
     const [importBox, setImportBox] = useState('');
     const [sendTo, setSendTo] = useState(conversationId || '');
@@ -331,50 +332,19 @@ function TierMaker() {
             );
         }
         if (side === 'rows') {
+            // names, colours, order, rows and columns are edited on the board itself (TierBoard editable)
             return (
-                <section className="tm-side-section" aria-label="Rows and columns">
-                    <header><h3>{layout === 'quadrant' ? 'Axes' : 'Rows and columns'}</h3><button type="button" className="tm-x" aria-label="Close" onClick={() => setSide(null)}><Icon name="x" size={16} /></button></header>
-                    {layout === 'quadrant' ? (
-                        (['top', 'bottom', 'left', 'right'] as const).map(k => (
-                            <label key={k} className="tm-field">{k[0].toUpperCase() + k.slice(1)}
-                                <input value={list.axes?.[k] || ''} maxLength={24} onChange={e => change({ ...list, axes: { top: '', bottom: '', left: '', right: '', ...(list.axes || {}), [k]: e.target.value } })} />
-                            </label>
-                        ))
-                    ) : (
-                        <>
-                            <label className="tm-check"><input type="checkbox" checked={showdown} onChange={e => change({ ...list, kind: e.target.checked ? 'showdown' : 'fun' })} />
-                                <span>Showdown tiers<small>Each row maps to a Showdown tier, for formats-data.ts</small></span></label>
-                            {list.tiers.map((t, i) => (
-                                <div key={t.id} className="tm-row-edit">
-                                    <ColorInput aria-label={`${t.name} colour`} value={t.color} onChange={c => change({ ...list, tiers: list.tiers.map(x => x.id === t.id ? { ...x, color: c } : x) })} />
-                                    <input value={t.name} maxLength={24} aria-label="Row name" onChange={e => change({ ...list, tiers: list.tiers.map(x => x.id === t.id ? { ...x, name: e.target.value } : x) })} />
-                                    {showdown && (
-                                        <select value={t.sd} aria-label={`${t.name} on Showdown`} onChange={e => change({ ...list, tiers: list.tiers.map(x => x.id === t.id ? { ...x, sd: e.target.value } : x) })}>
-                                            {SD_TIERS.map(s => <option key={s} value={s}>{s}</option>)}
-                                        </select>
-                                    )}
-                                    <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => change(moveTier(list, t.id, -1))}><Icon name="chevron-up" size={14} /></button>
-                                    <button type="button" aria-label="Move down" disabled={i === list.tiers.length - 1} onClick={() => change(moveTier(list, t.id, 1))}><Icon name="chevron-down" size={14} /></button>
-                                    <button type="button" aria-label={`Delete ${t.name}`} disabled={list.tiers.length <= 1} onClick={() => change(removeTier(list, t.id))}><Icon name="x" size={14} /></button>
-                                </div>
-                            ))}
-                            {layout !== 'grid' && (
-                                <button type="button" className="btn btn-secondary btn-sm" onClick={() => change(addTier(list, layout === 'pyramid' ? String(list.tiers.length + 1) : 'New tier'))}><Icon name="plus" size={14} />{layout === 'pyramid' ? 'Level' : 'Row'}</button>
-                            )}
-                            {(layout === 'tiers' || layout === 'alignment') && (
-                                <>
-                                    <h4>Columns</h4>
-                                    {(list.columns || []).map(c => (
-                                        <div key={c.id} className="tm-row-edit">
-                                            <input value={c.name} maxLength={24} aria-label="Column name" onChange={e => change({ ...list, columns: list.columns!.map(x => x.id === c.id ? { ...x, name: e.target.value } : x) })} />
-                                            <button type="button" aria-label={`Delete ${c.name}`} onClick={() => change(removeColumn(list, c.id))}><Icon name="x" size={14} /></button>
-                                        </div>
-                                    ))}
-                                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => change(addColumn(list, `Column ${(list.columns?.length || 0) + 1}`))}><Icon name="plus" size={14} />Column</button>
-                                </>
-                            )}
-                        </>
-                    )}
+                <section className="tm-side-section" aria-label="Showdown tiers">
+                    <header><h3>Showdown tiers</h3><button type="button" className="tm-x" aria-label="Close" onClick={() => setSide(null)}><Icon name="x" size={16} /></button></header>
+                    <label className="tm-check"><input type="checkbox" checked={showdown} onChange={e => change({ ...list, kind: e.target.checked ? 'showdown' : 'fun' })} />
+                        <span>Use Showdown tiers<small>Each row maps to a Showdown tier, for formats-data.ts</small></span></label>
+                    {showdown && list.tiers.map(t => (
+                        <label key={t.id} className="tm-field tm-sd-row"><span className="tm-sd-chip" style={{ background: t.color }}>{t.name}</span>
+                            <select value={t.sd} aria-label={`${t.name} on Showdown`} onChange={e => change({ ...list, tiers: list.tiers.map(x => x.id === t.id ? { ...x, sd: e.target.value } : x) })}>
+                                {SD_TIERS.map(s => <option key={s} value={s}>{s}</option>)}
+                            </select>
+                        </label>
+                    ))}
                 </section>
             );
         }
@@ -461,10 +431,12 @@ function TierMaker() {
                         ))}
                     </div>
                     <span className="tmp-spacer" />
-                    <button type="button" className={`tmp-tool${side === 'templates' ? ' is-on' : ''}`} onClick={() => setSide(side === 'templates' ? null : 'templates')}><Icon name="squares-plus" size={16} />New and templates</button>
-                    <button type="button" className={`tmp-tool${side === 'rows' ? ' is-on' : ''}`} onClick={() => setSide(side === 'rows' ? null : 'rows')}><Icon name="bars-3" size={16} />{layout === 'quadrant' ? 'Axes' : 'Rows and columns'}</button>
+                    <button type="button" className={`tmp-tool${side === 'templates' ? ' is-on' : ''}`} onClick={() => setSide(side === 'templates' ? null : 'templates')}><Icon name="squares-plus" size={16} />Templates</button>
+                    {(layout === 'tiers' || layout === 'table') && (
+                        <button type="button" className={`tmp-tool${side === 'rows' ? ' is-on' : ''}`} onClick={() => setSide(side === 'rows' ? null : 'rows')}><Icon name="code-bracket" size={16} />Showdown</button>
+                    )}
                     <button type="button" className={`tmp-tool${side === 'look' ? ' is-on' : ''}`} onClick={() => setSide(side === 'look' ? null : 'look')}><Icon name="swatch" size={16} />Look</button>
-                    <button type="button" className={`tmp-tool${side === 'changes' ? ' is-on' : ''}`} onClick={() => setSide(side === 'changes' ? null : 'changes')}><Icon name="arrows-up-down" size={16} />Changes ({changes.length})</button>
+                    {list.baseline && <button type="button" className={`tmp-tool${side === 'changes' ? ' is-on' : ''}`} onClick={() => setSide(side === 'changes' ? null : 'changes')}><Icon name="arrows-up-down" size={16} />Changes ({changes.length})</button>}
                 </div>
             )}
 
@@ -487,16 +459,27 @@ function TierMaker() {
                             </div>
                         )}
                     </div>
-                    <button type="button" className="tmp-tool" onClick={() => add(collectionMons(api.getActiveRegion?.()?.id || null))}><Icon name="sparkles" size={16} />My Fakémon</button>
-                    <button type="button" className="tmp-tool" onClick={() => saveFile.current?.click()} title="Every Fakémon in a Woogidex save file (.json)"><Icon name="arrow-up-tray" size={16} />From a save</button>
+                    {/* the other ways to add items, in one menu */}
+                    <button type="button" className="tmp-tool" aria-haspopup="menu" onClick={e => openContextMenu(e, {
+                        title: 'Add',
+                        items: [
+                            { label: 'All my Fakémon', icon: 'sparkles', run: () => add(collectionMons(api.getActiveRegion?.()?.id || null)) },
+                            { label: 'From a save file', icon: 'arrow-up-tray', hint: '.json', run: () => saveFile.current?.click() },
+                            { label: 'Pictures', icon: 'photo', hint: `up to ${MAX_IMAGES}`, run: () => pictures.current?.click() },
+                            { label: 'A text tile', icon: 'document-text', run: () => setTiling(true) }
+                        ]
+                    })}><Icon name="plus" size={16} />Add<Icon name="chevron-down" size={12} /></button>
                     <input ref={saveFile} type="file" accept=".json,application/json" hidden onChange={e => { addFromSave(e.target.files?.[0]); e.target.value = ''; }} />
-                    <button type="button" className="tmp-tool" onClick={() => pictures.current?.click()} title={`Pictures from your device, up to ${MAX_IMAGES}`}><Icon name="photo" size={16} />Pictures</button>
                     <input ref={pictures} type="file" accept="image/*" multiple hidden onChange={e => { addPictures(e.target.files); e.target.value = ''; }} />
-                    <span className="tmp-tile">
-                        <input value={tileText} maxLength={40} placeholder="Text tile" aria-label="Text for a picture tile" onChange={e => setTileText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addTile(); }} />
-                        <span className="tmp-tile-colors">{TILE_COLORS.map(c => <button key={c} type="button" className={tileColor === c ? 'is-on' : ''} style={{ background: c }} aria-label={`Tile colour ${c}`} onClick={() => setTileColor(c)} />)}</span>
-                        <button type="button" className="tmp-tool" disabled={!tileText.trim()} onClick={addTile}><Icon name="plus" size={14} />Tile</button>
-                    </span>
+                </div>
+            )}
+            {!present && tiling && (
+                <div className="tmp-tile">
+                    <input value={tileText} maxLength={40} placeholder="Text for the tile" aria-label="Text for a picture tile" autoFocus onChange={e => setTileText(e.target.value)}
+                        onKeyDown={e => { if (e.key === 'Enter') addTile(); if (e.key === 'Escape') setTiling(false); }} />
+                    <span className="tmp-tile-colors">{TILE_COLORS.map(c => <button key={c} type="button" className={tileColor === c ? 'is-on' : ''} style={{ background: c }} aria-label={`Tile colour ${c}`} onClick={() => setTileColor(c)} />)}</span>
+                    <button type="button" className="btn btn-primary btn-sm" disabled={!tileText.trim()} onClick={addTile}>Add the tile</button>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTiling(false)}>Close</button>
                 </div>
             )}
             {!present && shared && <p className="tmp-note"><Icon name="information-circle" size={14} />This is your copy. What you add stays in your copy (dashed) and is left out when you send or post it.</p>}
@@ -504,7 +487,7 @@ function TierMaker() {
             <div className="tmp-body">
                 <div className="tmp-main" ref={mainArea}>
                     <TierBoard list={list} onChange={change} picked={present ? null : picked} onPick={present ? () => {} : setPicked}
-                        boardRef={board} hideUnranked={present} />
+                        boardRef={board} hideUnranked={present} editable={!present && viewing !== 'average'} />
                 </div>
                 {/* a fresh key for each panel, so each one slides in when it opens (css .tmp-side) */}
                 {!present && sidePanel && <aside key={side || 'none'} className="tmp-side">{sidePanel}</aside>}

@@ -463,6 +463,17 @@ export function removeTier(list: TierList, tierId: string): TierList {
     return { ...list, tiers: list.tiers.filter(t => t.id !== tierId), placed, updatedAt: Date.now() };
 }
 
+/** Adds a tier just after another one (the board's row menu). */
+export function insertTierAfter(list: TierList, tierId: string, name = 'New tier'): TierList {
+    const next = addTier(list, name);
+    if (next === list) return list;
+    const added = next.tiers[next.tiers.length - 1];
+    const tiers = next.tiers.slice(0, -1);
+    const at = tiers.findIndex(t => t.id === tierId);
+    tiers.splice(at < 0 ? tiers.length : at + 1, 0, added);
+    return { ...next, tiers };
+}
+
 export function moveTier(list: TierList, tierId: string, by: -1 | 1): TierList {
     const i = list.tiers.findIndex(t => t.id === tierId), j = i + by;
     if (i < 0 || j < 0 || j >= list.tiers.length) return list;
