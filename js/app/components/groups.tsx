@@ -12,6 +12,7 @@ import { ShieldedArt } from './ShieldedArt.tsx';
 import { cropThen } from '../dialogs/cropImage.tsx';
 import { FeedCard, FeedSkeleton, PostComposer, timeAgo } from './feed.tsx';
 import { SkeletonRows } from './Skeleton.tsx';
+import { HelpTip } from './HelpTip.tsx';
 import { staggerIn } from '../../core/motion.ts';
 import { useSlide } from '../hooks.ts';
 import type { Group, GroupDraft, GroupTab, GroupSort, GroupRoleRow, Member, MemberAction, ToolboxItem, ToolboxMode } from '../../features/groups.ts';
@@ -329,8 +330,7 @@ function ChatLink({ group }: { group: Group }) {
     const current = (api.messagingState?.().conversations || []).find((c: any) => c.id === chat);
     return (
         <section className="groups-chat-link">
-            <h3>Group chat</h3>
-            <p className="groups-help">Connect a group chat, and members can join it from the group page. Anyone who leaves the group leaves the chat too. Messages stay end-to-end encrypted.</p>
+            <h3>Group chat<HelpTip label="About the group chat"><p>Connect one of your group chats. Members can then join it from the group page.</p><p>A member who leaves the group also leaves the chat. Messages stay end-to-end encrypted.</p></HelpTip></h3>
             {chat ? (
                 <div className="groups-chat-row">
                     <span><Icon name="chat-bubble-left-right" size={16} /> {current ? api.conversationTitle?.(current) : 'A connected chat'}</span>
@@ -379,6 +379,7 @@ function GroupToolbox({ group }: { group: Group }) {
                                     <option value="curated">One list, made by its makers</option>
                                     <option value="everyone">Everyone ranks, see the average</option>
                                 </select>
+                                <HelpTip label="About the two kinds of list"><p><strong>One list:</strong> the members with Toolbox rights make one list together.</p><p><strong>Everyone ranks:</strong> each member ranks a copy, and the group sees the average.</p></HelpTip>
                                 <button type="button" className="btn btn-primary btn-sm" onClick={() => openTierMaker(newTierList(`${group.name} tiers`), null, false, ctx(null))}>
                                     <Icon name="plus" size={14} /> New
                                 </button>
@@ -423,8 +424,7 @@ function RolesEditor({ group }: { group: Group }) {
     if (!r) return null;
     return (
         <section className="groups-roles">
-            <h3>Roles</h3>
-            <p className="groups-help">The owner can do everything, and moderators everything but roles. Make your own roles for the rest, like Tier leader or Event host. The “everyone” role sets what every member may do.</p>
+            <h3>Roles<HelpTip label="About roles"><p>The owner can do everything. Moderators can do everything but change roles.</p><p>Make your own roles for the rest, like Tier leader or Event host. The “everyone” role sets what every member can do.</p></HelpTip></h3>
             {r.items.map((role: GroupRoleRow) => (
                 <div key={role.id} className="groups-role-row">
                     <span className="group-role" style={role.color ? { background: `color-mix(in srgb, ${role.color} 16%, transparent)`, color: role.color } : undefined}>{role.name}</span>
@@ -690,8 +690,7 @@ function GroupArtFields({ group }: { group: Group }) {
     const clear = async (kind: 'avatar' | 'banner') => { setBusy(kind); await api.setGroupArt(group, kind, null); setBusy(''); };
     return (
         <section className="group-settings-section group-art-fields">
-            <h3>Picture and banner</h3>
-            <p className="groups-help">They show on the group page, in the group list and in the feed. PNG, JPG, WebP or GIF.</p>
+            <h3>Picture and banner<HelpTip label="About the picture and banner"><p>They show on the group page, in the group list and in the feed.</p><p>Use a PNG, JPG, WebP or GIF file.</p></HelpTip></h3>
             <div className="group-art-row">
                 <div className="group-art-slot">
                     <GroupTile group={group} size="lg" />

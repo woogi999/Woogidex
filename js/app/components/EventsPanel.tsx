@@ -753,8 +753,7 @@ function CodeBox({ ev, startOpen = false }: { ev: EventRow; startOpen?: boolean 
     }
     return (
         <form className="ev-block ev-code-box" onSubmit={redeem}>
-            <h4>Entry code</h4>
-            <p className="ev-hint">If an organizer sent you a code, it gives you more entries.</p>
+            <h4>Entry code<HelpTip label="About entry codes"><p>An organizer can send you a code. The code gives you more entries in this event.</p></HelpTip></h4>
             <div className="ev-share-field">
                 <input type="text" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="ABCD-EFGH" maxLength={32} autoComplete="off" spellCheck={false} aria-label="Entry code" />
                 <button className="btn btn-primary btn-sm" type="submit" disabled={busy || code.trim().length < 4}>Use code</button>
@@ -2177,7 +2176,7 @@ function MonRulesEditor({ rules = {}, onChange }: { rules?: MonRules; onChange: 
                             return <button key={p} type="button" className={`ev-chip${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => update({ require: toggle(rules.require, p) })}>{words.replace(/^an? /, '')}</button>;
                         })}
                     </div></div>
-                <div className="ev-q-rule-row"><span className="ev-q-sub">Evolution line</span>
+                <div className="ev-q-rule-row"><span className="ev-q-sub">Evolution line{rules.maxLine !== 1 && <HelpTip label="About evolution line rules"><p>Megas and other forms count toward the number.</p><p>The type and base stat total rules apply to the final evolution. All other rules apply to each Fakémon in the line.</p></HelpTip>}</span>
                     <div className="ev-criterion-row">
                         <label className="ev-inline-select">Fakémon in the line
                             <select value={rules.maxLine ?? ''} onChange={e => update({ maxLine: e.target.value === '' ? undefined : Number(e.target.value) })}>
@@ -2194,9 +2193,8 @@ function MonRulesEditor({ rules = {}, onChange }: { rules?: MonRules; onChange: 
                     {rules.maxLine !== 1 && <div className="ev-q-flags">
                         <label><input type="checkbox" checked={!!rules.noForms} onChange={e => update({ noForms: e.target.checked || undefined })} />No Megas or other forms</label>
                     </div>}
-                    {rules.maxLine !== 1 && <small className="ev-field-help">Megas and forms count toward the number. Type and BST rules apply to the final evolution; everything else applies to each Fakémon.</small>}
                 </div>
-                <div className="ev-q-rule-row"><span className="ev-q-sub">Custom content <span className="ev-optional">{rules.maxLine === 1 ? '' : '(counted once across the line)'}</span></span>
+                <div className="ev-q-rule-row"><span className="ev-q-sub">Custom content <span className="ev-optional">{rules.maxLine === 1 ? '' : '(counted once across the line)'}</span><HelpTip label="About custom content limits"><p>Set a limit for each kind, a limit for all kinds together, or both.</p><p>For example: up to 1 custom ability and 1 custom move. Or: up to 2 custom things of any kind.</p></HelpTip></span>
                     <div className="ev-criterion-row">
                         <label className="ev-inline-select">Custom types
                             <select value={rules.noCustomTypes ? 'none' : 'any'} onChange={e => update({ noCustomTypes: e.target.value === 'none' || undefined })}>
@@ -2218,7 +2216,6 @@ function MonRulesEditor({ rules = {}, onChange }: { rules?: MonRules; onChange: 
                                 {upTo(10).map(n => <option key={n} value={n}>Up to {n}</option>)}
                             </select></label>
                     </div>
-                    <small className="ev-field-help">For example: up to 1 custom ability and 1 custom move, or up to 2 custom things of any kind in all.</small>
                 </div>
                 <div className="ev-q-rule-row"><span className="ev-q-sub">Base stat total</span>
                     <div className="ev-criterion-row">
@@ -3261,8 +3258,7 @@ function ExtraEntries({ ev, d }: { ev: EventRow; d: Detail }) {
     }
     return (
         <section className="ev-block">
-            <h3>Entries for specific people</h3>
-            <p className="ev-hint">Everyone gets {plural(ev.max_entries_per_user, 'entry', 'entries')}. Give someone a different number here.</p>
+            <h3>Entries for specific people<HelpTip label="About entries for specific people"><p>Everyone gets {plural(ev.max_entries_per_user, 'entry', 'entries')}. Give one person a different number here.</p></HelpTip></h3>
             {d.limits.length > 0 && (
                 <ul className="ev-team">
                     {d.limits.map(l => {
@@ -3301,8 +3297,7 @@ function EntryCodes({ ev, d }: { ev: EventRow; d: Detail }) {
     }
     return (
         <section className="ev-block">
-            <h3>Entry codes</h3>
-            <p className="ev-hint">Make a code and send it to the people you choose. Whoever redeems it on the event page can send that many entries.</p>
+            <h3>Entry codes<HelpTip label="About entry codes"><p>Make a code and send it to the people you choose.</p><p>A person who uses the code on the event page can send that many entries.</p></HelpTip></h3>
             {d.codes.length > 0 && (
                 <ul className="ev-team">
                     {d.codes.map((c: EventCode) => (

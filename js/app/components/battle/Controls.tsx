@@ -7,6 +7,7 @@ import { canSelectMove, STRUGGLE, STRUGGLE_INDEX } from '../../../battle/engine/
 import { controlsView, hpPercent, hpTone, switchOptions } from '../../../battle/ui/controls-model.ts';
 import { leadOpponentMembers, memberFace, myLeadMembers } from '../../../battle/ui/battle-ui.ts';
 import { Icon } from '../Icon.tsx';
+import { HelpTip } from '../HelpTip.tsx';
 
 function Waiting({ children }: { children: string }) {
     return <div className="ps-anim-wait"><Icon name="loader" /> <span>{children}</span></div>;
@@ -125,10 +126,9 @@ function LeadPane({ ui }: { ui: any }) {
     return (
         <div className="battle-lead-screen">
             <div className="battle-section-head">
-                <h3><Icon name="swords" /> Choose your lead</h3>
+                <h3><Icon name="swords" /> Choose your lead<HelpTip label="About the lead"><p>Your lead is the Pokémon that starts the battle at the front.</p><p>Click a Pokémon, then start the battle. The <strong>Lead</strong> label shows your pick.</p></HelpTip></h3>
                 <button className="btn btn-secondary btn-sm" type="button" onClick={() => api.cancelLeadPick()}><Icon name="x" /> Cancel</button>
             </div>
-            <p className="battle-lead-hint">Who starts at the front? Click a Pokémon, then start the battle. Your pick is highlighted on the left.</p>
             <div className="battle-lead-grid">
                 {mine.map((m: any, i: number) => {
                     const face = memberFace(m);

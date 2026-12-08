@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { api, state } from '../../core/app.ts';
 import { registerDialog, openDialog, type DialogProps } from '../dialogs.tsx';
 import { Modal } from '../components/Modal.tsx';
+import { HelpTip } from '../components/HelpTip.tsx';
 import { regionById } from '../../features/regions.ts';
 import {
     GENS, UNIVERSAL_BY_GEN, WOOGIDEX_LIST, globalUniversal, movesOf, regionUniversal, saveUniversal, universalSummary,
@@ -36,13 +37,19 @@ function UniversalMovesDialog({ regionId = null, close }: DialogProps<{ regionId
     const fill = (ids: string[]) => setPicked(new Set(ids));
     return (
         <Modal onClose={close} title={region ? `Universal moves in ${region.name}` : 'Universal moves'} className="region-picker-modal universal-modal" labelledBy="universal-title">
-            <p className="region-details-help">
-                {region
-                    ? `The moves Browse Moves offers as universal for Fakémon in ${region.name}. They go in as TMs.`
-                    : 'The moves Browse Moves offers as universal, for every Fakémon outside a region with its own list. They go in as TMs.'}
-            </p>
-            <div className="seg universal-modes" role="group" aria-label="Where the list comes from">
-                {modes.map(m => <button key={m} type="button" className={`seg-btn${mode === m ? ' on' : ''}`} aria-pressed={mode === m} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>)}
+            <div className="form-group universal-source">
+                <label id="universal-source">Where the list comes from<HelpTip label="About universal moves">
+                    <p>{region
+                        ? `Browse Moves shows these moves as universal for the Fakémon in ${region.name}. They go in as TMs.`
+                        : 'Browse Moves shows these moves as universal for every Fakémon outside a region with its own list. They go in as TMs.'}</p>
+                    {region && <p><strong>Global list:</strong> use the same list as everywhere else.</p>}
+                    {!region && <p><strong>Woogidex's list:</strong> the default list of the site.</p>}
+                    <p><strong>A generation:</strong> the universal TMs of one main-game generation.</p>
+                    <p><strong>Choose:</strong> tick the moves yourself.</p>
+                </HelpTip></label>
+                <div className="seg universal-modes" role="group" aria-labelledby="universal-source">
+                    {modes.map(m => <button key={m} type="button" className={`seg-btn${mode === m ? ' on' : ''}`} aria-pressed={mode === m} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>)}
+                </div>
             </div>
             {mode === 'gen' && (
                 <div className="form-group universal-gen">

@@ -9,6 +9,7 @@ import { evoBadgeLabel } from '../../features/community-feed-model.ts';
 import { Avatar } from './Avatar.tsx';
 import { BadgeRow } from './Badge.tsx';
 import { Icon } from './Icon.tsx';
+import { HelpTip } from './HelpTip.tsx';
 import { Link, insideControl, monPath } from './Link.tsx';
 import { EmojiInput, RichText } from './EmojiInput.tsx';
 import { CommentThread, ReactionSummary, timeAgo } from './comments.tsx';
@@ -603,7 +604,7 @@ function PickPostMons({ close, selected, onDone }: DialogProps<{ selected: any[]
     const list = (mine || []).filter(m => !query || String(m.name || '').toLowerCase().includes(query.toLowerCase()));
     return (
         <Modal onClose={close} title="Show off your Fakémon" className="pick-post-mons">
-            <p className="field-hint">Pick from what you've published to the hub (up to 12). Haven't published one yet? Publish it from your collection first.</p>
+            <p className="field-hint">Pick up to 12 of your published Fakémon.<HelpTip label="About this list"><p>Only the Fakémon that you published to the Community Hub show here.</p><p>To add another one, publish it from My Collection first.</p></HelpTip></p>
             <input type="search" placeholder="Find one…" value={query} onChange={e => setQuery(e.target.value)} />
             <div className="pick-post-mons-grid">
                 {mine === null ? <SkeletonRows count={3} avatar />

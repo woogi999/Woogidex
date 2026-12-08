@@ -15,6 +15,7 @@ import { api, state } from '../../core/app.ts';
 import { useStore } from '../store.ts';
 import { Icon } from '../components/Icon.tsx';
 import { Link } from '../components/Link.tsx';
+import { HelpTip } from '../components/HelpTip.tsx';
 import { loadHtml2canvas } from '../../core/vendor.ts';
 import { confirmDialog } from '../../core/confirm-dialog.ts';
 import { BANNER_PRESETS } from '../components/profile.tsx';
@@ -407,7 +408,7 @@ function TierMaker() {
         if (side === 'changes') {
             return (
                 <section className="tm-side-section" aria-label="Changes">
-                    <header><h3>Changes</h3><button type="button" className="tm-x" aria-label="Close" onClick={() => setSide(null)}><Icon name="x" size={16} /></button></header>
+                    <header><h3>Changes<HelpTip label="About changes"><p>The list shows what moved since you opened a list from a chat, a group or a post, or since you last sent it.</p><p>An up or down arrow shows the direction of each move.</p></HelpTip></h3><button type="button" className="tm-x" aria-label="Close" onClick={() => setSide(null)}><Icon name="x" size={16} /></button></header>
                     {!list.baseline ? <small className="tm-side-help">Changes show once you open a list someone sent, or send one yourself.</small>
                         : changes.length ? <ul className="tm-changes">{changes.map((l, i) => <li key={i}>{l}</li>)}</ul>
                             : <small className="tm-side-help">Nothing moved yet.</small>}
@@ -422,8 +423,7 @@ function TierMaker() {
                     <div className="tm-starts">
                         {STARTS.map(s => <button key={s.key} type="button" onClick={() => startFresh(s.key)}><strong>{s.label}</strong><small>{s.hint}</small></button>)}
                     </div>
-                    <h4>Your templates</h4>
-                    <small className="tm-side-help">Private, on this device. A template keeps the rows and the items, with nothing placed.</small>
+                    <h4>Your templates<HelpTip label="About templates"><p>Your templates stay private, on this device.</p><p>A template keeps the rows and the items, with nothing placed. <strong>Single-use</strong> opens a list that does not save, for a picture to download.</p></HelpTip></h4>
                     {templates.map(t => (
                         <div key={t.id} className="tm-template">
                             <button type="button" onClick={() => { setList(fromTemplate(t)); setHistory([]); setDirty(false); }}><strong>{t.title}</strong><small>{Object.keys(t.mons).length} items</small></button>
