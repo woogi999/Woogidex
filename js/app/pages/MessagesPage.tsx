@@ -276,6 +276,7 @@ function SystemLine({ msg, byId }: { msg: ChatMessage; byId: Map<string, ChatMem
     else if (ev.event === 'added') text = `${name(ev.by)} added ${(ev.users || []).map(name).join(', ')}`;
     else if (ev.event === 'left') text = `${name(ev.user)} left`;
     else if (ev.event === 'removed') text = `${name(ev.by)} removed ${name(ev.user)}`;
+    else if (ev.event === 'owner') text = `${name(ev.by)} made ${name(ev.user)} the owner`;
     if (!text) return null;
     return <div className="chat-system">{text}</div>;
 }
@@ -625,6 +626,9 @@ function ChatInfo({ convo, onClose }: { convo: Conversation; onClose: () => void
                             <Avatar userId={x.id} url={x.avatar_url} name={x.display_name || x.username} className="feed-avatar feed-avatar-sm" />
                             <span>{x.display_name || x.username}{x.id === me && ' (you)'}{x.role === 'owner' && convo.kind === 'group' && <small className="chat-owner"> · owner</small>}</span>
                         </Link>
+                        {convo.kind === 'group' && isOwner && x.id !== me && (
+                            <button type="button" className="chat-icon-btn" title="Make owner" aria-label={`Make ${x.display_name || x.username} the owner`} onClick={() => api.transferGroupChat(convo.id, x.id, x.display_name || x.username)}><Icon name="star" size={16} /></button>
+                        )}
                         {convo.kind === 'group' && isOwner && x.id !== me && (
                             <button type="button" className="chat-icon-btn" title="Remove from group" aria-label={`Remove ${x.display_name || x.username}`} onClick={() => api.removeGroupMember(convo.id, x.id, x.display_name || x.username)}><Icon name="user-minus" size={16} /></button>
                         )}

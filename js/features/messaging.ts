@@ -398,6 +398,22 @@ export async function removeGroupMember(conversationId: string, userId: string, 
     }
 }
 
+/** The owner hands a group chat to another member, and stays in it as a member. */
+export async function transferGroupChat(conversationId: string, userId: string, name = 'them'): Promise<boolean> {
+    if (!await confirmDialog({ title: `Make ${name} the owner?`, message: 'They can then add and remove people, and you become a member.', confirmLabel: 'Make owner' })) return false;
+    try {
+        const client = await api.getClient();
+        const { error } = await client.rpc('transfer_group_chat', { p_conversation: conversationId, p_user: userId });
+        if (error) throw error;
+        await loadConversations();
+        await refreshThread(conversationId);
+        return true;
+    } catch (e: any) {
+        api.showToast?.(cleanError(e) || 'Could not do that.', 'error');
+        return false;
+    }
+}
+
 export async function renameGroupChat(conversationId: string, title: string) {
     const client = await api.getClient();
     const { error } = await client.rpc('rename_group_chat', { p_conversation: conversationId, p_title: title });
