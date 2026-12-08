@@ -2,7 +2,7 @@ import { log } from './log.ts';
 import { state, api } from './app.ts';
 import { confirmDialog } from './confirm-dialog.ts';
 import { form, heightDisplay, weightDisplay } from '../editor/draft.ts';
-import { isGuideOn } from '../features/stat-guide.ts';
+import { hasGuideSettings } from '../features/stat-guide.ts';
 import type { Fakemon } from '../app/types.ts';
 
 // ==================== IndexedDB ====================
@@ -657,7 +657,7 @@ function normalizeCollections() {
                     spe: parseInt(String(form.stats.spe)) || 60
                 },
                 // only when one is on, so plain records stay as they were
-                ...(isGuideOn(form.statGuide) ? { statGuide: { ...form.statGuide } } : {}),
+                ...(hasGuideSettings(form.statGuide) ? { statGuide: { ...form.statGuide } } : {}),
                 // customId persisted so a custom ability keeps pointing at its
                 // library entry rather than relying on name, which breaks if two share one
                 abilities: state.abilities.filter(a => a.name && a.name.trim()).map(a => {

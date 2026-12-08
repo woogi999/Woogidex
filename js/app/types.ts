@@ -114,8 +114,11 @@ export interface CustomFieldsEntry { id: Id; type: 'custom-fields'; name: string
 /** A tier list template saved on this device (js/features/tier-lists.ts saveAsTemplate). */
 export interface TierTemplateEntry { id: Id; type: 'tier-template'; name: string; list: any; [extra: string]: any; }
 
-/** state.folders holds all eight, told apart by `type`. */
-export type FolderEntry = Folder | Region | CustomType | CustomCondition | UniversalMovesEntry | TierListEntry | CustomFieldsEntry | TierTemplateEntry;
+/** A stat guide preset saved on this device (js/app/dialogs/statGuide.tsx). */
+export interface StatGuidePresetEntry { id: Id; type: 'stat-guide-preset'; name: string; preset: any; [extra: string]: any; }
+
+/** state.folders holds all nine, told apart by `type`. */
+export type FolderEntry = Folder | Region | CustomType | CustomCondition | UniversalMovesEntry | TierListEntry | CustomFieldsEntry | TierTemplateEntry | StatGuidePresetEntry;
 
 export interface User {
     id: Id;

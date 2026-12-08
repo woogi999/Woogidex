@@ -6,7 +6,7 @@
 import { useRef, useState } from 'react';
 import { api } from '../../../core/app.ts';
 import { STAT_KEYS, applyStatGuide, clampBaseStat, form, formBst, parseStatLine, setForm, setStat, setStatLine, statLine, type StatKey } from '../../../editor/draft.ts';
-import { STAT_GUIDE_RULES, guideBst, isGuideOn, statAllowed } from '../../../features/stat-guide.ts';
+import { STAT_GUIDE_RULES, guideBst, hasGuideSettings, isGuideOn, statFits } from '../../../features/stat-guide.ts';
 import { openDialog } from '../../dialogs.tsx';
 import '../../dialogs/statGuide.tsx';
 import { Icon } from '../Icon.tsx';
@@ -64,7 +64,7 @@ function StatRow({ stat }: { stat: StatKey }) {
                     <div className={`editor-stat-bar-fill ${stat}`} style={{ width: pct }} />
                 </div>
                 <input type="number" id={`stat-${stat}`} className="editor-stat-input" min={1} max={255} step={1} inputMode="numeric"
-                    aria-label={`${STAT_LABEL[stat]} base stat`} value={value} aria-invalid={!statAllowed(form.statGuide.rule, value) || undefined}
+                    aria-label={`${STAT_LABEL[stat]} base stat`} value={value} aria-invalid={(isGuideOn(form.statGuide) && !statFits(form.statGuide, stat, value)) || undefined}
                     onChange={e => setStat(stat, e.target.value, false)} onBlur={() => applyStatGuide()} />
             </div>
             <span className="editor-stat-calc">{api.statAtLevel(stat)}</span>
@@ -72,19 +72,21 @@ function StatRow({ stat }: { stat: StatKey }) {
     );
 }
 
-/** Opens the stat guide. With a rule or a BST target on, it names them, because the sliders obey them. */
+/** Opens the stat guide. With a rule, a BST target or limits set, it names them (or says the guide is off), because the sliders obey them. */
 function StatGuideButton() {
     const g = form.statGuide;
     const on = isGuideOn(g);
     const rule = STAT_GUIDE_RULES.find(r => r.id === g.rule);
     const bst = guideBst(g, api.megaBaseBst?.() ?? null);
-    const summary = [g.rule !== 'none' ? rule?.label : '', bst !== null ? `BST ${bst}` : ''].filter(Boolean).join(', ');
+    const limits = Object.keys(g.limits || {}).length;
+    const summary = !hasGuideSettings(g) ? '' : g.off ? 'Off'
+        : [g.rule !== 'none' ? rule?.label : '', bst !== null ? `BST ${bst}` : '', limits ? `${limits} ${limits === 1 ? 'limit' : 'limits'}` : ''].filter(Boolean).join(', ');
     return (
         <button className={`btn btn-secondary stat-guide-open${on ? ' is-on' : ''}`} type="button" onClick={() => openDialog('stat-guide')}
-            aria-label={on ? `Stat guide: ${summary}` : 'Stat guide'}>
+            aria-label={summary ? `Stat guide: ${summary}` : 'Stat guide'}>
             <Icon name="adjustments-horizontal" size={16} />
             <span>Stat guide</span>
-            {on && <span className="stat-guide-summary">{summary}</span>}
+            {summary && <span className="stat-guide-summary">{summary}</span>}
         </button>
     );
 }
@@ -134,6 +136,7 @@ export function StatsTab({ evolutions = true }: { evolutions?: boolean } = {}) {
                 <div className="value">{formBst()}</div>
             </div>
             <BulkComparison id="bulk-comparison" />
+            <BulkComparison id="power-comparison" kind="power" />
             <div className="section-divider" />
             <div className="form-group">
                 <label htmlFor="ability-input">Abilities <span className="label-note">(up to 4)</span>

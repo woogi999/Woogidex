@@ -248,24 +248,17 @@ function resetEditor() {
         function updateBulkComparison() { notify(); }
 
         /**
-         * The maximum physical and special bulk, and the Pokemon closest to each.
-         *   stats: the base HP, Def and SpD (the open Fakemon's when not given)
-         *   skipName: a Pokemon to leave out of the match (/bulk leaves out the one it measures)
+         * Each Pokemon (and, with the setting on, each of your Fakemon) whose
+         * product of two level-100 stats is closest to the given stats'. The
+         * first stat is shared (HP for bulk, Spe for power), the second is the
+         * physical or the special one. Every stat has 252 EVs and 31 IVs, and a
+         * nature raises the second stat (the shared one has none).
          */
-        function bulkComparison(stats: { hp: number; def: number; spd: number } = form.stats, skipName = ''): null | { hpStat: number, defStat: number, spdStat: number, physBulk: number, specBulk: number, phys: any, spec: any, bulkOf: (m: any, kind: string) => number } {
+        function closestByProduct(stats: Record<string, number>, skipName: string, shared: string, physKey: string, specKey: string, natures: Record<string, string>) {
             if (!state.sdLoaded || Object.keys(state.sdPokedex).length === 0) return null;
-            // models maximum physical/special bulk: level-100 stat formula with max
-            // IVs/EVs and a beneficial nature on the defensive stat (HP has none).
-            const toBulkStat = (base, statKey) => {
-                const nature = statKey === 'def' ? 'Impish' : statKey === 'spd' ? 'Careful' : 'Hardy';
-                return calcStat(clampBaseStat(base), 252, 31, nature, statKey, 100);
-            };
-            const hpStat = toBulkStat(stats.hp, 'hp');
-            const defStat = toBulkStat(stats.def, 'def');
-            const spdStat = toBulkStat(stats.spd, 'spd');
-            const physBulk = hpStat * defStat;
-            const specBulk = hpStat * spdStat;
-
+            const at100 = (base, key) => calcStat(clampBaseStat(base), 252, 31, natures[key] || 'Hardy', key, 100);
+            const sharedStat = at100(stats[shared], shared), physStat = at100(stats[physKey], physKey), specStat = at100(stats[specKey], specKey);
+            const physValue = sharedStat * physStat, specValue = sharedStat * specStat;
             const candidates = Object.values<any>(state.sdPokedex)
                 .filter(dex => dex && dex.stats && dex.name !== skipName)
                 .map(dex => ({ ...dex, isOwnFakemon: false }));
@@ -277,22 +270,42 @@ function resetEditor() {
                     candidates.push({
                         id: `woogidex-${fakemon.id || fakemon.name}`,
                         name: fakemon.name,
-                        stats: { hp: clampBaseStat(fakemon.stats.hp ?? 60), def: clampBaseStat(fakemon.stats.def ?? 60), spd: clampBaseStat(fakemon.stats.spd ?? 60) },
+                        stats: Object.fromEntries([shared, physKey, specKey].map(k => [k, clampBaseStat(fakemon.stats?.[k] ?? 60)])),
                         isOwnFakemon: true,
                         artwork: fakemon.artwork || null
                     });
                 });
             }
+            const valueOf = (m, kind) => at100(m.stats[shared] || 0, shared) * at100(m.stats[kind === 'physical' ? physKey : specKey] || 0, kind === 'physical' ? physKey : specKey);
             let phys: any = null, physDiff = Infinity, spec: any = null, specDiff = Infinity;
             for (const dex of candidates) {
-                const dHp = toBulkStat(dex.stats.hp || 0, 'hp');
-                const pd = Math.abs(dHp * toBulkStat(dex.stats.def || 0, 'def') - physBulk);
-                const sd = Math.abs(dHp * toBulkStat(dex.stats.spd || 0, 'spd') - specBulk);
+                const pd = Math.abs(valueOf(dex, 'physical') - physValue);
+                const sd = Math.abs(valueOf(dex, 'special') - specValue);
                 if (pd < physDiff) { physDiff = pd; phys = dex; }
                 if (sd < specDiff) { specDiff = sd; spec = dex; }
             }
-            const bulkOf = (m, kind) => toBulkStat(m.stats.hp, 'hp') * (kind === 'physical' ? toBulkStat(m.stats.def, 'def') : toBulkStat(m.stats.spd, 'spd'));
-            return { hpStat, defStat, spdStat, physBulk, specBulk, phys, spec, bulkOf };
+            return { sharedStat, physStat, specStat, physValue, specValue, phys, spec, valueOf };
+        }
+
+        /**
+         * The maximum physical and special bulk (HP x Def, HP x SpD), and the Pokemon closest to each.
+         *   stats: the base HP, Def and SpD (the open Fakemon's when not given)
+         *   skipName: a Pokemon to leave out of the match (/bulk leaves out the one it measures)
+         */
+        function bulkComparison(stats: { hp: number; def: number; spd: number } = form.stats, skipName = ''): null | { hpStat: number, defStat: number, spdStat: number, physBulk: number, specBulk: number, phys: any, spec: any, bulkOf: (m: any, kind: string) => number } {
+            const r = closestByProduct(stats as any, skipName, 'hp', 'def', 'spd', { def: 'Impish', spd: 'Careful' });
+            if (!r) return null;
+            return { hpStat: r.sharedStat, defStat: r.physStat, spdStat: r.specStat, physBulk: r.physValue, specBulk: r.specValue, phys: r.phys, spec: r.spec, bulkOf: r.valueOf };
+        }
+
+        /**
+         * Bulk turned around for offense: the maximum physical and special power
+         * (Atk x Spe, SpA x Spe), and the Pokemon closest to each. Speed takes
+         * the place of HP: it is the stat every attack shares. The nature raises
+         * the attacking stat (Adamant, Modest), as it raises the defence for bulk.
+         */
+        function powerComparison(stats: { atk: number; spa: number; spe: number } = form.stats, skipName = '') {
+            return closestByProduct(stats as any, skipName, 'spe', 'atk', 'spa', { atk: 'Adamant', spa: 'Modest' });
         }
 
         function setArtworkMode(mode) {
@@ -589,7 +602,7 @@ function afterPreview() {
 
 export {
     getNextPokedexNumber, resetEditor, loadFakemonIntoEditor, setPreviewArtworkMode, setCollectionShinyPreview, toggleCollectionShinyPreview,
-    updateCollectionShinyPreviewUI, updateEditorStats, updateStats, statAtLevel, getSpriteUrl, updateBulkComparison, bulkComparison,
+    updateCollectionShinyPreviewUI, updateEditorStats, updateStats, statAtLevel, getSpriteUrl, updateBulkComparison, bulkComparison, powerComparison,
     clampBaseStatValue,
     setArtworkMode, removeCurrentArtwork, processArtworkFile, processPokemonCryFile, removePokemonCry, setArtCredit,
     getEggGroupValue, getGenderRatioValue, getHeightDisplay, getWeightDisplay,

@@ -82,7 +82,7 @@ const CORE_SECTIONS: Section[] = [
             {
                 id: 'comparison', title: 'Comparison tools',
                 items: [
-                    { id: 'bulk', setting: 'IncludeOwnFakemonsInBulkComparison', label: 'Include your Fakémon in Bulk Comparison', desc: 'The Stats tab compares bulk against your other Fakémon too, not only official Pokémon.' },
+                    { id: 'bulk', setting: 'IncludeOwnFakemonsInBulkComparison', label: 'Include your Fakémon in Bulk and Power Comparison', desc: 'The Stats tab compares bulk and power against your other Fakémon too, not only official Pokémon.' },
                     { id: 'recommend', setting: 'IncludeOwnFakemonsInRecommendedMoves', label: 'Include your Fakémon in Recommended Moves', desc: 'Recommend Moves also learns from the moves you gave your other Fakémon. Turn it off if your own sets are experiments you do not want copied.' }
                 ]
             },

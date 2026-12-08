@@ -12,7 +12,7 @@ import { api } from '../core/app.ts';
 import { notifySync } from '../app/store.ts';
 import type { StatBlock } from '../app/types.ts';
 import { cleanDoodles, cleanTags, statusOf, type Doodle, type Status } from '../features/notebook.ts';
-import { NO_GUIDE, STAT_TEMPLATES, cleanStatGuide, fitStats, guideBst, isGuideOn, limitStat, scaleToTotal, stepStat, varyStats, type StatGuide } from '../features/stat-guide.ts';
+import { NO_GUIDE, STAT_TEMPLATES, cleanStatGuide, fitStats, guideBst, isGuideOn, limitStat, scaleToTotal, statRange, stepStat, varyStats, type StatGuide } from '../features/stat-guide.ts';
 
 export type StatKey = keyof StatBlock;
 
@@ -105,7 +105,7 @@ export function setStat(key: StatKey, value: unknown, guided = true): void {
         const stats = form.stats as unknown as Record<string, number>;
         const limited = limitStat(g, stats, key, next, base, dir);
         // a step that snaps back to where it was goes on to the next allowed value
-        next = limited === old && next !== old ? limitStat(g, stats, key, stepStat(g.rule, old, dir), base, dir) : limited;
+        next = limited === old && next !== old ? limitStat(g, stats, key, stepStat(g.rule, old, dir, ...statRange(g, key)), base, dir) : limited;
     }
     editForm({ stats: { ...form.stats, [key]: next } });
     api.updateBulkComparison?.();
@@ -126,13 +126,14 @@ export function applyStatGuide(fit = false): boolean {
 /**
  * The stat guide's Apply: the template's shape (or the stats as they are),
  * moved by up to `vary` percent from the seed, scaled to the guide's BST, then
- * fitted to the rule. With no BST target a template keeps its own total.
+ * fitted to the rule. With no BST target, or the guide off, a template keeps
+ * its own total.
  */
 export function shapeStats({ templateId = '', vary = 0, seed = 0 }: { templateId?: string; vary?: number; seed?: number }): void {
     const template = STAT_TEMPLATES.find(t => t.id === templateId);
     const start = template ? { ...template.stats } : Object.fromEntries(STAT_KEYS.map(k => [k, clampBaseStat(form.stats[k])]));
     const varied = varyStats(start, vary, seed);
-    const goal = guideBst(form.statGuide, api.megaBaseBst?.() ?? null);
+    const goal = isGuideOn(form.statGuide) ? guideBst(form.statGuide, api.megaBaseBst?.() ?? null) : null;
     editForm({ stats: (goal ? scaleToTotal(varied, goal) : varied) as unknown as StatBlock });
     applyStatGuide(true);
     api.updateBulkComparison?.();

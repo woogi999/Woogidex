@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanStatGuide, statAllowed, snapStat, stepStat, guideBst, bstSuggestions, limitStat, guideProblems, fitStats, varyStats, cleanSeed, newSeed } from '../js/features/stat-guide.ts';
+import { cleanStatGuide, cleanLimits, cleanStatGuidePreset, hasGuideSettings, isGuideOn, statAllowed, statFits, statRange, snapStat, stepStat, guideBst, bstSuggestions, limitStat, guideProblems, fitStats, varyStats, cleanSeed, newSeed } from '../js/features/stat-guide.ts';
 
 const sum = s => Object.values(s).reduce((a, b) => a + b, 0);
 const stats = (hp, atk, def, spa, spd, spe) => ({ hp, atk, def, spa, spd, spe });
@@ -106,4 +106,49 @@ test('limit only snaps and caps, it does not fill up to the target', () => {
     const low = fitStats({ rule: 'future-paradox', bst: 570 }, stats(81, 81, 81, 81, 81, 81), null, false);
     assert.deepEqual(low, stats(82, 82, 82, 82, 82, 82));
     assert.equal(sum(fitStats({ rule: 'none', bst: 570 }, stats(120, 120, 120, 120, 120, 120), null, false)), 570);
+});
+
+test('limits are cleaned: out of range drops, a low above a high swaps, the full range means none', () => {
+    assert.deepEqual(cleanLimits({ atk: { max: 120 }, def: { min: 90, max: 60 }, spe: { min: 1, max: 255 }, spa: { max: 300 }, hack: { max: 5 } }),
+        { atk: { max: 120 }, def: { min: 60, max: 90 } });
+    assert.equal(cleanLimits({}), undefined);
+    assert.deepEqual(cleanStatGuide({ rule: 'none', bst: null, limits: { atk: { max: '120' } } }), { rule: 'none', bst: null, limits: { atk: { max: 120 } } });
+});
+
+test('the switch turns the guide off without losing it', () => {
+    const g = cleanStatGuide({ rule: 'past-paradox', bst: 570, off: true });
+    assert.equal(g.off, true);
+    assert.equal(isGuideOn(g), false);
+    assert.equal(hasGuideSettings(g), true);
+    assert.equal(isGuideOn({ rule: 'none', bst: null, limits: { atk: { max: 120 } } }), true);
+    assert.equal(cleanStatGuide({ rule: 'none', bst: null, off: 'yes' }).off, undefined);
+});
+
+test('a limit holds one stat, and the fit still reaches the target', () => {
+    const g = { rule: 'none', bst: 600, limits: { atk: { max: 120 }, spe: { min: 100 } } };
+    const s = stats(80, 150, 80, 80, 80, 60);
+    assert.equal(limitStat(g, s, 'atk', 200, null), 120);
+    assert.equal(statFits(g, 'atk', 121), false);
+    const out = fitStats(g, s, null);
+    assert.equal(sum(out), 600);
+    assert.ok(out.atk <= 120 && out.spe >= 100, JSON.stringify(out));
+    assert.ok(guideProblems(g, s, null).some(p => /Atk is over 120/.test(p)));
+    const odd = fitStats({ rule: 'past-paradox', bst: 570, limits: { atk: { max: 100 } } }, s, null);
+    assert.equal(sum(odd), 570);
+    assert.ok(odd.atk <= 99 && odd.atk % 2 === 1);
+});
+
+test('a limit the rule cannot meet counts as no limit, and an impossible target says why', () => {
+    assert.deepEqual(statRange({ rule: 'past-paradox', bst: null, limits: { atk: { min: 120, max: 120 } } }, 'atk'), [1, 255]);
+    const tight = { rule: 'none', bst: 600, limits: Object.fromEntries(['hp', 'atk', 'def', 'spa', 'spd', 'spe'].map(k => [k, { max: 90 }])) };
+    const out = fitStats(tight, stats(100, 100, 100, 100, 100, 100), null);
+    assert.ok(Object.values(out).every(v => v <= 90));
+    assert.ok(guideProblems(tight, out, null).some(p => /540 at most/.test(p)));
+});
+
+test('a preset is cleaned, and saved on', () => {
+    const p = cleanStatGuidePreset({ id: 'a<b>1', name: '  Paradox   speedster ', guide: { rule: 'future-paradox', bst: 570, off: true }, templateId: 'fast-physical', vary: 99, seed: 12.5 });
+    assert.deepEqual(p, { id: 'ab1', name: 'Paradox speedster', guide: { rule: 'future-paradox', bst: 570 }, templateId: 'fast-physical', vary: 50, seed: 12 });
+    assert.equal(cleanStatGuidePreset({ id: 'x', name: '' }), null);
+    assert.equal(cleanStatGuidePreset({ id: 'x', name: 'y', templateId: 'nope' }).templateId, '');
 });
