@@ -42,7 +42,7 @@ export async function openTierMaker(list?: TierList | null, conversationId: stri
     const start = list ? cleanTierList(list) : null;
     const shared = fromChat || !!group;
     latest = { seq: (latest?.seq || 0) + 1, list: start && shared ? { ...start, baseline: snapshot(start) } : start, conversationId, group, shared };
-    await api.openPath?.('fun/tier-maker/edit');
+    await api.openPath?.('tools/tier-maker/edit');
     // the page is already open: tell it to take the new start
     window.dispatchEvent(new CustomEvent('woogidex:tier-maker-start'));
 }

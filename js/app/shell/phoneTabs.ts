@@ -18,7 +18,7 @@ export const PHONE_TAB_CHOICES: Array<[PhoneTab, string, string]> = [
     ['collection', 'My Collection', 'library'],
     ['community', 'Community', 'users'],
     ['create', 'Create', 'plus-circle'],
-    ['fun', 'Fun', 'fun-box'],
+    ['fun', 'Tools', 'fun-box'],
     ['messages', 'Messages', 'chat-bubble-oval-left-ellipsis'],
     ['notifications', 'Notifications', 'bell']
 ];

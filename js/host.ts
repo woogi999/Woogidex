@@ -94,16 +94,23 @@ export function installHost(): void {
     registerRoute('post', { needsAccount: true, open: async param => !!param && await api.openPost?.(param, { preserveRoute: true }) === true });
     registerRoute('groups', { needsAccount: true, open: async param => { await api.openGroups?.(param); return true; } });
     registerRoute('messages', { needsAccount: true, open: async param => await api.handleMessagesRoute?.(param) === true });
-    // the old Toolbox addresses: its tools live in Fun now
+    // the old Toolbox addresses: its tools live in Tools now
     registerRoute('toolbox', {
         open: async param => {
-            await api.openPath?.(String(param || '').split('/')[0] === 'tier-maker' ? 'fun/tier-maker/edit' : 'fun');
+            await api.openPath?.(String(param || '').split('/')[0] === 'tier-maker' ? 'tools/tier-maker/edit' : 'tools');
             return true;
         }
     });
-    // /fun[/tier-maker|battle]: the Fun tab (js/app/pages/FunPage.tsx); works signed out too.
-    // /fun/tier-maker/edit is the tier maker itself (TierMakerPage.tsx)
+    // the old Fun addresses (before 2026-12-08): the same pages under /tools
     registerRoute('fun', {
+        open: async param => {
+            await api.openPath?.(param ? `tools/${param}` : 'tools');
+            return true;
+        }
+    });
+    // /tools[/tier-maker|battle]: the Tools tab (js/app/pages/FunPage.tsx); works signed out too.
+    // /tools/tier-maker/edit is the tier maker itself (TierMakerPage.tsx)
+    registerRoute('tools', {
         open: async param => {
             if (String(param || '').startsWith('tier-maker/edit')) {
                 api.activateTopLevelView?.('tier-maker-view');
@@ -111,7 +118,7 @@ export function installHost(): void {
                 return true;
             }
             api.activateTopLevelView?.('fun-view');
-            api.setPageTitle?.('Fun');
+            api.setPageTitle?.('Tools');
             return true;
         }
     });
@@ -152,8 +159,8 @@ export function installHost(): void {
 
     // ---- the header ----
     registerNav({ page: 'community-view', label: 'Community', title: 'Community', icon: 'users', order: 20, path: 'community', alsoFor: ['community-detail-view', 'post-view'] });
-    // Fun: the tier maker and battles
-    registerNav({ page: 'fun-view', label: 'Fun', title: 'Fun', icon: 'fun-box', order: 30, path: 'fun', alsoFor: ['battle-view', 'tier-maker-view'] });
+    // Tools: the tier maker and battles
+    registerNav({ page: 'fun-view', label: 'Tools', title: 'Tools', icon: 'fun-box', order: 30, path: 'tools', alsoFor: ['battle-view', 'tier-maker-view'] });
     // the game picker leads, and the search sits beside the bell (js/app/shell/GameSwitcher.tsx)
     ext.headerLeft.push(GameSwitcher);
     ext.headerActions.push(GlobalSearch, MessagesButton, Notifications, SignInButton);

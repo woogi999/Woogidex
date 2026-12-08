@@ -41,7 +41,7 @@ export function registerAccountSettings(): void {
             {
                 id: 'pings', title: 'Pings and pop-ups',
                 items: [
-                    { id: 'fun-pings', setting: 'FunPings', label: 'Ping me about the daily reward', desc: 'A red dot on the Fun tab when today’s login reward is ready to collect.' },
+                    { id: 'fun-pings', setting: 'FunPings', label: 'Ping me about the daily reward', desc: 'A red dot on the Tools tab when today’s login reward is ready to collect.' },
                     { id: 'update-pings', setting: 'UpdatePings', label: 'Ping me about new updates', desc: 'A red dot on the bell and on Updates in the menu until you read a new update.' },
                     { id: 'update-popups', setting: 'UpdatePopups', label: 'Show new updates in a pop-up', desc: 'Opens the newest update once, after a release. Turn it off to read updates only when you want, from the menu.' }
                 ]

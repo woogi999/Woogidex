@@ -4,9 +4,9 @@
 // A host adds tabs, buttons and menu rows (js/core/extend.ts).
 //
 // Which tabs the middle row shows is a choice in Settings (./phoneTabs.ts):
-// on a computer the "Header bar" (by default Collection, Community, Fun), on
+// on a computer the "Header bar" (by default Collection, Community, Tools), on
 // a phone the "Phone tab bar", a floating bar of icons along the bottom
-// (css/phone.css; by default Collection, Community, Create, Fun, then You).
+// (css/phone.css; by default Collection, Community, Create, Tools, then You).
 // Create opens a sheet of things to make; You is the account menu, as a sheet.
 
 import { useLayoutEffect, useRef } from 'react';

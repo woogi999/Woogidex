@@ -1,4 +1,4 @@
-// /fun: the Fun tab, where the playful parts of the site live together.
+// /tools: the Tools tab (the Fun tab until 2026-12-08), where the playful parts of the site live together.
 // A sidebar is always there; the main area shows:
 //   /fun                 the main menu: a bento grid of tools
 //   /fun/tier-maker      the tier maker's saved lists (the editor: /fun/tier-maker/edit)
@@ -32,27 +32,27 @@ const SLIDE_ORDER = ['home', ...KEYS];
 export function FunPage() {
     useStore();
     const route = useRoute();
-    const tool = route.name === 'fun' ? funToolFrom(route.param) : null;
+    const tool = route.name === 'tools' ? funToolFrom(route.param) : null;
     // the main area slides from the side of the row you picked (down the sidebar: from below)
     const main = useSlide(tool || 'home', SLIDE_ORDER, usePhone() ? 'x' : 'y');
     // an old /fun/battle address: the window, over the main menu
-    useEffect(() => { if (route.name === 'fun' && String(route.param || '').startsWith('battle')) openBattle(); }, [route.param]);
+    useEffect(() => { if (route.name === 'tools' && String(route.param || '').startsWith('battle')) openBattle(); }, [route.param]);
 
     return (
         <div className="fun-page">
             <header className="page-header fun-head">
                 <div className="page-heading">
-                    <h1 className="page-title">Fun</h1>
+                    <h1 className="page-title">Tools</h1>
                 </div>
             </header>
             <div className="fun-split">
-                <nav className="fun-side" aria-label="Fun">
-                    <Link to="fun" className={`fun-side-item${tool === null ? ' is-active' : ''}`} aria-current={tool === null ? 'page' : undefined}>
+                <nav className="fun-side" aria-label="Tools">
+                    <Link to="tools" className={`fun-side-item${tool === null ? ' is-active' : ''}`} aria-current={tool === null ? 'page' : undefined}>
                         <span className="fun-side-icon"><Icon name="squares-2x2" size={20} /></span>
                         <span className="fun-side-text"><strong>Home</strong></span>
                     </Link>
                     {TOOLS.map(([key, label, icon]) => (
-                        <Link key={key} to={`fun/${key}`} className={`fun-side-item${tool === key ? ' is-active' : ''}`}
+                        <Link key={key} to={`tools/${key}`} className={`fun-side-item${tool === key ? ' is-active' : ''}`}
                             aria-current={tool === key ? 'page' : undefined}>
                             <span className={`fun-side-icon is-${key}`}><Icon name={icon} size={20} /></span>
                             <span className="fun-side-text"><strong>{label}</strong></span>
@@ -63,7 +63,7 @@ export function FunPage() {
                         <span className="fun-side-text"><strong>Battle</strong></span>
                     </button>
                 </nav>
-                <section className="fun-main" ref={main} aria-label={tool ? TOOLS.find(t => t[0] === tool)?.[1] : 'Fun'}>
+                <section className="fun-main" ref={main} aria-label={tool ? TOOLS.find(t => t[0] === tool)?.[1] : 'Tools'}>
                     {tool === null && <Bento />}
                     {tool === 'tier-maker' && <TierPanel />}
                 </section>
@@ -80,7 +80,7 @@ function Bento() {
     return (
         <div className="fun-bento">
             <div className="fun-tile is-tier">
-                <Link to="fun/tier-maker" className="fun-tile-link" aria-label="Open the tier maker" />
+                <Link to="tools/tier-maker" className="fun-tile-link" aria-label="Open the tier maker" />
                 <Icon name="trophy" size={28} className="fun-tile-icon is-tier-maker" />
                 <div className="fun-tile-text">
                     <strong>Tier maker</strong>
