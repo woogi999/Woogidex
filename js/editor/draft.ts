@@ -12,7 +12,7 @@ import { api } from '../core/app.ts';
 import { notifySync } from '../app/store.ts';
 import type { StatBlock } from '../app/types.ts';
 import { cleanDoodles, cleanTags, statusOf, type Doodle, type Status } from '../features/notebook.ts';
-import { NO_GUIDE, cleanStatGuide, fitStats, isGuideOn, limitStat, stepStat, type StatGuide } from '../features/stat-guide.ts';
+import { NO_GUIDE, STAT_TEMPLATES, cleanStatGuide, fitStats, guideBst, isGuideOn, limitStat, scaleToTotal, stepStat, varyStats, type StatGuide } from '../features/stat-guide.ts';
 
 export type StatKey = keyof StatBlock;
 
@@ -121,6 +121,21 @@ export function applyStatGuide(fit = false): boolean {
     editForm({ stats: next as unknown as StatBlock });
     api.updateBulkComparison?.();
     return true;
+}
+
+/**
+ * The stat guide's Apply: the template's shape (or the stats as they are),
+ * moved by up to `vary` percent from the seed, scaled to the guide's BST, then
+ * fitted to the rule. With no BST target a template keeps its own total.
+ */
+export function shapeStats({ templateId = '', vary = 0, seed = 0 }: { templateId?: string; vary?: number; seed?: number }): void {
+    const template = STAT_TEMPLATES.find(t => t.id === templateId);
+    const start = template ? { ...template.stats } : Object.fromEntries(STAT_KEYS.map(k => [k, clampBaseStat(form.stats[k])]));
+    const varied = varyStats(start, vary, seed);
+    const goal = guideBst(form.statGuide, api.megaBaseBst?.() ?? null);
+    editForm({ stats: (goal ? scaleToTotal(varied, goal) : varied) as unknown as StatBlock });
+    applyStatGuide(true);
+    api.updateBulkComparison?.();
 }
 
 /** A new rule or target: saved with the Fakemon, and the stats follow it at once. */

@@ -67,9 +67,11 @@
         .stat-toolbar-row {
             display: flex;
             align-items: flex-start;
+            column-gap: var(--sp-4);
+            row-gap: var(--sp-4);
             gap: 20px;
             flex-wrap: wrap;
-            margin-bottom: 16px;
+            margin-bottom: 20px;
  }
         .stat-toolbar-level {
             flex: 0 0 auto;
@@ -123,10 +125,48 @@
             color: var(--text-muted);
             font-weight: 600;
  }
-        /* the stat guide: template, rule, BST and Apply in one row that wraps on a phone */
-        .stat-guide .stat-template-row { flex-wrap: wrap; }
-        .stat-guide .stat-template-row .stat-template-select { flex: 1 1 160px; }
-        .stat-guide .field-hint, .stat-guide .stat-line-hint { margin: 6px 0 0; }
+        /* Level and "Type the stats" share the first row: two fields, one baseline */
+        .stat-toolbar-row .form-group { margin-bottom: 0; }
+        .stat-toolbar-row .stat-line { flex: 1 1 260px; }
+
+        /* the Stat guide button: it ends the first row and names the rule that is on */
+        .stat-guide-open { align-self: flex-end; gap: var(--sp-2); }
+        .stat-guide-summary { padding-left: var(--sp-2); border-left: 1px solid var(--border); color: var(--text-secondary); font-weight: 600; font-variant-numeric: tabular-nums; }
+        .stat-guide-open.is-on { border-color: var(--accent); }
+
+        /* the Stat guide dialog: labelled fields on a three-column grid
+           (template | rule, then BST | seed | variation), the stats as they are, then the actions */
+        .modal.stat-guide-dialog { width: min(560px, calc(100vw - 32px)); max-width: none; }
+        .stat-guide-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-areas: "template template rule" "bst seed vary";
+            gap: var(--sp-4);
+            align-items: end;
+        }
+        .stat-guide-grid .form-group { margin: 0; min-width: 0; }
+        .sg-template { grid-area: template; }
+        .sg-rule { grid-area: rule; }
+        .sg-bst { grid-area: bst; }
+        .sg-seed { grid-area: seed; }
+        .sg-vary { grid-area: vary; }
+        .stat-guide-grid input, .stat-guide-grid select { height: var(--ctl-h); font-variant-numeric: tabular-nums; }
+        .stat-guide-grid input:disabled { color: var(--text-secondary); opacity: 1; }
+        .sg-with-button { display: flex; gap: var(--sp-1); }
+        .sg-with-button input { flex: 1 1 auto; min-width: 0; }
+        .sg-with-button .btn-icon { flex: 0 0 auto; }
+        .sg-result {
+            display: flex; align-items: baseline; gap: var(--sp-3);
+            margin-top: var(--sp-5); padding-top: var(--sp-4); border-top: 1px solid var(--border);
+            font-variant-numeric: tabular-nums;
+        }
+        .sg-result-label { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+        .sg-result-line { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+        .sg-result-bst { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+        .stat-guide-dialog .sg-status { margin: var(--sp-2) 0 0; }
+        @media (max-width: 480px) {
+            .stat-guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "template template" "rule bst" "seed vary"; }
+        }
 
         /* editor stat bars */
         .editor-stat-row {
@@ -213,7 +253,12 @@
             color: var(--text-primary);
             position: relative;
             z-index: 2;
+            font-variant-numeric: tabular-nums;
+            /* the spin buttons took the room of the third digit; the arrow keys still step */
+            appearance: textfield;
+            -moz-appearance: textfield;
  }
+        .editor-stat-input::-webkit-inner-spin-button, .editor-stat-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         .editor-stat-input:focus {
             outline: none;
             border-color: var(--text-secondary);

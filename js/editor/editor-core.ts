@@ -158,102 +158,6 @@ function resetEditor() {
         // kept under its old name for the modules that import it
         const clampBaseStatValue = clampBaseStat;
 
-// ==================== stat templates ====================
-        // Quick-start stat spreads for common competitive/thematic archetypes.
-        // Base stat total is left up to the user afterward - these are just
-        // starting shapes, not a "correct" BST for any particular tier.
-        const STAT_TEMPLATES = [
-            { id: 'balanced',      label: 'Balanced',        stats: { hp: 80, atk: 80,  def: 80,  spa: 80,  spd: 80,  spe: 80  } },
-            { id: 'glass-cannon',  label: 'Glass Cannon',    stats: { hp: 55, atk: 130, def: 55,  spa: 60,  spd: 60,  spe: 110 } },
-            { id: 'special-glass', label: 'Special Attacker', stats: { hp: 60, atk: 55,  def: 60,  spa: 130, spd: 65,  spe: 100 } },
-            { id: 'physical-wall', label: 'Physical Wall',   stats: { hp: 110,atk: 60,  def: 140, spa: 55,  spd: 80,  spe: 45  } },
-            { id: 'special-wall',  label: 'Special Wall',    stats: { hp: 110,atk: 60,  def: 80,  spa: 55,  spd: 140, spe: 45  } },
-            { id: 'mixed-tank',    label: 'Mixed Tank',      stats: { hp: 100,atk: 85,  def: 90,  spa: 85,  spd: 90,  spe: 60  } },
-            { id: 'speedster',     label: 'Speedster',       stats: { hp: 60, atk: 90,  def: 55,  spa: 60,  spd: 65,  spe: 130 } },
-            { id: 'trick-room',    label: 'Trick Room',      stats: { hp: 110,atk: 120, def: 90,  spa: 70,  spd: 90,  spe: 25  } },
-            { id: 'support',       label: 'Bulky Support',   stats: { hp: 95, atk: 55,  def: 95,  spa: 65,  spd: 105, spe: 55  } },
-            { id: 'pivot',         label: 'Fast Pivot',      stats: { hp: 70, atk: 75,  def: 70,  spa: 75,  spd: 70,  spe: 115 } },
-            { id: 'legendary',     label: 'Legendary (High BST)', stats: { hp: 106,atk: 130, def: 90,  spa: 110, spd: 90,  spe: 104 } },
-            { id: 'starter-final', label: 'Starter (Fully Evolved)', stats: { hp: 78, atk: 84,  def: 78,  spa: 109, spd: 85,  spe: 100 } },
-            { id: 'little-cup',    label: 'Little Cup (Low BST)', stats: { hp: 40, atk: 50,  def: 40,  spa: 45,  spd: 40,  spe: 55  } }
-        ];
-
-        /**
-         * Sets the stats to a template's shape, scaled to a target BST (the
-         * template's own when none is given).
-         * @returns whether it was applied
-         */
-        function applyStatTemplate(templateId, targetText = ''): boolean {
-            if (!templateId) {
-                api.showToast?.('Pick a stat template first.', 'info');
-                return false;
-            }
-            const template = STAT_TEMPLATES.find(t => t.id === templateId);
-            if (!template) return false;
-            const defaultBst = STAT_KEYS.reduce((sum, k) => sum + template.stats[k], 0);
-            const raw = String(targetText || '').trim();
-            const targetBst = raw ? clampTemplateBstValue(raw) : defaultBst;
-            const scaled = scaleStatsToBst(template.stats, STAT_KEYS, targetBst);
-            setForm({ stats: scaled as StatBlock });
-            updateEditorStats();
-            const actualBst = STAT_KEYS.reduce((sum, k) => sum + scaled[k], 0);
-            api.showToast?.(`Applied "${template.label}" (BST ${actualBst}).`, 'success');
-            return true;
-        }
-
-        // clamps a user-typed target BST to a sane range: at least 6 (1 per
-        // stat, the minimum a base stat can be) and at most 1530 (255 per stat).
-        function clampTemplateBstValue(value) {
-            const parsed = Number.parseInt(String(value).replace(/[^0-9-]/g, ''), 10);
-            if (!Number.isFinite(parsed)) return 6 * 100;
-            return Math.max(6, Math.min(1530, parsed));
-        }
-
-        // scales a template's stats to targetBst while keeping proportions and
-        // the 1-255 bounds; uses largest-remainder rounding so the sum is exact
-        // whenever that's achievable within the per-stat bounds.
-        function scaleStatsToBst(templateStats, statKeys, targetBst) {
-            const sourceTotal = statKeys.reduce((sum, k) => sum + templateStats[k], 0) || 1;
-            const scale = targetBst / sourceTotal;
-
-            const raw: Record<string, any> = {};
-            const floor: Record<string, any> = {};
-            const remainder: any[] = [];
-            statKeys.forEach(stat => {
-                const scaled = Math.max(1, Math.min(255, templateStats[stat] * scale));
-                raw[stat] = scaled;
-                floor[stat] = Math.max(1, Math.min(255, Math.floor(scaled)));
-                remainder.push({ stat, frac: scaled - Math.floor(scaled) });
-            });
-
-            let currentTotal = statKeys.reduce((sum, k) => sum + floor[k], 0);
-            let deficit = targetBst - currentTotal;
-
-            // distribute the remaining +1s to the stats with the largest
-            // fractional remainder first (largest-remainder rounding).
-            remainder.sort((a, b) => b.frac - a.frac);
-            for (const { stat } of remainder) {
-                if (deficit <= 0) break;
-                if (floor[stat] < 255) { floor[stat] += 1; deficit -= 1; }
-            }
-            // if we overshot the achievable range (e.g. target too high/low
-            // for the bounds), spread the remaining difference wherever there's
-            // still room, in original stat order.
-            if (deficit > 0) {
-                for (const stat of statKeys) {
-                    while (deficit > 0 && floor[stat] < 255) { floor[stat] += 1; deficit -= 1; }
-                    if (deficit <= 0) break;
-                }
-            } else if (deficit < 0) {
-                for (const stat of statKeys) {
-                    while (deficit < 0 && floor[stat] > 1) { floor[stat] -= 1; deficit += 1; }
-                    if (deficit >= 0) break;
-                }
-            }
-
-            return floor;
-        }
-
 // ==================== stats ====================
         // the numbers themselves are drawn by the editor page; a change to them
         // updates the board, saves, and refreshes the bulk comparison
@@ -686,7 +590,7 @@ function afterPreview() {
 export {
     getNextPokedexNumber, resetEditor, loadFakemonIntoEditor, setPreviewArtworkMode, setCollectionShinyPreview, toggleCollectionShinyPreview,
     updateCollectionShinyPreviewUI, updateEditorStats, updateStats, statAtLevel, getSpriteUrl, updateBulkComparison, bulkComparison,
-    STAT_TEMPLATES, applyStatTemplate, scaleStatsToBst, clampTemplateBstValue, clampBaseStatValue,
+    clampBaseStatValue,
     setArtworkMode, removeCurrentArtwork, processArtworkFile, processPokemonCryFile, removePokemonCry, setArtCredit,
     getEggGroupValue, getGenderRatioValue, getHeightDisplay, getWeightDisplay,
     getFlagLabels, updatePreview, updatePreviewNow, getTypeDamageMultiplier, typeEffectiveness, boardModel, togglePreviewArtworkMode,
