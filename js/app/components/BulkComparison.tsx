@@ -33,7 +33,6 @@ export function BulkComparison({ stats, skip = '', id, title, kind = 'bulk' }: {
         <div className="bulk-comparison-title">{title || t.title}{kind === 'power' && <HelpTip label="How power is measured">
             <p>Power is the bulk formula, turned around for offense.</p>
             <p>Bulk multiplies HP by a defence. Power multiplies Speed by an attack, because a fast attacker hits first and more often.</p>
-            <p>Both use level 100, 31 IVs, and 252 EVs in each stat. A nature raises the attack: Adamant for Atk, Modest for SpA.</p>
         </HelpTip>}</div>
     );
     const data = compare(kind, stats, skip);
