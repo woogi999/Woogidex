@@ -33,10 +33,12 @@ import { useStore } from '../store.ts';
 type Tab = 'basic' | 'art' | 'notes' | 'stats' | 'moves' | 'analysis' | 'preview';
 // short names on phones, so all five fit without scrolling sideways
 const TABS: Array<[Tab, string, string]> = [
-    ['basic', 'Basic Info', 'Basics'], ['art', 'Artwork', 'Art'], ['notes', 'Notes', 'Notes'], ['stats', 'Stats, Abilities & Evos', 'Stats'], ['moves', 'Moves & Sets', 'Moves'], ['analysis', 'Analysis', 'Analysis']
+    ['basic', 'Basic Info', 'Basics'], ['art', 'Artwork', 'Art'], ['stats', 'Stats, Abilities & Evos', 'Stats'], ['moves', 'Moves & Sets', 'Moves'], ['analysis', 'Analysis', 'Analysis'],
+    // Notes and Preview sit together at the right end of the strip
+    ['notes', 'Notes', 'Notes'], ['preview', 'Preview', 'Preview']
 ];
 
-const TAB_ORDER: Tab[] = ['basic', 'art', 'notes', 'stats', 'moves', 'analysis', 'preview'];
+const TAB_ORDER: Tab[] = TABS.map(([key]) => key);
 
 const EXPORTS: Array<[string, () => void]> = [
     ['Export as PNG', () => api.exportAsPNG()],
@@ -117,13 +119,10 @@ export function EditorPage() {
 
             <div className="tabs editor-tabs" role="tablist" aria-label="Editor sections">
                 {TABS.map(([key, long, short]) => (
-                    <button key={key} className={`tab${tab === key ? ' active' : ''}`} type="button" role="tab" aria-selected={tab === key} onClick={() => api.switchTab(null, key)}>
+                    <button key={key} className={`tab${key === 'notes' ? ' editor-side-tab' : key === 'preview' ? ' editor-preview-tab' : ''}${tab === key ? ' active' : ''}`} type="button" role="tab" aria-selected={tab === key} onClick={() => api.switchTab(null, key)}>
                         <span className="tab-long">{long}</span><span className="tab-short">{short}</span>
                     </button>
                 ))}
-                <button className={`tab editor-preview-tab${tab === 'preview' ? ' active' : ''}`} type="button" role="tab" aria-selected={tab === 'preview'} onClick={() => api.switchTab(null, 'preview')}>
-                    <Icon name="eye" /><span>Preview</span>
-                </button>
             </div>
 
             <div className="editor-sheet-body editor-form-col">

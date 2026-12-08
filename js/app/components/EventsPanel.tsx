@@ -1958,8 +1958,8 @@ function EventFakemonEditorDialog({ close, mon, rules, face = true, onSave }: Di
         <Modal onClose={close} className="ev-maker-modal" title={mon?.name ? `Edit ${mon.name}` : 'Make a Fakémon'} dismissible={!busy}>
             <div className="tabs editor-tabs ev-maker-tabs" role="tablist" aria-label="Editor sections">
                 {MAKER_TABS.map(([key, long, short]) => (
-                    <button key={key} className={`tab${tab === key ? ' active' : ''}${key === 'preview' ? ' editor-preview-tab' : ''}`} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>
-                        {key === 'preview' && <Icon name="eye" />}<span className="tab-long">{long}</span><span className="tab-short">{short}</span>
+                    <button key={key} className={`tab${tab === key ? ' active' : ''}${key === 'preview' ? ' editor-side-tab' : ''}`} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>
+                        <span className="tab-long">{long}</span><span className="tab-short">{short}</span>
                     </button>
                 ))}
             </div>
