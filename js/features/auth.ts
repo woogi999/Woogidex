@@ -51,9 +51,12 @@ function mapUser(supabaseUser) {
         username: '',
         displayName: meta.display_name || '',
         avatarUrl: meta.avatar_url || '',
-        // OAuth-provided display name; only seeds the suggestion in
-        // promptUsernameIfMissing, never treated as a username.
-        providerName: meta.user_name || meta.preferred_username || meta.full_name || meta.name || ''
+        // OAuth-provided names; they only seed the suggestions in
+        // promptUsernameIfMissing, never treated as a username. The handle is
+        // GitHub's user_name, or Discord's name without its "#0" tag (Discord's
+        // full_name is the display name). Google has no handle.
+        providerHandle: meta.user_name || meta.preferred_username || (/#\d+$/.test(meta.name || '') ? String(meta.name).replace(/#\d+$/, '') : ''),
+        providerName: meta.custom_claims?.global_name || meta.full_name || String(meta.name || '').replace(/#\d+$/, '') || meta.user_name || ''
     };
 }
 

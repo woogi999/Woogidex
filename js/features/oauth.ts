@@ -97,7 +97,8 @@ export async function finishProviderRedirect() {
         if (!meta.tos_accepted_at) patch.tos_accepted_at = new Date().toISOString();
         // field names vary by provider; Supabase passes them through unnormalized
         if (!meta.display_name) {
-            const name = meta.full_name || meta.name || meta.user_name || '';
+            // Discord: global_name is the display name, name is "handle#0"
+            const name = meta.custom_claims?.global_name || meta.full_name || String(meta.name || '').replace(/#\d+$/, '') || meta.user_name || '';
             if (name) patch.display_name = String(name).slice(0, 40);
         }
         if (!meta.avatar_url && meta.picture) patch.avatar_url = meta.picture;
@@ -127,10 +128,11 @@ export async function finishProviderRedirect() {
     return true;
 }
 
-// suggested username for OAuth accounts (Discord handle / Google address local part),
-// trimmed to USERNAME_PATTERN. Only a suggestion -- never claimed silently.
+// suggested username for OAuth accounts: the provider's handle (Discord,
+// GitHub), else the email address's local part (Google), else the display
+// name. Trimmed to USERNAME_PATTERN. Only a suggestion -- never claimed silently.
 export function suggestedUsername(user = state.user) {
-    const raw = user?.providerName || (user?.hasRealEmail ? String(user.email || '').split('@')[0] : '');
+    const raw = user?.providerHandle || (user?.hasRealEmail ? String(user.email || '').split('@')[0] : '') || user?.providerName;
     const cleaned = String(raw || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 20);
     return cleaned.length >= 3 ? cleaned : '';
 }

@@ -127,6 +127,7 @@ export interface User {
     displayName: string;
     avatarUrl?: string;
     providerName?: string;
+    providerHandle?: string;
     role?: string;
     badges?: string[];
     [extra: string]: any;
