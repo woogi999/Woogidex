@@ -123,6 +123,7 @@ function notificationText(n) {
     if (n.type === 'mod_comment_deleted') return 'removed one of your comments';
     if (n.type === 'profile_comment') return 'commented on your profile';
     if (n.type === 'follow') return 'started following you';
+    if (n.type === 'group_invite') return `invited you to the group ${n.target_name || ''}`.trim();
     if (n.type === 'post_comment') return 'commented on your post';
     if (n.type === 'repost') return `${n.preview ? 'shared' : 'reposted'} ${n.target_name || 'your post'}`;
     if (n.type === 'mon_deleted') return `removed your Fakemon "${n.target_name || 'submission'}" from the Community Hub`;
@@ -153,6 +154,7 @@ function tabOf(type: string): NotificationTab | null {
     if (type === 'mention' || type === 'comment_reply') return 'mentions';
     if (REACTION_TYPES.has(type)) return 'likes';
     if (type === 'follow') return 'follows';
+    if (type === 'group_invite') return 'updates';
     // what the site itself tells you: badges, roles, reviews, events
     if (/^(mod_|event_|badge_|role_|report_|appeal_|feedback_)/.test(type) || type === 'mon_deleted' || type === 'contest_submission_deleted') return 'updates';
     return null;
@@ -330,6 +332,8 @@ function notificationPath(n): string {
         // your own profile, where the badge now shows
         case 'badge_granted': case 'role_granted': return state.user?.id ? `profile/${state.user.id}` : '';
         case 'follow': return n.actor_id ? `profile/${encodeURIComponent(n.actor_id)}` : '';
+        // "group:<slug>"
+        case 'group_invite': return target.startsWith('group:') ? `groups/${encodeURIComponent(target.slice(6))}` : '';
     }
     if (!target) return '';
     switch (n.type) {

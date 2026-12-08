@@ -58,6 +58,8 @@ interface GroupsState {
     roles: Record<string, { items: GroupRoleRow[]; byUser: Map<string, Set<string>> }>;
     /** the chat connected to each group (undefined: not asked yet; null: none) */
     chats: Record<string, string | null | undefined>;
+    /** an open invite for you to each group: who sent it (null: none) */
+    invites: Record<string, { by: string } | null>;
 }
 
 function gs(): GroupsState {
@@ -65,7 +67,7 @@ function gs(): GroupsState {
         state.groups = {
             view: { kind: 'list' },
             list: { items: [], loading: false, loaded: false, error: '' },
-            mine: new Map(), mineFor: null, bySlug: {}, feeds: {}, members: {}, toolbox: {}, perms: {}, roles: {}, chats: {}
+            mine: new Map(), mineFor: null, bySlug: {}, feeds: {}, members: {}, toolbox: {}, perms: {}, roles: {}, chats: {}, invites: {}
         } as GroupsState;
     }
     return state.groups;
@@ -198,6 +200,7 @@ export async function loadGroup(slug: string, force = false): Promise<Group | nu
         if (data && mockArt[data.id]) data = { ...data, ...mockArt[data.id] };
         s.bySlug[slug] = { group: data || null, loading: false, error: data ? '' : 'This group doesn’t exist, or it was archived.' };
         notify();
+        if (data) loadMyInvite(data.id);
         return data || null;
     } catch (e) {
         log.error('GROUPS', 'Could not load a group', e);
@@ -271,7 +274,7 @@ export async function loadGroupMembers(groupId: string) {
 // moderator all but manage_roles, and everyone else what their roles give
 // (Woogidex-DB 20261123140000). These copies only decide which buttons show.
 
-export type GroupPerm = 'post' | 'remove_posts' | 'approve_members' | 'remove_members' | 'ban_members' | 'edit_group' | 'manage_roles' | 'manage_chat' | 'toolbox_create' | 'toolbox_manage';
+export type GroupPerm = 'invite_members' | 'post' | 'remove_posts' | 'approve_members' | 'remove_members' | 'ban_members' | 'edit_group' | 'manage_roles' | 'manage_chat' | 'toolbox_create' | 'toolbox_manage';
 export const GROUP_PERMS: Array<[GroupPerm, string, string]> = [
     ['post', 'Post', 'Write posts in the group.'],
     ['toolbox_create', 'Use the Toolbox', 'Make tier lists and other Toolbox items.'],
@@ -282,7 +285,8 @@ export const GROUP_PERMS: Array<[GroupPerm, string, string]> = [
     ['ban_members', 'Ban members', 'Ban and unban people.'],
     ['edit_group', 'Edit the group', 'Change the name, description, rules and colour.'],
     ['manage_chat', 'Manage the chat', 'Connect or disconnect the group chat.'],
-    ['manage_roles', 'Manage roles', 'Make roles and give them to members.']
+    ['manage_roles', 'Manage roles', 'Make roles and give them to members.'],
+    ['invite_members', 'Invite people', 'Invite people. An invite lets them into a private group at once.']
 ];
 export interface GroupRoleRow { id: string; group_id: string; name: string; color: string; position: number; perms: Record<string, boolean>; is_default: boolean; }
 
@@ -662,6 +666,55 @@ export async function setGroupArt(g: Group, kind: 'avatar' | 'banner', file: Fil
     }
 }
 
+// ==================== invites ====================
+// invite_to_group checks the invite_members permission, blocks and bans, and
+// sends a 'group_invite' notification (Woogidex-DB 20261207110200). An open
+// invite lets the person into a private group at once through join_group.
+
+/** Whether you have an open invite to a group, and who sent it. */
+export async function loadMyInvite(groupId: string) {
+    const s = gs();
+    if (!state.user) { s.invites[groupId] = null; return; }
+    try {
+        const client = await api.getClient();
+        const { data, error } = await client.from('group_invites')
+            .select('invited_by, inviter:profiles!group_invites_invited_by_fkey(username, display_name)')
+            .eq('group_id', groupId).eq('user_id', state.user.id).is('answered_at', null).maybeSingle();
+        if (error) throw error;
+        const who: any = Array.isArray(data?.inviter) ? data?.inviter[0] : data?.inviter;
+        s.invites[groupId] = data ? { by: who?.display_name || who?.username || 'Someone' } : null;
+    } catch (e) {
+        s.invites[groupId] = null;
+        log.debug('GROUPS', 'Invite not loaded', { error: String((e as any)?.message || e) });
+    }
+    notify();
+}
+
+/** Invite people to a group. Returns how many invites went out. */
+export async function inviteToGroup(g: Group, userIds: string[]): Promise<number> {
+    const client = await api.getClient();
+    let sent = 0;
+    for (const id of userIds) {
+        const { error } = await client.rpc('invite_to_group', { p_group: g.id, p_user: id });
+        if (error) { api.showToast?.(problem(error, 'Could not send the invite.'), 'error'); continue; }
+        sent++;
+    }
+    if (sent) api.showToast?.(sent === 1 ? 'Invite sent.' : `${sent} invites sent.`, 'success');
+    return sent;
+}
+
+export async function declineGroupInvite(g: Group) {
+    try {
+        const client = await api.getClient();
+        const { error } = await client.rpc('decline_group_invite', { p_group: g.id });
+        if (error) throw error;
+        gs().invites[g.id] = null;
+        notify();
+    } catch (e: any) {
+        api.showToast?.(problem(e, 'Could not decline the invite.'), 'error');
+    }
+}
+
 export async function joinGroup(g: Group): Promise<void> {
     if (!api.requireAccount?.('Sign in to join a group.')) return;
     try {
@@ -669,6 +722,7 @@ export async function joinGroup(g: Group): Promise<void> {
         const { data, error } = await client.rpc('join_group', { p_group: g.id });
         if (error) throw error;
         api.showToast?.(data === 'pending' ? 'Request sent. A moderator will let you in.' : `You joined ${g.name}.`, 'success');
+        gs().invites[g.id] = null;
         await loadMyMemberships(true);
         await loadGroup(g.slug, true);
         if (data === 'active') { loadGroupFeed(g.id); api.fetchFeed?.('foryou', { force: true }); }

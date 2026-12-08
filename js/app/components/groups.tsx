@@ -14,6 +14,8 @@ import { cropThen } from '../dialogs/cropImage.tsx';
 import { FeedCard, FeedSkeleton, PostComposer, timeAgo } from './feed.tsx';
 import { SkeletonRows } from './Skeleton.tsx';
 import { HelpTip } from './HelpTip.tsx';
+import { Modal } from './Modal.tsx';
+import { registerDialog, openDialog, type DialogProps } from '../dialogs.tsx';
 import { staggerIn } from '../../core/motion.ts';
 import { useSlide } from '../hooks.ts';
 import type { Group, GroupDraft, GroupTab, GroupSort, GroupRoleRow, Member, MemberAction, ToolboxItem, ToolboxMode } from '../../features/groups.ts';
@@ -130,7 +132,7 @@ function JoinButton({ group, status, compact }: { group: Group; status: string |
     if (status === 'pending') return <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(() => api.leaveGroup(group))}>Requested</button>;
     return (
         <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => run(() => api.joinGroup(group))}>
-            {group.visibility === 'private' ? 'Ask to join' : 'Join'}
+            {group.visibility === 'private' && !api.groupsState().invites[group.id] ? 'Ask to join' : 'Join'}
         </button>
     );
 }
@@ -280,6 +282,7 @@ function GroupPage({ slug, tab }: { slug: string; tab: GroupTab }) {
                     </button>
                 </div>
             </header>
+            {!member && status !== 'banned' && <InviteBanner group={group} />}
             <nav className="tabs group-tabs" role="tablist" aria-label="Group">
                 {tabs.map(t => (
                     <button key={t} type="button" role="tab" aria-selected={tab === t} className={`tab${tab === t ? ' active' : ''}`} onClick={() => go(t)}>
@@ -462,6 +465,77 @@ function RolesEditor({ group }: { group: Group }) {
     );
 }
 
+/** "Someone invited you": join at once, also into a private group, or decline. */
+function InviteBanner({ group }: { group: Group }) {
+    const invite = api.groupsState().invites[group.id];
+    const [busy, setBusy] = useState(false);
+    if (!invite) return null;
+    const run = async (fn: () => Promise<unknown>) => { setBusy(true); await fn(); setBusy(false); };
+    return (
+        <div className="group-invite-banner" role="status">
+            <Icon name="envelope" size={16} />
+            <p><strong>{invite.by}</strong> invited you to this group.</p>
+            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => run(() => api.joinGroup(group))}>Join</button>
+            <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(() => api.declineGroupInvite(group))}>Decline</button>
+        </div>
+    );
+}
+
+/** Find people by name and invite them. The database checks the permission, blocks and bans. */
+function GroupInviteDialog({ close, group, exclude }: DialogProps<{ group: Group; exclude: string[] }>) {
+    const [query, setQuery] = useState('');
+    const [results, setResults] = useState<any[]>([]);
+    const [picked, setPicked] = useState<Map<string, any>>(new Map());
+    const [busy, setBusy] = useState(false);
+    useEffect(() => {
+        const q = query.trim();
+        let live = true;
+        const timer = setTimeout(async () => {
+            const client = await api.getClient();
+            let req = client.from('profiles').select('id, username, display_name, avatar_url').neq('id', state.user!.id).limit(12);
+            if (q) {
+                const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+                req = req.or(`username.ilike.${pattern},display_name.ilike.${pattern}`);
+            } else {
+                // nothing typed: the people you follow
+                const ids = [...api.socialState().following].slice(0, 12);
+                if (!ids.length) { if (live) setResults([]); return; }
+                req = req.in('id', ids);
+            }
+            const { data } = await req;
+            if (live) setResults((data || []).filter((p: any) => !exclude.includes(p.id)));
+        }, 200);
+        return () => { live = false; clearTimeout(timer); };
+    }, [query]);
+    const toggle = (p: any) => { const next = new Map(picked); if (next.has(p.id)) next.delete(p.id); else next.set(p.id, p); setPicked(next); };
+    return (
+        <Modal onClose={close} title={`Invite people to ${group.name}`} className="chat-dialog">
+            <p className="field-hint">{group.visibility === 'private'
+                ? 'An invite lets them into this private group at once. They get a notification.'
+                : 'They get a notification with a link to the group.'}</p>
+            <input type="search" placeholder="Search for someone by name" value={query} onChange={e => setQuery(e.target.value)} autoFocus />
+            <div className="chat-dialog-list">
+                {!results.length ? <div className="community-empty">{query ? 'Nobody by that name.' : 'Type a name, or follow some creators first.'}</div>
+                    : results.map(p => (
+                        <label key={p.id} className={`chat-pick${picked.has(p.id) ? ' is-picked' : ''}`}>
+                            <input type="checkbox" checked={picked.has(p.id)} onChange={() => toggle(p)} />
+                            <Avatar userId={p.id} url={p.avatar_url} name={p.display_name || p.username} className="feed-avatar" />
+                            <span><strong>{p.display_name || p.username}</strong><small>@{p.username}</small></span>
+                        </label>
+                    ))}
+            </div>
+            <div className="modal-actions">
+                <button type="button" className="btn btn-secondary" onClick={close}>Cancel</button>
+                <button type="button" className="btn btn-primary" disabled={!picked.size || busy}
+                    onClick={async () => { setBusy(true); await api.inviteToGroup(group, [...picked.keys()]); setBusy(false); close(); }}>
+                    Invite ({picked.size})
+                </button>
+            </div>
+        </Modal>
+    );
+}
+registerDialog('group-invite', GroupInviteDialog);
+
 function PrivateNotice({ group, status }: { group: Group; status: string | null }) {
     return (
         <div className="feed-empty">
@@ -563,7 +637,14 @@ function GroupMembers({ group }: { group: Group }) {
                 </section>
             )}
             <section>
-                <h3>Members <span className="group-count">{active.length}</span></h3>
+                <h3>Members <span className="group-count">{active.length}</span>
+                    {api.canInGroup(group.id, 'invite_members') && (
+                        <button type="button" className="btn btn-secondary btn-sm group-invite-btn"
+                            onClick={() => openDialog('group-invite', { group, exclude: m.items.filter((x: Member) => x.status === 'active' || x.status === 'banned').map((x: Member) => x.user_id) })}>
+                            <Icon name="user-plus" size={14} /> Invite people
+                        </button>
+                    )}
+                </h3>
                 {active.map((x: Member) => (
                     <MemberRow key={x.user_id} m={x}>
                         {x.role !== 'member' && <span className={`group-role is-${x.role}`}>{x.role === 'owner' ? 'Owner' : 'Moderator'}</span>}

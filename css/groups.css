@@ -118,6 +118,11 @@
 
 .group-members { display: flex; flex-direction: column; gap: var(--sp-5); padding-top: var(--sp-4); }
 .group-members h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; margin-bottom: var(--sp-1); }
+.group-invite-btn { margin-left: auto; font-size: 13px; font-weight: 600; }
+/* "Someone invited you": a line in the group's color under the header */
+.group-invite-banner { display: flex; align-items: center; gap: var(--sp-2); padding: 10px var(--sp-4); border-bottom: 1px solid var(--border); color: var(--text-primary); }
+.group-invite-banner > svg { color: var(--group, var(--accent)); flex-shrink: 0; }
+.group-invite-banner p { flex: 1; margin: 0; font-size: 14px; }
 .group-count { padding: 1px 7px; border-radius: 999px; background: var(--bg-panel); color: var(--text-secondary); font-size: 11px; font-weight: 700; }
 .group-member { display: flex; align-items: center; gap: var(--sp-3); padding: 8px 0; }
 .group-member + .group-member { border-top: 1px solid var(--border-light); }
