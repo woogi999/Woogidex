@@ -1,17 +1,17 @@
 // The "Battle effect" part of the move, ability, item and condition editors:
 // what it does in a battle, made with blocks (the block editor page,
 // js/editor/ability-blocks.ts) or written by hand as Showdown hook code.
-// One switch picks which of the two you look at. Both can hold something:
-// the export writes the blocks first, then the hand-written hooks.
 // A move has a third way, first in the switch: Modifiers, picked from lists
-// (js/app/components/editor/ModifiersField.tsx). All three can hold something,
-// but only one of Modifiers and Blocks runs: the one picked last (saved as
-// effectSource). Code always runs on top.
+// (js/app/components/editor/ModifiersField.tsx). Every tab can hold
+// something, but only one runs in battle and goes into the exports: the tab
+// picked last (saved as effectSource, js/features/move-modifiers.ts
+// effectSourceOf). The others keep their work for a switch back.
 
 import { useState, type ReactNode } from 'react';
 import { api } from '../../../core/app.ts';
 import { Icon } from '../Icon.tsx';
 import { HelpTip } from '../HelpTip.tsx';
+import type { EffectSource } from '../../../features/move-modifiers.ts';
 
 export type BattleKind = 'move' | 'ability' | 'item' | 'condition';
 
@@ -39,8 +39,8 @@ const BLOCKS_HELP: Record<BattleKind, string> = {
 export function BattleEffect({ kind, blocks, code, setCode, openBlocks, modifiers, hasModifiers = false, source, setSource }: {
     kind: BattleKind; blocks: unknown; code: string; setCode: (code: string) => void; openBlocks: () => void;
     modifiers?: ReactNode; hasModifiers?: boolean;
-    /** moves: which of Modifiers and Blocks runs (js/features/move-modifiers.ts effectSourceOf) */
-    source?: 'modifiers' | 'blocks'; setSource?: (s: 'modifiers' | 'blocks') => void;
+    /** which tab runs (js/features/move-modifiers.ts effectSourceOf) */
+    source?: EffectSource; setSource?: (s: EffectSource) => void;
 }) {
     type Tab = 'modifiers' | 'blocks' | 'code';
     const triggers: Trigger[] = api.describeBlockTriggers?.(blocks) || [];
@@ -48,8 +48,8 @@ export function BattleEffect({ kind, blocks, code, setCode, openBlocks, modifier
     const hasCode = !!code.trim();
     // open on what the entry already uses; a new move opens on Modifiers
     const [tab, setTab] = useState<Tab>(() => source || (modifiers && (hasModifiers || (!hasBlocks && !hasCode)) ? 'modifiers' : hasCode && !hasBlocks ? 'code' : 'blocks'));
-    // a move: picking Modifiers or Blocks picks which one runs
-    const pick = (id: Tab) => { setTab(id); if (setSource && (id === 'modifiers' || id === 'blocks')) setSource(id); };
+    // the tab you pick is the one that runs
+    const pick = (id: Tab) => { setTab(id); setSource?.(id); };
     // a condition's code goes into conditions.ts as written, so its hooks are checked like an ability's
     const checkAs = kind === 'condition' ? 'ability' : kind;
     const report = tab === 'code' ? api.rawCodeReport(code, checkAs) : null;
@@ -59,6 +59,9 @@ export function BattleEffect({ kind, blocks, code, setCode, openBlocks, modifier
         ['code', 'Code', 'code-bracket', hasCode]
     ];
 
+    // the other tabs that hold work: kept, but they do not run
+    const others = tabs.filter(([id, , , has]) => has && id !== tab).map(([, label]) => label);
+
     return (
         <section className="battle-effect" aria-labelledby={`battle-effect-${kind}`}>
             <div className="battle-effect-head">
@@ -67,9 +70,7 @@ export function BattleEffect({ kind, blocks, code, setCode, openBlocks, modifier
                         {modifiers && <p><strong>Modifiers:</strong> pick what the move does from lists.</p>}
                         <p><strong>Blocks:</strong> {BLOCKS_HELP[kind]}</p>
                         <p><strong>Code:</strong> paste Showdown code.</p>
-                        {modifiers
-                            ? <p>Only one of Modifiers and Blocks runs: the tab you picked last. The code always runs.</p>
-                            : <p>Blocks and code both run. The blocks run first.</p>}
+                        <p>Only the tab you pick runs in battle and goes into the exports. The other tabs keep their work, so you can switch back.</p>
                     </HelpTip>
                 </h4>
                 <div className="segmented battle-effect-tabs" role="tablist" aria-label="How to make it">
@@ -81,6 +82,9 @@ export function BattleEffect({ kind, blocks, code, setCode, openBlocks, modifier
                 </div>
             </div>
 
+            {others.length > 0 && <p className="battle-effect-help battle-effect-only" role="note">
+                Only this tab runs. {others.join(' and ')} {others.length === 1 ? 'keeps its work, but does' : 'keep their work, but do'} not run.
+            </p>}
             {tab === 'modifiers' ? (
                 <div className="battle-effect-pane" role="tabpanel">{modifiers}</div>
             ) : tab === 'blocks' ? (

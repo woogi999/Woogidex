@@ -95,7 +95,8 @@ function CustomConditionDialog({ entry, kind, seed, close }: DialogProps<{ entry
                     <span>turns</span>
                 </div>
             </div>
-            <BattleEffect kind="condition" blocks={saved ? entry.blocks : seed?.blocks} code={draft.rawCode} setCode={rawCode => set({ rawCode })} openBlocks={code} />
+            <BattleEffect kind="condition" blocks={saved ? entry.blocks : seed?.blocks} code={draft.rawCode} setCode={rawCode => set({ rawCode })} openBlocks={code}
+                source={draft.effectSource} setSource={effectSource => set({ effectSource })} />
             <div className="region-modal-actions custom-type-actions">
                 {saved && (
                     <button className="btn btn-secondary region-delete-btn" type="button" onClick={remove}>

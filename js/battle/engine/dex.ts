@@ -11,7 +11,7 @@ export const BOOST_IDS = ['atk', 'def', 'spa', 'spd', 'spe', 'accuracy', 'evasio
 
 import { toId } from '../../core/html.ts';
 import { moveDataFields } from '../../editor/code-to-blocks.ts';
-import { effectSourceOf } from '../../features/move-modifiers.ts';
+import { effectSourceOf, onlyPickedEffect } from '../../features/move-modifiers.ts';
 export { toId };
 
 // duplicated from data.ts's NATURE_DATA, pre-converted to multipliers
@@ -134,10 +134,11 @@ export class BattleDex {
         const key = String(nameOrId);
         const custom = this.customItems.get(key) || this.customItems.get(toId(key));
         if (custom) {
+            const picked = onlyPickedEffect(custom, 'item');
             return Object.freeze({
                 id: toId(custom.name || custom.id), name: custom.name || 'Custom Item',
                 desc: custom.desc || '', custom: true,
-                program: custom.blocks || null, rawCode: custom.rawCode || ''
+                program: picked.blocks || null, rawCode: picked.rawCode || ''
             });
         }
         const sd = this.sdItems[toId(key)];
@@ -187,7 +188,9 @@ function num(v, fallback) {
     return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
-function normalizeCustomMove(entry, fallbackId) {
+function normalizeCustomMove(raw, fallbackId) {
+    // only the Battle effect tab the switch picked runs: Modifiers, Blocks or Code
+    const entry = onlyPickedEffect(raw || {}, 'move');
     // the move's own fields win; its Move effect blocks fill in the rest. A
     // saved move keeps every modifier key, unset ones as undefined
     // (js/features/move-modifiers.ts), and those must not erase a block's value.
@@ -332,7 +335,9 @@ function normalizeSdMove(sd, id, originalName) {
     });
 }
 
-function customAbilityEntry(lib) {
+function customAbilityEntry(raw) {
+    // only the Battle effect tab the switch picked runs: Blocks or Code
+    const lib = onlyPickedEffect(raw, 'ability');
     const program = lib.blocks && (Array.isArray(lib.blocks.triggers) ? lib.blocks.triggers.length : lib.blocks.trigger)
         ? lib.blocks : null;
     return Object.freeze({

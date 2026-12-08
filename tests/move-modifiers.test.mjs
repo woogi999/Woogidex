@@ -116,3 +116,33 @@ test('the detailed description uses Smogon\'s long words', async () => {
     assert.ok(lines.some(l => l.startsWith('If the target is holding an item that can be removed, it is lost and this move\'s power is multiplied by 1.5.')));
     assert.ok(lines.includes('This move cannot be selected if it was the last move used by the user.'));
 });
+
+test('only the picked Battle effect tab runs and exports', async () => {
+    const { effectSourceOf, onlyPickedEffect } = await import('../js/features/move-modifiers.ts');
+    const blocks = { triggers: [{ trigger: 'onHit', body: [{ type: 'x' }] }] };
+    const move = { name: 'Zap', category: 'Physical', modifiers: { drain: 50 }, drain: [1, 2], blocks, rawCode: 'onHit() {}' };
+    // saved picks win
+    assert.equal(effectSourceOf({ ...move, effectSource: 'code' }), 'code');
+    assert.equal(effectSourceOf({ ...move, effectSource: 'blocks' }), 'blocks');
+    // an old entry with no pick: modifiers, then blocks, then code
+    assert.equal(effectSourceOf(move), 'modifiers');
+    assert.equal(effectSourceOf({ name: 'A', blocks, rawCode: 'x' }, 'ability'), 'blocks');
+    assert.equal(effectSourceOf({ name: 'A', rawCode: 'x' }, 'ability'), 'code');
+    // an ability cannot pick Modifiers
+    assert.equal(effectSourceOf({ effectSource: 'modifiers', rawCode: 'x' }, 'item'), 'code');
+    // a move made before modifiers: its Showdown fields count as modifiers
+    assert.equal(effectSourceOf({ name: 'Old', category: 'Physical', drain: [1, 2], rawCode: 'x' }), 'modifiers');
+
+    const asCode = onlyPickedEffect({ ...move, effectSource: 'code' }, 'move');
+    assert.equal(asCode.blocks, null);
+    assert.equal(asCode.drain, undefined);
+    assert.equal(asCode.modifiers, undefined);
+    assert.equal(asCode.rawCode, 'onHit() {}');
+    const asMods = onlyPickedEffect(move, 'move');
+    assert.equal(asMods.blocks, null);
+    assert.equal(asMods.rawCode, '');
+    assert.deepEqual(asMods.drain, [1, 2]);
+    const ability = onlyPickedEffect({ name: 'A', blocks, rawCode: 'x', effectSource: 'blocks' }, 'ability');
+    assert.equal(ability.rawCode, '');
+    assert.equal(ability.blocks, blocks);
+});

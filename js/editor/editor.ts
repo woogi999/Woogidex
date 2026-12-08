@@ -2115,15 +2115,17 @@ import { form } from './draft.ts';
          * the editor, when there's room.
          * @returns a problem to show, or '' once it's saved
          */
-        function saveCustomAbility({ id = '', name = '', desc = '', longDesc = '', rawCode = '', regionIds = [], blocks = null }: { id?: any; name?: any; desc?: any; longDesc?: any; rawCode?: any; regionIds?: any; blocks?: any }): string {
+        function saveCustomAbility({ id = '', name = '', desc = '', longDesc = '', rawCode = '', regionIds = [], blocks = null, effectSource = '' }: { id?: any; name?: any; desc?: any; longDesc?: any; rawCode?: any; regionIds?: any; blocks?: any; effectSource?: string }): string {
             name = String(name).trim();
             if (!name) return 'Please enter an ability name!';
             desc = String(desc).trim();
             longDesc = String(longDesc).trim().slice(0, 2000) || undefined;
             rawCode = repairRawCode(rawCode, 'ability');
+            // which Battle effect tab runs: Blocks or Code (effectSourceOf)
+            const source = effectSource === 'code' || effectSource === 'blocks' ? { effectSource } : {};
             const existing = id ? getCustomAbilityLibrary().find(x => x.id === id) : null;
             if (existing) {
-                Object.assign(existing, { name, desc, longDesc, rawCode });
+                Object.assign(existing, { name, desc, longDesc, rawCode, ...source });
                 delete existing.artwork;
                 api.setEntryRegionIds?.(existing, regionIds);
                 api.settleVanillaCopy?.('abilities', existing);
@@ -2132,7 +2134,7 @@ import { form } from './draft.ts';
                 }));
             } else {
                 id = 'ca_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-                const created = { id, name, desc, longDesc, rawCode, ...(blocks ? { blocks } : {}) };
+                const created = { id, name, desc, longDesc, rawCode, ...source, ...(blocks ? { blocks } : {}) };
                 api.setEntryRegionIds?.(created, regionIds);
                 state.customAbilities.push(created);
                 if (state.abilities.length < 4 && editorIsOpen()) {
@@ -2172,21 +2174,23 @@ function openCustomItemModal(id = '', sampleSetTarget: any = null) {
  * Saves the item editor.
  * @returns a problem to show, or '' once it's saved
  */
-function saveCustomItem({ id = '', name = '', desc = '', longDesc = '', artwork = '', isMegaStone = false, rawCode = '', regionIds = [], sampleSetTarget = null, blocks = null }: { id?: any; name?: any; desc?: any; longDesc?: any; artwork?: any; isMegaStone?: any; rawCode?: any; regionIds?: any; sampleSetTarget?: any; blocks?: any }): string {
+function saveCustomItem({ id = '', name = '', desc = '', longDesc = '', artwork = '', isMegaStone = false, rawCode = '', regionIds = [], sampleSetTarget = null, blocks = null, effectSource = '' }: { id?: any; name?: any; desc?: any; longDesc?: any; artwork?: any; isMegaStone?: any; rawCode?: any; regionIds?: any; sampleSetTarget?: any; blocks?: any; effectSource?: string }): string {
     name = String(name).trim();
     if (!name) return 'Please enter an item name!';
     desc = String(desc).trim();
     longDesc = String(longDesc).trim().slice(0, 2000) || undefined;
     rawCode = repairRawCode(rawCode, 'item');
+    // which Battle effect tab runs: Blocks or Code (effectSourceOf)
+    const source = effectSource === 'code' || effectSource === 'blocks' ? { effectSource } : {};
     if (!Array.isArray(state.customItems)) state.customItems = [];
     let item: any = id ? state.customItems.find(x => x.id === id) : null;
     const isNew = !item;
     if (isNew) {
         id = 'ci_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-        item = { id, name, desc, longDesc, artwork, isMegaStone, rawCode, source: 'custom', custom: true, ...(blocks ? { blocks } : {}) };
+        item = { id, name, desc, longDesc, artwork, isMegaStone, rawCode, ...source, source: 'custom', custom: true, ...(blocks ? { blocks } : {}) };
         state.customItems.push(item);
     } else {
-        Object.assign(item, { name, desc, longDesc, artwork, isMegaStone, rawCode, source: 'custom', custom: true });
+        Object.assign(item, { name, desc, longDesc, artwork, isMegaStone, rawCode, ...source, source: 'custom', custom: true });
     }
     api.setEntryRegionIds?.(item, regionIds);
     api.settleVanillaCopy?.('items', item);
@@ -2271,15 +2275,17 @@ function editCustomItemLibrary(id) { openCustomItemModal(id); }
                 flags[flag] = 1;
             });
             const hitFields = multihitFields(draft.multihit, category);
+            // which Battle effect tab runs: Modifiers, Blocks or Code (effectSourceOf)
+            const effectSource = draft.effectSource === 'blocks' || draft.effectSource === 'code' ? draft.effectSource : 'modifiers';
             if (hitFields.multihit != null) flags.multihit = 1;
             // a move with blocks keeps its flag blocks the same as its flags (code-to-blocks.ts)
             const hadBlocks = draft.blocks || (libraryId ? state.customMoves.find(m => m.id === libraryId)?.blocks : null);
             const blocks = Array.isArray(hadBlocks?.triggers) && hadBlocks.triggers.length ? syncFlagBlocks(hadBlocks, flags) : draft.blocks;
             const move = {
                 ...hitFields,
-                // blocks chosen: the modifiers are kept for a switch back, but set no battle fields
-                ...(draft.effectSource === 'blocks' ? { ...modifierFields(null, category), modifiers: draft.modifiers } : modifierFields(draft.modifiers, category)),
-                effectSource: draft.effectSource === 'blocks' ? 'blocks' : 'modifiers',
+                // Blocks or Code chosen: the modifiers are kept for a switch back, but set no battle fields
+                ...(effectSource !== 'modifiers' ? { ...modifierFields(null, category), modifiers: draft.modifiers } : modifierFields(draft.modifiers, category)),
+                effectSource,
                 rawCode: repairRawCode(draft.rawCode, 'move'), name, type: draft.type || 'Normal', category,
                 basePower: parseInt(draft.basePower) || 0, accuracy: parseInt(draft.accuracy) === 0 ? true : (parseInt(draft.accuracy) || 100), pp: Math.max(1, Math.min(64, parseInt(draft.pp) || 10)),
                 // Showdown's flag for a move PP Ups cannot raise; undefined clears it on an edit

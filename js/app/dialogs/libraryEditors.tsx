@@ -13,7 +13,7 @@ import { BattleEffect } from '../components/editor/BattleEffect.tsx';
 import { MultihitField } from '../components/editor/MultihitField.tsx';
 import { ModifiersField } from '../components/editor/ModifiersField.tsx';
 import { FlagsField } from '../components/editor/FlagsField.tsx';
-import { modifierDataFields, modifierSummary, type EffectSource } from '../../features/move-modifiers.ts';
+import { effectSourceOf, modifierDataFields, modifierSummary, type EffectSource } from '../../features/move-modifiers.ts';
 import { confirmDialog } from '../../core/confirm-dialog.ts';
 import { TemplateNote } from '../components/editor/TemplateNote.tsx';
 import { NAME_MAX } from '../../core/data.ts';
@@ -75,8 +75,9 @@ function CustomAbilityDialog({ id, seed, close }: DialogProps<{ id: string; seed
     const [desc, setDesc] = useState(entry?.desc || seed?.desc || '');
     const [longDesc, setLongDesc] = useState(entry?.longDesc || seed?.longDesc || '');
     const [code, setCode] = useState(entry?.rawCode || seed?.rawCode || '');
+    const [source, setSource] = useState<EffectSource>(() => effectSourceOf(entry ?? seed, 'ability'));
     const [regionIds, setRegionIds] = useState<string[]>(() => entry ? api.entryRegionIds(entry) : [api.defaultRegionForNewFakemon?.()].filter(Boolean));
-    const run = () => api.saveCustomAbility({ id, name, desc, longDesc, rawCode: code, regionIds, blocks: seed?.blocks });
+    const run = () => api.saveCustomAbility({ id, name, desc, longDesc, rawCode: code, regionIds, blocks: seed?.blocks, effectSource: source });
     const save = saving(run, close);
     const openBlocks = blocksOpener(run, () => id || byName(state.customAbilities, name), api.openAbilityBlockEditor, close);
     return (
@@ -88,7 +89,7 @@ function CustomAbilityDialog({ id, seed, close }: DialogProps<{ id: string; seed
                 <input type="text" id="custom-ability-name" maxLength={NAME_MAX} placeholder="e.g., Solar Heart" autoFocus value={name} onChange={e => setName(e.target.value)} />
             </div>
             <DescFields id="custom-ability" what="ability" short={desc} long={longDesc} onShort={setDesc} onLong={setLongDesc} />
-            <BattleEffect kind="ability" blocks={entry?.blocks ?? seed?.blocks} code={code} setCode={setCode} openBlocks={openBlocks} />
+            <BattleEffect kind="ability" blocks={entry?.blocks ?? seed?.blocks} code={code} setCode={setCode} openBlocks={openBlocks} source={source} setSource={setSource} />
             <Actions close={close} save={save} label="Save Ability" />
         </Modal>
     );
@@ -127,8 +128,9 @@ function CustomItemDialog({ id, seed, sampleSetTarget, close }: DialogProps<{ id
     const [art, setArt] = useState(entry?.artwork || seed?.artwork || '');
     const [mega, setMega] = useState(entry ? entry.isMegaStone === true : !!seed?.isMegaStone);
     const [code, setCode] = useState(entry?.rawCode || seed?.rawCode || '');
+    const [source, setSource] = useState<EffectSource>(() => effectSourceOf(entry ?? seed, 'item'));
     const [regionIds, setRegionIds] = useState<string[]>(() => entry ? api.entryRegionIds(entry) : [api.defaultRegionForNewFakemon?.()].filter(Boolean));
-    const run = () => api.saveCustomItem({ id, name, desc, longDesc, artwork: art, isMegaStone: mega, rawCode: code, regionIds, sampleSetTarget, blocks: seed?.blocks });
+    const run = () => api.saveCustomItem({ id, name, desc, longDesc, artwork: art, isMegaStone: mega, rawCode: code, regionIds, sampleSetTarget, blocks: seed?.blocks, effectSource: source });
     const save = saving(run, close);
     const openBlocks = blocksOpener(run, () => id || byName(state.customItems, name), api.openItemBlockEditor, close);
     return (
@@ -150,7 +152,7 @@ function CustomItemDialog({ id, seed, sampleSetTarget, close }: DialogProps<{ id
                     <strong>Mega Stone<HelpTip label="About Mega Stones"><p>The evolution editor and the item lists show this item as a Mega Stone.</p></HelpTip></strong>
                 </span>
             </label>
-            <BattleEffect kind="item" blocks={entry?.blocks ?? seed?.blocks} code={code} setCode={setCode} openBlocks={openBlocks} />
+            <BattleEffect kind="item" blocks={entry?.blocks ?? seed?.blocks} code={code} setCode={setCode} openBlocks={openBlocks} source={source} setSource={setSource} />
             <Actions close={close} save={save} label="Save Item" />
         </Modal>
     );

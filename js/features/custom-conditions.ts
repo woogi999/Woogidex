@@ -20,6 +20,7 @@ import { state, api } from '../core/app.ts';
 import { confirmDialog } from '../core/confirm-dialog.ts';
 import { openDialog } from '../app/dialogs.tsx';
 import { notify } from '../app/store.ts';
+import { effectSourceOf, type EffectSource } from './move-modifiers.ts';
 import { entryInRegion, entryRegionIds, getActiveRegion, getActiveRegionId, NO_REGION, setEntryRegionIds } from './regions.ts';
 
 export const CONDITION_KIND = 'custom-condition' as const;
@@ -145,7 +146,7 @@ export function conditionLabel(kind: ConditionKind, value: string): string {
 // The sheet is js/app/dialogs/customCondition.tsx. It edits a draft and
 // hands it back to saveConditionDraft().
 
-export interface ConditionDraft { kind: ConditionKind; name: string; color: string; desc: string; longDesc: string; duration: number; rawCode: string; vanillaOf: string | null; blocks?: any }
+export interface ConditionDraft { kind: ConditionKind; name: string; color: string; desc: string; longDesc: string; duration: number; rawCode: string; vanillaOf: string | null; blocks?: any; effectSource?: EffectSource }
 
 export function openCustomConditionEditor(id = '', kind: ConditionKind = 'status', entry: any = null) {
     const editing = entry || (id ? allEntries().find(c => c.id === id) || null : null);
@@ -162,7 +163,8 @@ export function conditionDraft(entry: any, kind: ConditionKind): ConditionDraft 
         longDesc: String(entry?.longDesc || ''),
         duration: Number.isFinite(Number(entry?.duration)) ? Number(entry.duration) : (kind === 'status' ? 0 : 5),
         rawCode: String(entry?.rawCode || ''),
-        vanillaOf: entry?.vanillaOf || null
+        vanillaOf: entry?.vanillaOf || null,
+        effectSource: effectSourceOf(entry, 'condition')
     };
 }
 
@@ -188,6 +190,8 @@ export function saveConditionDraft(entry: any, d: ConditionDraft, regionIds: str
         kind, color: d.color, desc: d.desc.trim().slice(0, 300), longDesc: String(d.longDesc || '').trim().slice(0, 2000) || undefined, duration, rawCode: api.repairRawCode?.(d.rawCode || '', 'ability') ?? d.rawCode, updatedAt: Date.now(),
         name: d.vanillaOf ? VANILLA_CONDITIONS[kind].find(v => v.id === d.vanillaOf)?.name || name : name,
         vanillaOf: d.vanillaOf || null,
+        // which Battle effect tab goes into the export: Blocks or Code (effectSourceOf)
+        ...(d.effectSource === 'code' || d.effectSource === 'blocks' ? { effectSource: d.effectSource } : {}),
         ...(d.blocks ? { blocks: d.blocks } : {})
     });
     // a region's version belongs to the region it was made in

@@ -509,18 +509,45 @@ export const behavesLikeOf = (move: any) => readModifiers(move).behavesLike;
 /** True when the modifiers give the export something to write. */
 export const hasModifiers = (move: any) => modifierFields(readModifiers(move), move?.category || 'Status').modifiers !== undefined;
 
-export type EffectSource = 'modifiers' | 'blocks';
+export type EffectSource = 'modifiers' | 'blocks' | 'code';
+export type EffectKind = 'move' | 'ability' | 'item' | 'condition';
+
+const hasBlockProgram = (entry: any): boolean => {
+    const b = entry?.blocks;
+    return Array.isArray(b?.triggers) ? b.triggers.length > 0 : !!b?.trigger;
+};
+const hasRawCode = (entry: any): boolean => !!String(entry?.rawCode || '').trim();
+
 /**
- * Which one runs in battle and goes into the export: the Modifiers or the
- * Blocks, never both. The move editor's Battle effect switch picks it.
- * Modifiers is the default: a move saved before the switch existed uses its
- * blocks only when it has blocks and no modifiers. Hand-written code (the
- * Code tab) always runs on top.
+ * Which one of the Battle effect's tabs runs in battle and goes into the
+ * export: only the one the editor's switch picked (saved as effectSource).
+ * A move picks from Modifiers, Blocks and Code. An ability, item or condition
+ * picks from Blocks and Code. An entry saved before the switch existed uses
+ * what it holds, in this order: modifiers (moves), blocks, code.
  */
-export function effectSourceOf(move: any): EffectSource {
-    if (move?.effectSource === 'modifiers' || move?.effectSource === 'blocks') return move.effectSource;
-    const triggers = move?.blocks?.triggers;
-    return !hasModifiers(move) && Array.isArray(triggers) && triggers.length > 0 ? 'blocks' : 'modifiers';
+export function effectSourceOf(entry: any, kind: EffectKind = 'move'): EffectSource {
+    const saved = entry?.effectSource;
+    if (saved === 'blocks' || saved === 'code' || (saved === 'modifiers' && kind === 'move')) return saved;
+    // a move made before modifiers keeps its Showdown fields: those count as modifiers
+    if (kind === 'move' && (hasModifiers(entry) || hasModifiers({ ...entry, modifiers: modifiersFromShowdown(entry) }))) return 'modifiers';
+    if (hasBlockProgram(entry)) return 'blocks';
+    if (hasRawCode(entry)) return 'code';
+    return kind === 'move' ? 'modifiers' : 'blocks';
+}
+
+/**
+ * A copy of the entry that holds only the picked effect: the others are
+ * emptied, so the battle and the exports cannot run them. Read only: the
+ * editor keeps the saved entry, so a switch back finds its work again.
+ */
+export function onlyPickedEffect<T extends Record<string, any>>(entry: T, kind: EffectKind): T {
+    if (!entry) return entry;
+    const source = effectSourceOf(entry, kind);
+    const out: Record<string, any> = { ...entry, effectSource: source };
+    if (source !== 'blocks') out.blocks = null;
+    if (source !== 'code') out.rawCode = '';
+    if (kind === 'move' && source !== 'modifiers') Object.assign(out, modifierFields(null, entry.category || 'Status'));
+    return out as T;
 }
 
 /** The Showdown data fields the modifiers set, for turning them into blocks. */

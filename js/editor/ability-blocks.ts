@@ -9,7 +9,7 @@ import { SELECTABLE_TYPES } from '../core/data.ts';
 // never disagree about what a paste means
 import { parseRawEntry } from '../battle/engine/sd-hooks.ts';
 import { multihitDescription, readMultihit, showdownMultihitLines } from '../features/multihit.ts';
-import { behavesLikeOf, critDetail, critSentence, drainDetail, drainSentence, effectDetail, effectSentence, effectSourceOf, hasModifiers, healDetail, healSentence, modifierDetail, modifierSummary, readModifiers, recoilDetail, recoilSentence, showdownModifierHandlers, showdownModifierLines } from '../features/move-modifiers.ts';
+import { onlyPickedEffect, behavesLikeOf, critDetail, critSentence, drainDetail, drainSentence, effectDetail, effectSentence, effectSourceOf, hasModifiers, healDetail, healSentence, modifierDetail, modifierSummary, readModifiers, recoilDetail, recoilSentence, showdownModifierHandlers, showdownModifierLines } from '../features/move-modifiers.ts';
 import { allFlags, flagSentences } from '../features/move-flags.ts';
 import { flagsFromBlocks, holdsFunction, moveDataFields, syncFlagBlocks, moveDataLines, toSource, translateEntry, type BlockCompiler, type EntryKind } from './code-to-blocks.ts';
 
@@ -2173,8 +2173,8 @@ function compileShowdownAbility(ability) {
     const withExtras = extraHandlers.length
         ? [handlers, ...extraHandlers].filter(Boolean).join(',\n\n')
         : handlers;
-    // Blocks AND hand-written code: both go in, blocks first, so neither is
-    // quietly dropped because the other existed.
+    // the exports pass a copy with only the picked tab (onlyPickedEffect); the
+    // block editor's preview can hold both, and then shows both, blocks first
     const body = written ? `${withExtras},\n${written}` : withExtras;
     return `\t${id || 'customability'}: {\n\t\tname: "${String(ability.name || '').replace(/"/g, '\\"')}",\n\t\tshortDesc: "${desc}",\n${longDescLine(ability)}${body}\n\t},`;
 }
@@ -2187,7 +2187,7 @@ function compileShowdownMove(move) {
     if (!id) return null;
     const esc = (v) => String(v || '').replace(/"/g, '\\"');
     // "Behaves like": Showdown's own entry first, then this move's fields over it
-    // Modifiers or Blocks, never both (effectSourceOf); the Code tab always goes in
+    // only the Battle effect tab the switch picked (effectSourceOf): Modifiers, Blocks or Code
     const source = effectSourceOf(move);
     const like = source === 'modifiers' ? behavesLikeOf(move) : '';
     // the move's flags and the ones its "What this move does" blocks add
@@ -2351,7 +2351,7 @@ function compileShowdownCondition(entry) {
 
 /** data/mods/<mod>/conditions.ts for the conditions the export covers, or null when there are none. */
 function buildShowdownConditionsFile(regionId: string | null = null) {
-    const entries = conditionsForExport(regionId).map(compileShowdownCondition).filter(Boolean);
+    const entries = conditionsForExport(regionId).map(c => compileShowdownCondition(onlyPickedEffect(c, 'condition'))).filter(Boolean);
     if (!entries.length) return null;
     return `// Made with Woogidex! Your status conditions, weather and terrains.\n// Drop this into data/mods/<modname>/conditions.ts alongside pokedex.ts.\n// Weather and terrains also need a move or ability that sets them.\n// This is a strong starting point - read it over before using it live.\nexport const Conditions: {[k: string]: ModdedConditionData} = {\n${entries.join('\n')}\n};\n`;
 }
@@ -2380,7 +2380,9 @@ function collectUsedCustomAbilitiesWithCode(fakemonList) {
     const seen = new Map();
     (fakemonList || []).forEach(f => (f.abilities || []).forEach(a => {
         if (a && (a.source === 'custom' || a.custom) && a.customId) {
-            const lib = (state.customAbilities || []).find(x => x.id === a.customId);
+            const found = (state.customAbilities || []).find(x => x.id === a.customId);
+            // only the Battle effect tab the switch picked goes out (onlyPickedEffect)
+            const lib = found && onlyPickedEffect(found, 'ability');
             if (hasExportableCode(lib) && !seen.has(lib.id)) seen.set(lib.id, lib);
         }
     }));
@@ -2394,8 +2396,9 @@ function collectUsedCustomMovesWithCode(fakemonList) {
     const seen = new Map();
     (fakemonList || []).forEach(f => (f.learnset || []).forEach(m => {
         if (!m || !(m.source === 'custom' || m.custom)) return;
-        const lib = (state.customMoves || []).find(x => x.id === m.customId)
+        const found = (state.customMoves || []).find(x => x.id === m.customId)
             || (state.customMoves || []).find(x => String(x.name || '').toLowerCase() === String(m.name || '').toLowerCase());
+        const lib = found && onlyPickedEffect(found, 'move');
         if (customMoveExportable(lib) && !seen.has(lib.id)) seen.set(lib.id, lib);
     }));
     return [...seen.values()];
@@ -2405,8 +2408,9 @@ function collectUsedCustomItemsWithCode(fakemonList) {
     const seen = new Map();
     (fakemonList || []).forEach(f => (f.sampleSets || []).forEach(set => {
         if (!set || set.itemCustom !== true) return;
-        const lib = (state.customItems || []).find(x => x.id === set.itemCustomId)
+        const found = (state.customItems || []).find(x => x.id === set.itemCustomId)
             || (state.customItems || []).find(x => String(x.name || '').toLowerCase() === String(set.item || '').toLowerCase());
+        const lib = found && onlyPickedEffect(found, 'item');
         if (hasExportableCode(lib) && !seen.has(lib.id)) seen.set(lib.id, lib);
     }));
     return [...seen.values()];
@@ -2587,6 +2591,8 @@ function saveAbilityBlockEditor() {
     entry.blocks = JSON.parse(JSON.stringify(normalizeAbilityBlocks(abState, firstTrigger(abKind))));
     if (abPendingRawCode) entry.rawCode = entry.rawCode ? `${entry.rawCode},\n${abPendingRawCode}` : abPendingRawCode;
     abPendingRawCode = '';
+    // blocks you just built are the Battle effect that runs (effectSourceOf)
+    if (getAbilityEvents(entry.blocks).length) entry.effectSource = 'blocks';
     if (abKind === 'move') {
         // the flag blocks are the move's flags now, in the library and in every learnset
         entry.flags = flagsFromBlocks(entry.blocks, entry.flags);
@@ -2595,7 +2601,7 @@ function saveAbilityBlockEditor() {
             entry.desc = autoMoveDesc(entry, entry.blocks);
             entry.longDesc = autoMoveDesc(entry, entry.blocks, true);
         }
-        const follow = (m: any) => { if (m && m.customId === entry.id) { m.flags = { ...entry.flags }; m.desc = entry.desc; m.longDesc = entry.longDesc; } };
+        const follow = (m: any) => { if (m && m.customId === entry.id) { m.flags = { ...entry.flags }; m.effectSource = entry.effectSource; m.desc = entry.desc; m.longDesc = entry.longDesc; } };
         (state.fakemonDB || []).forEach((f: any) => (f.learnset || []).forEach(follow));
         (state.learnset || []).forEach(follow);
         api.updatePreview?.();

@@ -162,7 +162,7 @@ function NewEntryDialog({ kind, conditionKind, sampleSetTarget, close }: DialogP
                 {step === 'start' ? (
                     <StartStep id="new-entry-name" label="Name" placeholder={words.placeholder} maxLength={kind === 'types' ? 16 : kind === 'conditions' ? 24 : NAME_MAX} name={name} setName={setName} onEnter={blank}>
                         <StartOption icon="plus" title="Start blank" note={words.blank} primary onClick={blank} />
-                        <StartOption icon="document-duplicate" title={`Use a ${words.noun} as a template`} note={words.template} onClick={toTemplates} />
+                        <StartOption icon="document-duplicate" title={`Use ${/^[aeiou]/i.test(words.noun) ? 'an' : 'a'} ${words.noun} as a template`} note={words.template} onClick={toTemplates} />
                     </StartStep>
                 ) : (
                     <TemplateStep kind={kind} name={name} onPick={pick} busy={busy} />
