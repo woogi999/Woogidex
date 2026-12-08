@@ -86,11 +86,13 @@
 .ls-name { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .ls-name-text { font: 700 13.5px var(--font-sans); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* a tag (Custom, Not learnable) is the site's tag pill, in its own column
-   beside the name, so the tags line up from row to row */
+   beside the name, so the tags line up from row to row. The column is
+   there only when a row of the table has a tag. */
 .ls-tag { display: inline-block; padding: 1px 7px; border: 1px solid var(--border); border-radius: 999px; font: 700 10px var(--font-sans); color: var(--text-muted); white-space: nowrap; }
-.ls-row:not(.ls-head) .ls-name:has(> .ls-tags) { display: grid; grid-template-columns: minmax(0, 1fr) 96px; column-gap: 8px; align-items: center; }
-.ls-row:not(.ls-head) .ls-name:has(> .ls-tags) .ls-desc { grid-column: 1 / -1; }
+.ls-table:has(.ls-tag) .ls-row:not(.ls-head) .ls-name:has(> .ls-tags) { display: grid; grid-template-columns: minmax(0, 1fr) 96px; column-gap: 8px; align-items: center; }
+.ls-table:has(.ls-tag) .ls-row:not(.ls-head) .ls-name:has(> .ls-tags) .ls-desc { grid-column: 1 / -1; }
 .ls-tags { display: flex; gap: 4px; }
+.ls-table:not(:has(.ls-tag)) .ls-tags { display: none; }
 .ls-desc { flex-basis: 100%; font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ls-head .ls-name { display: block; }
 .ls-head .ls-learn { padding-left: 2px; }
