@@ -196,7 +196,7 @@ function Palette({ seed, onClose }: { seed: string; onClose: () => void }) {
                     </div>
                     <div className="qs-foot">
                         <span><kbd>↑</kbd><kbd>↓</kbd> to move</span>
-                        <span><kbd>Enter</kbd> to {commandList.length && !/\s/.test(query) ? 'pick' : 'open'}</span>
+                        {commandList.length > 0 && !/\s/.test(query) && <span><kbd>Enter</kbd> to pick</span>}
                         <button type="button" className="link-btn" onClick={() => setText('')}>Search instead</button>
                     </div>
                 </div>
