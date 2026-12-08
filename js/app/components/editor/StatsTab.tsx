@@ -4,7 +4,8 @@
 
 import { useRef, useState } from 'react';
 import { api } from '../../../core/app.ts';
-import { STAT_KEYS, clampBaseStat, form, formBst, parseStatLine, setForm, setStat, setStatLine, statLine, type StatKey } from '../../../editor/draft.ts';
+import { STAT_KEYS, applyStatGuide, clampBaseStat, form, formBst, parseStatLine, setForm, setStat, setStatGuide, setStatLine, statLine, type StatKey } from '../../../editor/draft.ts';
+import { MEGA_BST_BONUS, STAT_GUIDE_BSTS, STAT_GUIDE_RULES, bstCap, guideProblems, isGuideOn, statAllowed, type StatGuideRule } from '../../../features/stat-guide.ts';
 import { Icon } from '../Icon.tsx';
 import { HelpTip } from '../HelpTip.tsx';
 import { CommitInput } from '../CommitInput.tsx';
@@ -60,7 +61,8 @@ function StatRow({ stat }: { stat: StatKey }) {
                     <div className={`editor-stat-bar-fill ${stat}`} style={{ width: pct }} />
                 </div>
                 <input type="number" id={`stat-${stat}`} className="editor-stat-input" min={1} max={255} step={1} inputMode="numeric"
-                    aria-label={`${STAT_LABEL[stat]} base stat`} value={value} onChange={e => setStat(stat, e.target.value)} />
+                    aria-label={`${STAT_LABEL[stat]} base stat`} value={value} aria-invalid={!statAllowed(form.statGuide.rule, value) || undefined}
+                    onChange={e => setStat(stat, e.target.value, false)} onBlur={() => applyStatGuide()} />
             </div>
             <span className="editor-stat-calc">{api.statAtLevel(stat)}</span>
         </div>
@@ -85,9 +87,44 @@ function StatTemplate() {
                     title="Target Base Stat Total for the template (leave blank to use its default BST)"
                     onChange={e => setTarget(e.target.value)} />
                 <button className="btn btn-secondary btn-sm" type="button" onClick={() => {
-                    if (api.applyStatTemplate(templateId, target) && target.trim()) setTarget(String(api.clampTemplateBstValue(target)));
+                    const applied = api.applyStatTemplate(templateId, target);
+                    if (applied) applyStatGuide();
+                    if (applied && target.trim()) setTarget(String(api.clampTemplateBstValue(target)));
                 }}>Apply Template</button>
             </div>
+        </div>
+    );
+}
+
+/** The stat guide: a rule and a BST target that limit the stats (js/features/stat-guide.ts). */
+function StatGuidePicker() {
+    const g = form.statGuide;
+    const base: number | null = api.megaBaseBst?.() ?? null;
+    const stats = form.stats as unknown as Record<string, number>;
+    const problems = isGuideOn(g) ? guideProblems(g, stats, base) : [];
+    const cap = bstCap(g, base);
+    return (
+        <div className="form-group stat-guide">
+            <label htmlFor="stat-guide-rule">Stat guide<HelpTip label="How the stat guide works">
+                <p>A rule limits the stats. The bars and fields follow it.</p>
+                {STAT_GUIDE_RULES.filter(r => r.hint).map(r => <p key={r.id}><strong>{r.label}:</strong> {r.hint}</p>)}
+                <p>A BST target caps the total. Fit moves the stats so the total is exactly on it.</p>
+            </HelpTip></label>
+            <div className="stat-template-row">
+                <select id="stat-guide-rule" className="stat-template-select" value={g.rule} onChange={e => setStatGuide({ rule: e.target.value as StatGuideRule })}>
+                    {STAT_GUIDE_RULES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
+                </select>
+                <select className="stat-template-select" aria-label="BST target" value={g.bst ?? ''} onChange={e => setStatGuide({ bst: e.target.value ? Number(e.target.value) : null })}>
+                    <option value="">Any BST</option>
+                    {STAT_GUIDE_BSTS.map(n => <option key={n} value={n}>BST {n}</option>)}
+                </select>
+                <button className="btn btn-secondary btn-sm" type="button" disabled={!isGuideOn(g) || !problems.length} onClick={() => applyStatGuide(true)}>Fit</button>
+            </div>
+            {isGuideOn(g) && <p className={problems.length ? 'stat-line-hint' : 'field-hint'} role="status">
+                {problems.length ? problems.join(' ') : 'The stats obey the guide.'}
+                {g.rule === 'mega' && base !== null && ` Base form BST ${base}, so at most ${base + MEGA_BST_BONUS}.`}
+                {cap !== null && !problems.length && g.bst === null && ` ${cap - formBst()} left.`}
+            </p>}
         </div>
     );
 }
@@ -98,7 +135,7 @@ function StatTemplate() {
  * Atk, Def, SpA, SpD, Spe). It sets the bars as you type, and shows what the
  * bars say whenever you are not typing in it.
  */
-export function StatLineInput({ value, onChange, id = 'editor-stat-line' }: { value: string; onChange: (text: string) => boolean; id?: string }) {
+export function StatLineInput({ value, onChange, onCommit, id = 'editor-stat-line' }: { value: string; onChange: (text: string) => boolean; onCommit?: () => void; id?: string }) {
     const [text, setText] = useState<string | null>(null);   // null: not typing, show value
     // the typed text stays only while the stats still say what it set: a
     // slider, a number field or a template changes them, and the line follows
@@ -112,7 +149,7 @@ export function StatLineInput({ value, onChange, id = 'editor-stat-line' }: { va
             <label htmlFor={id}>Type the stats <span className="label-note">HP, Atk, Def, SpA, SpD, Spe</span></label>
             <input id={id} type="text" inputMode="numeric" autoComplete="off" spellCheck={false} placeholder="80/90/100/60/70/55"
                 value={shown} aria-invalid={bad || undefined}
-                onFocus={() => setText(value)} onBlur={() => setText(null)}
+                onFocus={() => setText(value)} onBlur={() => { setText(null); onCommit?.(); }}
                 onChange={e => { setText(e.target.value); onChange(e.target.value); }} />
             {bad && <p className="stat-line-hint">Use up to six numbers from 1 to 255, split by commas, slashes or spaces.</p>}
         </div>
@@ -131,7 +168,8 @@ export function StatsTab({ evolutions = true }: { evolutions?: boolean } = {}) {
                 </div>
                 <StatTemplate />
             </div>
-            <StatLineInput value={statLine(form.stats)} onChange={setStatLine} />
+            <StatLineInput value={statLine(form.stats)} onChange={setStatLine} onCommit={() => applyStatGuide()} />
+            <StatGuidePicker />
             <div id="editor-stat-bars">{STAT_KEYS.map(k => <StatRow key={k} stat={k} />)}</div>
             <div className="bst-display">
                 <div className="label">Base Stat Total</div>

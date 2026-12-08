@@ -12,6 +12,7 @@ import { api } from '../core/app.ts';
 import { notifySync } from '../app/store.ts';
 import type { StatBlock } from '../app/types.ts';
 import { cleanDoodles, cleanTags, statusOf, type Doodle, type Status } from '../features/notebook.ts';
+import { NO_GUIDE, cleanStatGuide, fitStats, isGuideOn, limitStat, stepStat, type StatGuide } from '../features/stat-guide.ts';
 
 export type StatKey = keyof StatBlock;
 
@@ -43,6 +44,8 @@ export interface EditorForm {
     male: number;
     level: number;
     stats: StatBlock;
+    /** the stat guide's rule and BST target (js/features/stat-guide.ts) */
+    statGuide: StatGuide;
     regionIds: string[];
     // the notebook (js/features/notebook.ts)
     status: Status;
@@ -56,7 +59,7 @@ export function blankForm(): EditorForm {
         name: '', species: '', type1: '', type2: '', number: '', isMega: false, isForme: false,
         dexEntry1: '', dexEntry2: '', height: '', heightUnit: 'm', weight: '', weightUnit: 'kg',
         color: '', egg1: '', egg2: '', genderless: false, male: 50, level: 100,
-        stats: { hp: 60, atk: 60, def: 60, spa: 60, spd: 60, spe: 60 }, regionIds: [],
+        stats: { hp: 60, atk: 60, def: 60, spa: 60, spd: 60, spe: 60 }, statGuide: { ...NO_GUIDE }, regionIds: [],
         status: 'draft', notes: '', tags: [], doodles: []
     };
 }
@@ -88,9 +91,42 @@ export function clampBaseStat(value: unknown): number {
     return Math.max(1, Math.min(255, parsed));
 }
 
-export function setStat(key: StatKey, value: unknown): void {
-    editForm({ stats: { ...form.stats, [key]: clampBaseStat(value) } });
+/**
+ * One base stat. With a stat guide on, the value obeys it (guided: false for
+ * a field being typed in: its blur calls applyStatGuide).
+ */
+export function setStat(key: StatKey, value: unknown, guided = true): void {
+    let next = clampBaseStat(value);
+    const g = form.statGuide;
+    if (guided && isGuideOn(g)) {
+        const old = clampBaseStat(form.stats[key]);
+        const dir = next >= old ? 1 : -1;
+        const base = api.megaBaseBst?.() ?? null;
+        const stats = form.stats as unknown as Record<string, number>;
+        const limited = limitStat(g, stats, key, next, base, dir);
+        // a step that snaps back to where it was goes on to the next allowed value
+        next = limited === old && next !== old ? limitStat(g, stats, key, stepStat(g.rule, old, dir), base, dir) : limited;
+    }
+    editForm({ stats: { ...form.stats, [key]: next } });
     api.updateBulkComparison?.();
+}
+
+/** Makes every stat obey the guide. fit: true also moves the total onto the BST target. */
+export function applyStatGuide(fit = false): boolean {
+    const g = form.statGuide;
+    if (!isGuideOn(g)) return false;
+    const stats = Object.fromEntries(STAT_KEYS.map(k => [k, clampBaseStat(form.stats[k])]));
+    const next = fitStats(g, stats, api.megaBaseBst?.() ?? null, fit);
+    if (!next || STAT_KEYS.every(k => next[k] === stats[k])) return false;
+    editForm({ stats: next as unknown as StatBlock });
+    api.updateBulkComparison?.();
+    return true;
+}
+
+/** A new rule or target: saved with the Fakemon, and the stats follow it at once. */
+export function setStatGuide(patch: Partial<StatGuide>): void {
+    editForm({ statGuide: cleanStatGuide({ ...form.statGuide, ...patch }) });
+    applyStatGuide();
 }
 
 /**
@@ -185,6 +221,7 @@ export function formFromFakemon(f: any): EditorForm {
         ...genderFromText(ratio),
         level: Number(f.level) || 100,
         stats: Object.fromEntries(STAT_KEYS.map(k => [k, clampBaseStat(f.stats?.[k] ?? 60)])) as unknown as StatBlock,
+        statGuide: cleanStatGuide(f.statGuide),
         regionIds: api.entryRegionIds ? api.entryRegionIds(f) : [],
         status: statusOf(f), notes: typeof f.notes === 'string' ? f.notes : '', tags: cleanTags(f.tags), doodles: cleanDoodles(f.doodles)
     };

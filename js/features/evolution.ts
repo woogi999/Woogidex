@@ -492,6 +492,22 @@ function getFormeTabBase(g, node) {
     return g.nodes.find(n => n.id === baseId) || node;
 }
 
+/**
+ * The open Mega's base form's BST, from the evolution board: null when the
+ * open Fakemon is not a Mega or the board does not link it to a base form.
+ */
+function megaBaseBst(): number | null {
+    if (!form.isMega) return null;
+    const g = ensureGraph();
+    const me = g.nodes.find(n => n.id === currentNodeId());
+    const base = me ? getFormeTabBase(g, me) : null;
+    if (!base || base.id === me.id) return null;
+    const stats = base.kind === 'fakemon' ? getFakemon(base.refId)?.stats : (getVanilla(base.refId)?.stats || getVanilla(base.refId)?.baseStats);
+    if (!stats) return null;
+    const keys = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
+    return keys.reduce((sum, k) => sum + (Number(stats[k]) || 0), 0) || null;
+}
+
 function getPreviewFormeVariants() {
     const g = ensureGraph();
     const me = addCurrentNode();
@@ -922,7 +938,7 @@ function applyVanillaEvolutionLine(speciesId, { persist = true }: { persist?: an
 export { buildSpeciesEvolutionGraph, applyVanillaEvolutionLine };
 export { ensureGraph, calculateStages as calculateEvolutionStages, prevolutionRefIds, onFakemonSaved, renderEvolutionBoard, openEvolutionNodeChooser, evolutionNodeChoices, addEvolutionNode, removeEvolutionNode, initializeEvolutionGraph, toggleEvolutionMode, persistEvolutionGraph, shareSpecialPropertiesWithChild, openEvolutionMethodEditor, saveEvolutionMethod, removeEvolutionMethod, evolutionItemSuggestions, evolutionItemIcon,
     getNodeSize, getNodeInfo, isMethodNode, getMethodLabel, getMethodSummary, getEdgeMethodMap, addCurrentNode, currentNodeId, connectHandles, finishNodeDrag, removeEvolutionEdge, getDetectedItemLabel,
-    getPreviewEvolutionChain, getPreviewFormeVariants, buildPreviewEvolutionModel, previewFormeTabs, editFakemonFromPreview };
+    getPreviewEvolutionChain, getPreviewFormeVariants, buildPreviewEvolutionModel, previewFormeTabs, editFakemonFromPreview, megaBaseBst };
 
 // re-layout when crossing the mobile breakpoint, since node size/spacing depend on window width.
 let resizeTimer: any = null;
