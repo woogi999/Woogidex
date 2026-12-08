@@ -614,6 +614,7 @@ async function removeEmail() {
 
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024; // 2MB
 const AVATAR_BUCKET = 'avatars';
+const UPLOAD_CAP_TEXT = 'You changed your pictures a lot today. Try again tomorrow.';
 
 // mirrors display_name/avatar_url onto the public `profiles` table, since
 // other clients can't read someone else's user_metadata but profiles is
@@ -686,7 +687,11 @@ async function uploadAvatar(file) {
     const { error: uploadError } = await client.storage
         .from(AVATAR_BUCKET)
         .upload(path, file, { upsert: true, cacheControl: '3600' });
-    if (uploadError) { log.error('AUTH', 'Avatar upload failed', uploadError); throw uploadError; }
+    if (uploadError) {
+        log.error('AUTH', 'Avatar upload failed', uploadError);
+        // the storage policy allows 30 uploads a day (Woogidex-DB 20261207110300)
+        throw /row-level security|policy/i.test(uploadError.message) ? new Error(UPLOAD_CAP_TEXT) : uploadError;
+    }
 
     const { data: { publicUrl } } = client.storage.from(AVATAR_BUCKET).getPublicUrl(path);
     // cache-bust so the new image shows immediately.
@@ -1384,7 +1389,7 @@ async function profileLookFields(look: ProfileLook) {
         // a new name each time, so the old picture isn't served from a cache
         const path = `${state.user!.id}/banner-${Date.now()}.${ext}`;
         const { error } = await client.storage.from(AVATAR_BUCKET).upload(path, look.bannerFile, { upsert: false, cacheControl: '86400' });
-        if (error) throw new Error('Banner upload failed: ' + error.message);
+        if (error) throw new Error(/row-level security|policy/i.test(error.message) ? UPLOAD_CAP_TEXT : 'Banner upload failed: ' + error.message);
         out.banner_url = client.storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl;
         const old = state.profilePageUser?.banner_url || '';
         const oldPath = old.split(`/${AVATAR_BUCKET}/`)[1];
