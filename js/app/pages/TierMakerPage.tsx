@@ -73,7 +73,7 @@ function textTile(text: string, color: string): string {
     let lines: string[] = [];
     // the biggest size that fits in three lines
     for (; font >= 10; font -= 2) {
-        ctx.font = `800 ${font}px "BDO Grotesk", system-ui, sans-serif`;
+        ctx.font = `800 ${font}px "Faustid Sans", system-ui, sans-serif`;
         lines = [];
         let line = '';
         for (const w of words) {

@@ -33,16 +33,14 @@ const EXTERNAL_LIMIT = 600;
 const NAVIGATION_TIMEOUT_MS = 4000;
 
 // third-party hosts worth keeping a copy from: sprites and artwork the
-// template picker and boards draw, PokeAPI's species text, and the fonts
+// template picker and boards draw, and PokeAPI's species text
 const EXTERNAL_HOSTS = new Set([
     'play.pokemonshowdown.com',
     'raw.githubusercontent.com',
     'img.pokemondb.net',
     'pkmn.github.io',
     'pokeapi.co',
-    'cdn.jsdelivr.net',
-    'fonts.googleapis.com',
-    'fonts.gstatic.com'
+    'cdn.jsdelivr.net'
 ]);
 
 const scope = new URL(self.registration.scope);

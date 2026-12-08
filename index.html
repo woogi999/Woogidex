@@ -90,14 +90,8 @@
             } catch (e) {}
         })();
     </script>
-    <!-- the font stylesheet is third-party: loaded without blocking the first
-         paint (text shows in the fallback font, then swaps), so a slow
-         connection to Google can't hold the whole page blank -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" href="fonts/BDOGrotesk-VF.woff2" as="font" type="font/woff2" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript><link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
+    <!-- every font is self-hosted (css/tokens.css): the site font loads first -->
+    <link rel="preload" href="fonts/FaustidSans-VF.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="icon" type="image/png" href="assets/favicon.png">
     <!-- pages are welcome in search results; the artwork is hand-drawn and
          stays out of image search and AI training (robots.txt carries the
