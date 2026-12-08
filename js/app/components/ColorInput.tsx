@@ -4,7 +4,7 @@
 // The panel is portalled to <body> with fixed positioning (like HelpTip), so
 // a dialog or a scroll box never clips it.
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
     hexToHsv, hitArea, hslToHsv, hsvToHex, hsvToHsl, hsvToRgb, hueAt, pointToSv, rgbToHsv, svToPoint, triangle, trianglePixel, wheelGeometry, type Hsv
@@ -16,10 +16,24 @@ type Mode = 'hsv' | 'hsl' | 'rgb';
 // the slider mode stays the same from one picker to the next
 let lastMode: Mode = 'hsv';
 
-export function ColorInput({ value, onChange, className = '', id, title, ...rest }: {
+/** A preset colour in the panel. `name` names it (the Pokédex colours), `onRemove` lets a right-click delete your own. */
+export interface ColorPreset { hex: string; name?: string; onRemove?: () => void }
+
+/**
+ * The one colour control of the site: a swatch that opens a panel with the
+ * preset colours (if any), the wheel and the sliders. `selected` marks a
+ * preset by name, for a field that keeps names. `onPreset` takes a preset
+ * click (default: onChange with its colour). `none` adds a "no colour"
+ * option. `footer` gets the wheel's colour, for a field that adds presets.
+ */
+export function ColorInput({ value, onChange, className = '', id, title, presets, selected, onPreset, none, footer, ...rest }: {
     value: string; onChange: (hex: string) => void; className?: string; id?: string; title?: string; 'aria-label'?: string;
+    presets?: Array<string | ColorPreset>; selected?: string; onPreset?: (p: ColorPreset) => void;
+    none?: { label: string; on: boolean; pick: () => void }; footer?: (hex: string) => ReactNode;
 }) {
-    const hex = hexToHsv(value) ? value : FALLBACK;
+    const empty = !hexToHsv(value);
+    const hex = empty ? FALLBACK : value;
+    const list: ColorPreset[] = (presets || []).map(p => (typeof p === 'string' ? { hex: p } : p));
     const button = useRef<HTMLButtonElement>(null);
     const panel = useRef<HTMLDivElement>(null);
     const [open, setOpen] = useState(false);
@@ -62,12 +76,30 @@ export function ColorInput({ value, onChange, className = '', id, title, ...rest
     return (
         <>
             <button ref={button} type="button" id={id} title={title} aria-label={rest['aria-label'] || 'Colour'} aria-haspopup="dialog" aria-expanded={open}
-                className={`color-input ${className}`.trim()} style={{ '--swatch': hex } as React.CSSProperties}
+                className={`color-input${empty || none?.on ? ' is-empty' : ''} ${className}`.trim()} style={{ '--swatch': hex } as React.CSSProperties}
                 onClick={e => { e.preventDefault(); e.stopPropagation(); setOpen(v => !v); }} />
             {open && createPortal(
                 <div ref={panel} className="color-input-panel" role="dialog" aria-label={rest['aria-label'] || 'Colour'}
                     style={place ? { left: place.left, top: place.top } : { visibility: 'hidden', left: 0, top: 0 }}>
+                    {(list.length > 0 || none) && (
+                        <div className="color-presets" role="group" aria-label="Preset colours">
+                            {none && (
+                                <button type="button" className={`color-preset color-preset-none${none.on ? ' is-on' : ''}`} title={none.label} aria-label={none.label} aria-pressed={none.on}
+                                    onClick={() => { none.pick(); setOpen(false); }} />
+                            )}
+                            {list.map(p => {
+                                const on = !none?.on && (selected !== undefined ? p.name === selected : p.hex.toLowerCase() === String(value).toLowerCase());
+                                return (
+                                    <button key={p.name || p.hex} type="button" className={`color-preset${on ? ' is-on' : ''}`} style={{ background: p.hex }}
+                                        title={p.onRemove ? `${p.name || p.hex} (yours: right-click to remove)` : p.name || p.hex} aria-label={p.name || p.hex} aria-pressed={on}
+                                        onContextMenu={p.onRemove ? e => { e.preventDefault(); p.onRemove!(); } : undefined}
+                                        onClick={() => (onPreset ? onPreset(p) : onChange(p.hex))} />
+                                );
+                            })}
+                        </div>
+                    )}
                     <ColorWheel value={hex} onChange={onChange} />
+                    {footer?.(hex)}
                 </div>,
                 document.body
             )}

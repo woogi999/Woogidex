@@ -85,16 +85,7 @@ function CustomConditionDialog({ entry, kind, seed, close }: DialogProps<{ entry
             </div>
             <div className="form-group">
                 <label>Colour</label>
-                <div className="type-color-row">
-                    {CONDITION_COLORS.map(hex => (
-                        <button key={hex} type="button" className={`color-option${hex === draft.color ? ' selected' : ''}`} style={{ backgroundColor: hex }} aria-label={`Colour ${hex}`} onClick={() => set({ color: hex })} />
-                    ))}
-                    <label className={`color-option color-option-custom${CONDITION_COLORS.includes(draft.color) ? '' : ' selected'}`} title="Pick any colour"
-                        style={{ backgroundColor: CONDITION_COLORS.includes(draft.color) ? 'transparent' : draft.color }}>
-                        <Icon name="pipette" />
-                        <ColorInput value={draft.color} onChange={c => set({ color: c })} />
-                    </label>
-                </div>
+                <ColorInput className="color-input-field" aria-label="Colour" presets={CONDITION_COLORS} value={draft.color} onChange={c => set({ color: c })} />
             </div>
             <DescFields id="custom-condition" what={noun} short={draft.desc} long={draft.longDesc} onShort={desc => set({ desc })} onLong={longDesc => set({ longDesc })} />
             <div className="form-group">

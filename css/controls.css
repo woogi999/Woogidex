@@ -306,12 +306,25 @@ html.type-icons :is(.type-badge, .type-pill):is(.type-bug, .type-dark, .type-dra
 .color-input::before { content: ''; display: block; width: 100%; height: 100%; border-radius: calc(var(--ctl-r) - 3px); background: var(--swatch); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
 .color-input:hover, .color-input[aria-expanded="true"] { border-color: var(--accent); }
 .color-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* a colour field in a form: a wider swatch, with the name beside it where there is one */
+.color-input.color-input-field { width: 64px; height: var(--ctl-h, 36px); }
+.color-field { display: flex; align-items: center; gap: 10px; }
+.color-field-name { font: 600 13px var(--font-sans); color: var(--text-secondary); }
 .color-input-panel {
     position: fixed; z-index: 20000; padding: 12px; border-radius: 10px; border: 1px solid var(--border);
     background: var(--bg-card); box-shadow: var(--shadow-md);
     animation: menu-in var(--dur-fast) var(--ease-out) both;
 }
 .color-wheel { display: flex; flex-direction: column; gap: 10px; }
+.color-input.is-empty::before { background: linear-gradient(135deg, transparent 46%, var(--danger, #d33) 46% 54%, transparent 54%), var(--bg-panel); }
+/* the preset colours at the top of the panel */
+.color-presets { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; max-width: 200px; margin-bottom: 10px; }
+.color-preset { aspect-ratio: 1; border: 0; border-radius: 5px; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
+.color-preset:hover { transform: scale(1.08); }
+.color-preset.is-on { box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--accent); }
+.color-preset-none { background: linear-gradient(135deg, transparent 44%, var(--danger, #d33) 44% 56%, transparent 56%), var(--bg-panel); }
+.color-input-foot { display: flex; gap: 6px; margin-top: 10px; max-width: 200px; }
+.color-input-foot input { flex: 1; min-width: 0; height: 28px; }
 .color-wheel-canvas { display: block; touch-action: none; cursor: crosshair; border-radius: 50%; }
 .color-wheel-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .color-wheel-row { display: flex; align-items: center; gap: 8px; }

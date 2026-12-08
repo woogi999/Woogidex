@@ -9,6 +9,7 @@ import { registerDialog, type DialogProps } from '../dialogs.tsx';
 import { Modal } from '../components/Modal.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { ColorSwatches } from '../components/collection/RegionDetails.tsx';
+import { ColorInput } from '../components/ColorInput.tsx';
 
 // ---- folders ----
 
@@ -32,15 +33,9 @@ function FolderNameDialog({ folderId, close }: DialogProps<{ folderId?: string }
             </div>
             <div className="form-group">
                 <label>Folder Color</label>
-                <div className="color-options">
-                    <button type="button" className={`color-option folder-color-none${!color ? ' selected' : ''}`} title="None" aria-label="No colour" onClick={() => setColor(null)}>
-                        <Icon name="slash" size={14} />
-                    </button>
-                    {(POKEMON_COLORS as Array<{ name: string; hex: string }>).map(c => (
-                        <button key={c.hex} type="button" className={`color-option${c.hex === color ? ' selected' : ''}`} style={{ backgroundColor: c.hex }}
-                            title={c.name} aria-label={c.name} onClick={() => setColor(c.hex)} />
-                    ))}
-                </div>
+                <ColorInput className="color-input-field" aria-label="Folder colour" value={color || ''} onChange={setColor}
+                    presets={(POKEMON_COLORS as Array<{ name: string; hex: string }>).map(c => ({ hex: c.hex, name: c.name }))}
+                    none={{ label: 'No colour', on: !color, pick: () => setColor(null) }} />
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
                 <button className="btn btn-secondary" type="button" onClick={close}>Cancel</button>

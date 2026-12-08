@@ -44,21 +44,9 @@ function AngleArrow({ deg }: { deg: number }) {
     );
 }
 
-/** The fixed colours plus "any colour" (a native picker). */
+/** The site's colour control, with the type colours as presets. */
 function Swatches({ current, onPick }: { current: string; onPick: (hex: string) => void }) {
-    const custom = !TYPE_COLORS.includes(current);
-    return (
-        <div className="type-color-row">
-            {TYPE_COLORS.map((hex: string) => (
-                <button key={hex} type="button" className={`color-option${hex === current ? ' selected' : ''}`} style={{ backgroundColor: hex }}
-                    aria-label={`Colour ${hex}`} onClick={() => onPick(hex)} />
-            ))}
-            <label className={`color-option color-option-custom${custom ? ' selected' : ''}`} title="Pick any colour" style={{ backgroundColor: custom ? current : 'transparent' }}>
-                <Icon name="pipette" />
-                <ColorInput value={current} onChange={c => onPick(c)} />
-            </label>
-        </div>
-    );
+    return <ColorInput className="color-input-field" aria-label="Colour" presets={TYPE_COLORS} value={current} onChange={onPick} />;
 }
 
 // ---- colour: solid, or a gradient of up to MAX_STOPS stops ----
@@ -303,10 +291,9 @@ function TextColourPicker({ value, auto, onChange }: { value: string; auto: stri
                     <span className="type-text-dot" style={{ background: hex || auto }} />{label}
                 </button>
             ))}
-            <label className={`type-text-custom${mode === 'custom' ? ' active' : ''}`} title="Pick any colour">
-                <span className="type-text-dot" style={{ background: mode === 'custom' ? v : 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' }} />Custom
-                <ColorInput value={mode === 'custom' ? v : auto} onChange={c => onChange(c)} />
-            </label>
+            <span className={`type-text-custom${mode === 'custom' ? ' active' : ''}`}>
+                <ColorInput aria-label="Any text colour" title="Pick any colour" value={mode === 'custom' ? v : auto} onChange={c => onChange(c)} />Custom
+            </span>
         </div>
     );
 }

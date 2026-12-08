@@ -4,6 +4,7 @@
 
 import { api, state } from '../../../core/app.ts';
 import { HelpTip } from '../HelpTip.tsx';
+import { ColorInput } from '../ColorInput.tsx';
 import {
     POOL_ICON, POOL_KINDS, POOL_LABEL, REGION_COLORS, poolOf, poolSummary, regionDetailsStatus
 } from '../../../features/regions.ts';
@@ -16,15 +17,9 @@ import { cleanDoodles, setRegionNotes } from '../../../features/notebook.ts';
 import { regionUniversal, universalSummary } from '../../../features/universal-moves.ts';
 import { openUniversalMoves } from '../../dialogs/universalMoves.tsx';
 
+/** The site's colour control, with the region colours as presets. */
 export function ColorSwatches({ colors, selected, onPick }: { colors: string[]; selected: string | null; onPick: (hex: string) => void }) {
-    return (
-        <div className="color-options">
-            {colors.map(hex => (
-                <button key={hex} type="button" className={`color-option${hex === selected ? ' selected' : ''}`} style={{ backgroundColor: hex }}
-                    aria-label={`Colour ${hex}`} aria-pressed={hex === selected} onClick={() => onPick(hex)} />
-            ))}
-        </div>
-    );
+    return <ColorInput className="color-input-field" aria-label="Colour" presets={colors} value={selected || ''} onChange={onPick} />;
 }
 
 const COUNTS: Array<[string, string]> = [['fakemon', 'Fakémon'], ['moves', 'Moves'], ['abilities', 'Abilities'], ['items', 'Items'], ['types', 'Types']];
