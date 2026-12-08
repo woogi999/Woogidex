@@ -12,12 +12,14 @@ type Stats = Record<string, number>;
 
 export const STAT_GUIDE_RULES: Array<{ id: StatGuideRule; label: string; hint: string }> = [
     { id: 'none', label: 'No rule', hint: '' },
-    { id: 'mega', label: 'Mega Evolution', hint: 'At most 100 more BST than its base form.' },
-    { id: 'ultra-beast', label: 'Ultra Beast', hint: 'Every stat is a prime number.' },
+    { id: 'mega', label: 'Mega Evolution', hint: 'Up to 100 more BST than the base form. Connect the two on the evolution board first.' },
+    { id: 'ultra-beast', label: 'Ultra Beast', hint: 'Every stat is a prime number, like 2, 71 or 97.' },
     { id: 'past-paradox', label: 'Past Paradox', hint: 'Every stat is an odd number.' },
     { id: 'future-paradox', label: 'Future Paradox', hint: 'Every stat is an even number.' }
 ];
+/** BSTs the games use a lot: most Paradox Pokemon and Ultra Beasts, the stronger Paradox ones, box legends. */
 export const STAT_GUIDE_BSTS = [570, 590, 670];
+export const BST_MIN = 6, BST_MAX = 1530;
 export const MEGA_BST_BONUS = 100;
 export const NO_GUIDE: StatGuide = { rule: 'none', bst: null };
 
@@ -27,7 +29,9 @@ const MIN = 1, MAX = 255;
 export function cleanStatGuide(value: unknown): StatGuide {
     const v = value as Partial<StatGuide> | null;
     const rule = STAT_GUIDE_RULES.some(r => r.id === v?.rule) ? v!.rule! : 'none';
-    const bst = STAT_GUIDE_BSTS.includes(Number(v?.bst)) ? Number(v!.bst) : null;
+    const raw: unknown = v?.bst;
+    const n = raw === null || raw === undefined || raw === '' ? NaN : Number(raw);
+    const bst = Number.isInteger(n) && n >= BST_MIN && n <= BST_MAX ? n : null;
     return { rule, bst };
 }
 
@@ -104,9 +108,9 @@ export function limitStat(g: StatGuide, stats: Stats, key: string, value: number
 export function guideProblems(g: StatGuide, stats: Stats, baseBst: number | null): string[] {
     const out: string[] = [];
     const bad = Object.keys(stats).filter(k => !statAllowed(g.rule, stats[k]));
-    if (bad.length) out.push(`${bad.length === 1 ? 'One stat does' : `${bad.length} stats do`} not obey the rule.`);
+    if (bad.length) out.push(`${bad.length === 1 ? 'One stat breaks' : `${bad.length} stats break`} the rule.`);
     const sum = total(stats);
-    if (g.rule === 'mega' && baseBst === null) out.push('Connect this Mega to its base form on the evolution board.');
+    if (g.rule === 'mega' && baseBst === null) out.push('Connect this Mega to its base form on the evolution board, so the guide knows its limit.');
     if (g.rule === 'mega' && baseBst !== null && sum > baseBst + MEGA_BST_BONUS) out.push(`The BST is ${sum - baseBst - MEGA_BST_BONUS} over the Mega limit.`);
     if (g.bst !== null && sum !== g.bst) out.push(sum > g.bst ? `The BST is ${sum - g.bst} over ${g.bst}.` : `The BST is ${g.bst - sum} under ${g.bst}.`);
     return out;

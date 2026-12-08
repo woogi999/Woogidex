@@ -8,7 +8,9 @@ const stats = (hp, atk, def, spa, spd, spe) => ({ hp, atk, def, spa, spd, spe })
 test('a saved guide is cleaned', () => {
     assert.deepEqual(cleanStatGuide(null), { rule: 'none', bst: null });
     assert.deepEqual(cleanStatGuide({ rule: 'ultra-beast', bst: '590' }), { rule: 'ultra-beast', bst: 590 });
-    assert.deepEqual(cleanStatGuide({ rule: 'hack', bst: 600 }), { rule: 'none', bst: null });
+    assert.deepEqual(cleanStatGuide({ rule: 'hack', bst: 600 }), { rule: 'none', bst: 600 });
+    assert.deepEqual(cleanStatGuide({ rule: 'mega', bst: 5000 }), { rule: 'mega', bst: null });
+    assert.deepEqual(cleanStatGuide({ rule: 'mega', bst: 600.5 }), { rule: 'mega', bst: null });
 });
 
 test('each rule allows its own numbers', () => {

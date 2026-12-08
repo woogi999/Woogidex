@@ -66,7 +66,7 @@
         /* stat templates */
         .stat-toolbar-row {
             display: flex;
-            align-items: flex-end;
+            align-items: flex-start;
             gap: 20px;
             flex-wrap: wrap;
             margin-bottom: 16px;
@@ -123,6 +123,10 @@
             color: var(--text-muted);
             font-weight: 600;
  }
+        /* the stat guide: template, rule, BST and Apply in one row that wraps on a phone */
+        .stat-guide .stat-template-row { flex-wrap: wrap; }
+        .stat-guide .stat-template-row .stat-template-select { flex: 1 1 160px; }
+        .stat-guide .field-hint, .stat-guide .stat-line-hint { margin: 6px 0 0; }
 
         /* editor stat bars */
         .editor-stat-row {
