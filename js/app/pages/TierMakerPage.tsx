@@ -14,6 +14,7 @@ import { useSlide } from '../hooks.ts';
 import { api, state } from '../../core/app.ts';
 import { useStore } from '../store.ts';
 import { Icon } from '../components/Icon.tsx';
+import { ColorInput } from '../components/ColorInput.tsx';
 import { Link } from '../components/Link.tsx';
 import { HelpTip } from '../components/HelpTip.tsx';
 import { loadHtml2canvas } from '../../core/vendor.ts';
@@ -345,7 +346,7 @@ function TierMaker() {
                                 <span>Showdown tiers<small>Each row maps to a Showdown tier, for formats-data.ts</small></span></label>
                             {list.tiers.map((t, i) => (
                                 <div key={t.id} className="tm-row-edit">
-                                    <input type="color" aria-label={`${t.name} colour`} value={t.color} onChange={e => change({ ...list, tiers: list.tiers.map(x => x.id === t.id ? { ...x, color: e.target.value } : x) })} />
+                                    <ColorInput aria-label={`${t.name} colour`} value={t.color} onChange={c => change({ ...list, tiers: list.tiers.map(x => x.id === t.id ? { ...x, color: c } : x) })} />
                                     <input value={t.name} maxLength={24} aria-label="Row name" onChange={e => change({ ...list, tiers: list.tiers.map(x => x.id === t.id ? { ...x, name: e.target.value } : x) })} />
                                     {showdown && (
                                         <select value={t.sd} aria-label={`${t.name} on Showdown`} onChange={e => change({ ...list, tiers: list.tiers.map(x => x.id === t.id ? { ...x, sd: e.target.value } : x) })}>
@@ -393,7 +394,7 @@ function TierMaker() {
                         {Object.entries(BANNER_PRESETS).map(([k, bg]) => (
                             <button key={k} type="button" className={`tm-bg-swatch${look.bg === `preset:${k}` ? ' is-on' : ''}`} style={{ background: bg }} aria-label={k} onClick={() => setLook({ bg: `preset:${k}`, bgImg: undefined })} />
                         ))}
-                        <input type="color" aria-label="A colour" value={look.bg?.startsWith('#') ? look.bg : '#1d2433'} onChange={e => setLook({ bg: e.target.value, bgImg: undefined })} />
+                        <ColorInput aria-label="A colour" value={look.bg?.startsWith('#') ? look.bg : '#1d2433'} onChange={c => setLook({ bg: c, bgImg: undefined })} />
                     </div>
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => bgFile.current?.click()}><Icon name="photo" size={14} />A picture</button>
                     <input ref={bgFile} type="file" accept="image/*" hidden onChange={e => { setBackgroundPicture(e.target.files?.[0]); e.target.value = ''; }} />

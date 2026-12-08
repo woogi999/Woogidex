@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { POKEMON_COLORS, SELECTABLE_TYPES } from '../../../core/data.ts';
 import { Icon } from '../Icon.tsx';
+import { ColorInput } from '../ColorInput.tsx';
 
 /** Closes something when a click lands outside `ref`. */
 export function useClickAway(open: boolean, close: () => void) {
@@ -125,7 +126,7 @@ export function ColorSwatchPicker({ value, onPick, custom }: { value: string; on
             </div>
             {custom && adding && (
                 <div className="custom-field-adder">
-                    <input type="color" value={hex} aria-label="Colour" onChange={e => setHex(e.target.value)} />
+                    <ColorInput value={hex} aria-label="Colour" onChange={c => setHex(c)} />
                     <input type="text" value={name} maxLength={24} placeholder="Colour name, like Teal" aria-label="Colour name" autoFocus
                         onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } if (e.key === 'Escape') setAdding(false); }} />
                     <button type="button" className="btn btn-primary btn-sm" disabled={!name.trim()} onClick={add}>Add</button>

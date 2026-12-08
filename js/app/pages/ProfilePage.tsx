@@ -14,6 +14,7 @@ import { Avatar } from '../components/Avatar.tsx';
 import { BadgeRow } from '../components/Badge.tsx';
 import { ConnectedAccounts } from '../components/ConnectedAccounts.tsx';
 import { Icon } from '../components/Icon.tsx';
+import { ColorInput } from '../components/ColorInput.tsx';
 import { Link, monPath } from '../components/Link.tsx';
 import { FeedCard, FeedSkeleton } from '../components/feed.tsx';
 import { WallComposer, WallPostCard } from '../components/comments.tsx';
@@ -583,7 +584,7 @@ function EditProfile({ profile }: { profile: any }) {
                                 {ACCENTS.map(c => (
                                     <button key={c} type="button" className={`profile-swatch${look.accentColor === c ? ' active' : ''}`} style={{ background: c }} aria-label={c} onClick={() => patchLook({ accentColor: c })} />
                                 ))}
-                                <input type="color" aria-label="Pick any colour" value={accent || '#7c5cff'} onChange={e => patchLook({ accentColor: e.target.value })} />
+                                <ColorInput aria-label="Pick any colour" value={accent || '#7c5cff'} onChange={c => patchLook({ accentColor: c })} />
                             </div>
                         </div>
                     </section>

@@ -529,4 +529,4 @@ body.quick-search-open { overflow: hidden; }
 .color-option-add:hover, .color-option-add.selected { color: var(--text-primary); border-color: var(--text-secondary); box-shadow: none; }
 .custom-field-adder { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 .custom-field-adder input[type="text"] { flex: 1; min-width: 0; }
-.custom-field-adder input[type="color"] { width: 36px; height: 32px; padding: 2px; border: 0; background: none; cursor: pointer; }
+.custom-field-adder .color-input { width: 36px; height: 32px; padding: 2px; border: 0; background: none; cursor: pointer; }

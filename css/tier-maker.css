@@ -71,7 +71,7 @@
 .tm-row-edit { display: flex; align-items: center; gap: 4px; }
 .tm-row-edit input:not([type=color]) { flex: 1; min-width: 0; }
 .tm-row-edit select { width: 86px; }
-.tm-row-edit input[type=color] { width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+.tm-row-edit .color-input { width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
 .tm-row-edit button { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); cursor: pointer; }
 .tm-row-edit button:hover:not(:disabled) { background: var(--bg-panel); color: var(--text-primary); }
 .tm-row-edit button:disabled { opacity: .3; cursor: default; }
@@ -79,7 +79,7 @@
 .tm-bg-swatch { width: 30px; height: 30px; padding: 0; border: 2px solid transparent; border-radius: 8px; cursor: pointer; }
 .tm-bg-swatch.is-none { background: var(--bg-panel); border: 2px dashed var(--border); }
 .tm-bg-swatch.is-on { border-color: var(--text-primary); }
-.tm-bg-swatches input[type=color] { width: 30px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; }
+.tm-bg-swatches .color-input { width: 30px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; }
 .tm-starts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .tm-starts button, .tm-template button:first-child { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--bg-panel); color: var(--text-primary); font: 13px var(--font-sans); text-align: left; cursor: pointer; }
 .tm-starts button:hover, .tm-template button:hover { background: var(--accent-soft); }

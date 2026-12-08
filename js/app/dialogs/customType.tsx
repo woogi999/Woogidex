@@ -15,6 +15,7 @@ import { entryRegionIds } from '../../features/regions.ts';
 import { registerDialog, type DialogProps } from '../dialogs.tsx';
 import { Modal } from '../components/Modal.tsx';
 import { Icon } from '../components/Icon.tsx';
+import { ColorInput } from '../components/ColorInput.tsx';
 import { RegionAssign } from '../components/RegionAssign.tsx';
 import { ArtField } from '../components/ArtField.tsx';
 import { TemplateNote } from '../components/editor/TemplateNote.tsx';
@@ -54,7 +55,7 @@ function Swatches({ current, onPick }: { current: string; onPick: (hex: string) 
             ))}
             <label className={`color-option color-option-custom${custom ? ' selected' : ''}`} title="Pick any colour" style={{ backgroundColor: custom ? current : 'transparent' }}>
                 <Icon name="pipette" />
-                <input type="color" value={current} onChange={e => onPick(e.target.value)} />
+                <ColorInput value={current} onChange={c => onPick(c)} />
             </label>
         </div>
     );
@@ -304,7 +305,7 @@ function TextColourPicker({ value, auto, onChange }: { value: string; auto: stri
             ))}
             <label className={`type-text-custom${mode === 'custom' ? ' active' : ''}`} title="Pick any colour">
                 <span className="type-text-dot" style={{ background: mode === 'custom' ? v : 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' }} />Custom
-                <input type="color" value={mode === 'custom' ? v : auto} onChange={e => onChange(e.target.value)} />
+                <ColorInput value={mode === 'custom' ? v : auto} onChange={c => onChange(c)} />
             </label>
         </div>
     );

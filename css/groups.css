@@ -226,7 +226,7 @@
 .groups-role-edit { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 8px; background: var(--bg-panel); }
 .groups-role-line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .groups-role-line input[type=text] { flex: 1 1 160px; }
-.groups-role-line input[type=color] { width: 36px; height: 32px; padding: 0; border: 0; background: transparent; }
+.groups-role-line .color-input { width: 36px; height: 32px; padding: 0; border: 0; background: transparent; }
 .groups-perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .groups-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
 .groups-check span { display: flex; flex-direction: column; }

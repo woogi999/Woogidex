@@ -178,7 +178,7 @@
 .profile-swatches { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .profile-swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; padding: 0; background: var(--bg-panel); color: var(--text-muted); }
 .profile-swatch.active { border-color: var(--text-primary); box-shadow: 0 0 0 2px var(--bg-card) inset; }
-.profile-swatches input[type="color"] { width: 36px; height: 32px; border: 0; padding: 0; background: none; cursor: pointer; }
+.profile-swatches .color-input { width: 36px; height: 32px; border: 0; padding: 0; background: none; cursor: pointer; }
 .profile-look-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 @media (max-width: 900px) {

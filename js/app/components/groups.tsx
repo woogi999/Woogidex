@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, state } from '../../core/app.ts';
 import { Icon } from './Icon.tsx';
+import { ColorInput } from './ColorInput.tsx';
 import { Link } from './Link.tsx';
 import { Avatar } from './Avatar.tsx';
 import { ShieldedArt } from './ShieldedArt.tsx';
@@ -439,7 +440,7 @@ function RolesEditor({ group }: { group: Group }) {
                 <div className="groups-role-edit">
                     <div className="groups-role-line">
                         <input type="text" value={editing.name} maxLength={24} placeholder="Tier leader" aria-label="Role name" onChange={e => setEditing({ ...editing, name: e.target.value })} />
-                        <input type="color" value={editing.color || '#2c5aa0'} aria-label="Role colour" onChange={e => setEditing({ ...editing, color: e.target.value })} />
+                        <ColorInput value={editing.color || '#2c5aa0'} aria-label="Role colour" onChange={c => setEditing({ ...editing, color: c })} />
                         <label className="groups-check"><input type="checkbox" checked={editing.is_default} onChange={e => setEditing({ ...editing, is_default: e.target.checked })} /> Everyone has it</label>
                     </div>
                     <div className="groups-perm-grid">

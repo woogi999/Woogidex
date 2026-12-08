@@ -37,6 +37,7 @@ import {
 import { Avatar } from './Avatar.tsx';
 import { EmojiGlyph, EmojiInput, RichText } from './EmojiInput.tsx';
 import { Icon } from './Icon.tsx';
+import { ColorInput } from './ColorInput.tsx';
 import { Link } from './Link.tsx';
 import { Modal } from './Modal.tsx';
 import { PokedexBoard } from './board/PokedexBoard.tsx';
@@ -2119,7 +2120,7 @@ function LibraryEditDialog({ close, kinds, item, imported = false, onSave }: Dia
             </>}
             {v.kind === 'type' && (
                 <div className="ev-field"><label className="ev-field-label" htmlFor="ev-lib-color">Colour</label>
-                    <input id="ev-lib-color" type="color" value={/^#[0-9a-f]{6}$/i.test(v.color || '') ? v.color : '#7c5cff'} onChange={e => set({ color: e.target.value, gradient: null })} /></div>
+                    <ColorInput id="ev-lib-color" value={/^#[0-9a-f]{6}$/i.test(v.color || '') ? v.color : '#7c5cff'} onChange={c => set({ color: c, gradient: null })} /></div>
             )}
             {v.kind === 'item' && (
                 <div className="ev-field"><span className="ev-field-label">Picture <span className="ev-optional">(optional)</span></span>

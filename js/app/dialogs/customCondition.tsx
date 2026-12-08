@@ -14,6 +14,7 @@ import { entryRegionIds } from '../../features/regions.ts';
 import { registerDialog, type DialogProps } from '../dialogs.tsx';
 import { Modal } from '../components/Modal.tsx';
 import { Icon } from '../components/Icon.tsx';
+import { ColorInput } from '../components/ColorInput.tsx';
 import { RegionAssign } from '../components/RegionAssign.tsx';
 import { BattleEffect } from '../components/editor/BattleEffect.tsx';
 import { TemplateNote } from '../components/editor/TemplateNote.tsx';
@@ -91,7 +92,7 @@ function CustomConditionDialog({ entry, kind, seed, close }: DialogProps<{ entry
                     <label className={`color-option color-option-custom${CONDITION_COLORS.includes(draft.color) ? '' : ' selected'}`} title="Pick any colour"
                         style={{ backgroundColor: CONDITION_COLORS.includes(draft.color) ? 'transparent' : draft.color }}>
                         <Icon name="pipette" />
-                        <input type="color" value={draft.color} onChange={e => set({ color: e.target.value })} />
+                        <ColorInput value={draft.color} onChange={c => set({ color: c })} />
                     </label>
                 </div>
             </div>
