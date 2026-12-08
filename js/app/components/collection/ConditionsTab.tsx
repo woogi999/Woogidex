@@ -11,7 +11,7 @@ import {
 } from '../../../features/custom-conditions.ts';
 import { Icon } from '../Icon.tsx';
 import { FolderCard, PinMark, cardActions, cardMenu, libraryDrag } from './cards.tsx';
-import { DexTable, FolderRow, IconCell, NameCell } from './CollectionTable.tsx';
+import { COLUMNS, DexTable, FolderRow, IconCell, NameCell } from './CollectionTable.tsx';
 import { copyEntry, cutEntry, isCut } from '../../../features/clipboard.ts';
 
 type Card = { key: string; ownId?: string; name: string; color: string; desc: string; duration: number; tag?: string; pinned: boolean; users: number; open: () => void; menu: (card: Element) => any };
@@ -97,7 +97,7 @@ export function ConditionsGrid({ layout, search }: { layout: 'grid' | 'table'; s
                                 <tr className="dex-row dex-add" tabIndex={0} role="button" onClick={() => openCustomConditionEditor('', kind)}
                                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCustomConditionEditor('', kind); } }}>
                                     <IconCell><Icon name="plus" size={18} /></IconCell>
-                                    <td className="col-wide" colSpan={4}><span className="dex-name-text">Add new {one}</span></td>
+                                    <td className="col-wide" colSpan={COLUMNS.conditions.length - 1}><span className="dex-name-text">Add new {one}</span></td>
                                 </tr>
                             )}
                             {cards.map(c => (
