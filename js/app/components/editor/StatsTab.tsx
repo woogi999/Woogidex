@@ -28,6 +28,7 @@ function StatRow({ stat }: { stat: StatKey }) {
     };
     const down = (event: React.PointerEvent) => {
         event.preventDefault();
+        bar.current!.focus();   // preventDefault stops the usual focus move: a field typed in before must let go
         setDragging(true);
         fromPointer(event.clientX);
         const move = (e: PointerEvent) => fromPointer(e.clientX);
@@ -99,7 +100,12 @@ function StatTemplate() {
  */
 export function StatLineInput({ value, onChange, id = 'editor-stat-line' }: { value: string; onChange: (text: string) => boolean; id?: string }) {
     const [text, setText] = useState<string | null>(null);   // null: not typing, show value
-    const shown = text ?? value;
+    // the typed text stays only while the stats still say what it set: a
+    // slider, a number field or a template changes them, and the line follows
+    const typed = text === null ? null : parseStatLine(text);
+    const current = value.split('/');
+    const stale = !!typed && typed.some((n, i) => String(n) !== current[i]);
+    const shown = text === null || stale ? value : text;
     const bad = text !== null && text.trim() !== '' && !parseStatLine(text);
     return (
         <div className="form-group stat-line">
