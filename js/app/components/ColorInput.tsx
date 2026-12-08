@@ -7,11 +7,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-    hexToHsv, hitArea, hsvToHex, hsvToRgb, hueAt, pointToSv, svToPoint, triangle, trianglePixel, wheelGeometry, type Hsv
+    hexToHsv, hitArea, hslToHsv, hsvToHex, hsvToHsl, hsvToRgb, hueAt, pointToSv, rgbToHsv, svToPoint, triangle, trianglePixel, wheelGeometry, type Hsv
 } from '../../core/color-wheel.ts';
 
 const SIZE = 200;
 const FALLBACK = '#7c5cff';
+type Mode = 'hsv' | 'hsl' | 'rgb';
+// the slider mode stays the same from one picker to the next
+let lastMode: Mode = 'hsv';
 
 export function ColorInput({ value, onChange, className = '', id, title, ...rest }: {
     value: string; onChange: (hex: string) => void; className?: string; id?: string; title?: string; 'aria-label'?: string;
@@ -121,11 +124,12 @@ function ColorWheel({ value, onChange }: { value: string; onChange: (hex: string
         const hueRgb = hsvToRgb({ h: hsv.h, s: 1, v: 1 });
         const minX = Math.floor(Math.min(t.hue.x, t.white.x, t.black.x)), maxX = Math.ceil(Math.max(t.hue.x, t.white.x, t.black.x));
         const minY = Math.floor(Math.min(t.hue.y, t.white.y, t.black.y)), maxY = Math.ceil(Math.max(t.hue.y, t.white.y, t.black.y));
-        for (let y = Math.max(0, minY); y < Math.min(px, maxY); y++) for (let x = Math.max(0, minX); x < Math.min(px, maxX); x++) {
+        // one pixel more on each side for the anti-aliased edge
+        for (let y = Math.max(0, minY - 1); y < Math.min(px, maxY + 1); y++) for (let x = Math.max(0, minX - 1); x < Math.min(px, maxX + 1); x++) {
             const c = trianglePixel(t, hueRgb, { x: x + 0.5, y: y + 0.5 });
             if (!c) continue;
             const i = (y * px + x) * 4;
-            img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
+            img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = c[3];
         }
         ctx.putImageData(img, 0, 0);
         const mark = (x: number, y: number, light: boolean) => {
@@ -188,6 +192,62 @@ function ColorWheel({ value, onChange }: { value: string; onChange: (hex: string
                     }}
                     onBlur={() => setText(hsvToHex(hsv))} />
             </div>
+            <ColorSliders hsv={hsv} set={set} />
+        </div>
+    );
+}
+
+interface Channel { label: string; name: string; max: number; value: number; at: (n: number) => Hsv }
+
+/** Three sliders with number fields, in HSV, HSL or RGB. Each track shows the colours that slider gives. */
+function ColorSliders({ hsv, set }: { hsv: Hsv; set: (next: Hsv) => void }) {
+    const [mode, setMode] = useState<Mode>(lastMode);
+    const pick = (m: Mode) => { lastMode = m; setMode(m); };
+    // a grey has no hue of its own: keep the hue the picker has
+    const keepHue = (next: Hsv) => (next.s ? next : { ...next, h: hsv.h });
+    let channels: Channel[];
+    if (mode === 'rgb') {
+        const rgb = hsvToRgb(hsv);
+        const at = (i: number) => (n: number) => { const c = [...rgb] as [number, number, number]; c[i] = n; return keepHue(rgbToHsv(...c)); };
+        channels = [['R', 'Red'], ['G', 'Green'], ['B', 'Blue']].map(([label, name], i) => ({ label, name, max: 255, value: rgb[i], at: at(i) }));
+    } else if (mode === 'hsl') {
+        const hsl = hsvToHsl(hsv);
+        channels = [
+            { label: 'H', name: 'Hue', max: 360, value: hsl.h, at: n => ({ ...hslToHsv({ ...hsl, h: n % 360 }), h: n % 360 }) },
+            { label: 'S', name: 'Saturation', max: 100, value: hsl.s * 100, at: n => keepHue(hslToHsv({ ...hsl, s: n / 100 })) },
+            { label: 'L', name: 'Lightness', max: 100, value: hsl.l * 100, at: n => keepHue(hslToHsv({ ...hsl, l: n / 100 })) }
+        ];
+    } else {
+        channels = [
+            { label: 'H', name: 'Hue', max: 360, value: hsv.h, at: n => ({ ...hsv, h: n % 360 }) },
+            { label: 'S', name: 'Saturation', max: 100, value: hsv.s * 100, at: n => ({ ...hsv, s: n / 100 }) },
+            { label: 'V', name: 'Value', max: 100, value: hsv.v * 100, at: n => ({ ...hsv, v: n / 100 }) }
+        ];
+    }
+    const track = (c: Channel) => {
+        const steps = c.max === 360 ? 12 : 4;
+        return `linear-gradient(90deg, ${Array.from({ length: steps + 1 }, (_, i) => hsvToHex(c.at((c.max * i) / steps))).join(', ')})`;
+    };
+    const change = (c: Channel, raw: string) => {
+        const n = Number(raw);
+        if (Number.isFinite(n)) set(c.at(Math.min(c.max, Math.max(0, n))));
+    };
+    return (
+        <div className="color-sliders">
+            <div className="color-modes" role="group" aria-label="Slider mode">
+                {(['hsv', 'hsl', 'rgb'] as Mode[]).map(m => (
+                    <button key={m} type="button" className={`color-mode${mode === m ? ' is-on' : ''}`} aria-pressed={mode === m} onClick={() => pick(m)}>{m.toUpperCase()}</button>
+                ))}
+            </div>
+            {channels.map(c => (
+                <div key={c.label} className="color-slider">
+                    <span className="color-slider-label" aria-hidden="true">{c.label}</span>
+                    <input type="range" min={0} max={c.max} step={1} value={Math.round(c.value)} aria-label={c.name}
+                        style={{ '--track': track(c) } as React.CSSProperties} onChange={e => change(c, e.target.value)} />
+                    <input type="number" className="color-slider-num" min={0} max={c.max} step={1} value={Math.round(c.value)} aria-label={`${c.name} value`}
+                        onChange={e => change(c, e.target.value)} />
+                </div>
+            ))}
         </div>
     );
 }

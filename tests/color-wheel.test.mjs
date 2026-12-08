@@ -44,3 +44,22 @@ test('the ring gives the hue round the centre', () => {
     assert.equal(Math.round(hueAt(size, { x: c - r, y: c })), 180);
     assert.equal(hitArea(size, 0, { x: 0, y: 0 }), null);
 });
+
+test('HSL and HSV convert both ways', async () => {
+    const { hsvToHsl, hslToHsv } = await import('../js/core/color-wheel.ts');
+    for (const c of [{ h: 10, s: 0.5, v: 0.8 }, { h: 200, s: 1, v: 1 }, { h: 90, s: 0, v: 0.3 }]) {
+        const back = hslToHsv(hsvToHsl(c));
+        assert.ok(Math.abs(back.s - c.s) < 1e-9 && Math.abs(back.v - c.v) < 1e-9, JSON.stringify([c, back]));
+    }
+    assert.deepEqual(hsvToHsl({ h: 0, s: 1, v: 1 }), { h: 0, s: 1, l: 0.5 });
+});
+
+test('the triangle edge is anti-aliased', async () => {
+    const { trianglePixel, triangle } = await import('../js/core/color-wheel.ts');
+    const t = triangle(200, 0);
+    const inside = trianglePixel(t, [255, 0, 0], { x: 100, y: 100 });
+    assert.equal(inside[3], 255);
+    // halfway between the white and black corners: on the edge, half covered
+    const edge = trianglePixel(t, [255, 0, 0], { x: (t.white.x + t.black.x) / 2, y: (t.white.y + t.black.y) / 2 });
+    assert.ok(edge[3] > 100 && edge[3] < 155, String(edge[3]));
+});

@@ -50,6 +50,18 @@ export function hexToHsv(hex: string): Hsv | null {
     return rgb ? rgbToHsv(...rgb) : null;
 }
 
+export interface Hsl { h: number; s: number; l: number }
+
+export function hsvToHsl({ h, s, v }: Hsv): Hsl {
+    const l = v * (1 - s / 2);
+    return { h, s: l === 0 || l === 1 ? 0 : (v - l) / Math.min(l, 1 - l), l };
+}
+
+export function hslToHsv({ h, s, l }: Hsl): Hsv {
+    const v = l + s * Math.min(l, 1 - l);
+    return { h, s: v ? 2 * (1 - l / v) : 0, v };
+}
+
 /** The ring and the triangle for a square of `size` pixels. */
 export function wheelGeometry(size: number) {
     const c = size / 2;
@@ -108,10 +120,18 @@ export function pointToSv(size: number, hue: number, p: Point): { s: number; v: 
     return { s: v ? clamp01(wh / v) : 0, v };
 }
 
-/** The colour of each pixel in the triangle, for a hue (null outside it). */
-export function trianglePixel(t: { hue: Point; white: Point; black: Point }, hueRgb: [number, number, number], p: Point): [number, number, number] | null {
+/**
+ * The colour of each pixel in the triangle, for a hue, as [r, g, b, alpha]
+ * (null outside it). Alpha is how much of the pixel the triangle covers, so
+ * the edges are anti-aliased: a weight times the altitude is the distance in
+ * pixels from the opposite edge.
+ */
+export function trianglePixel(t: { hue: Point; white: Point; black: Point }, hueRgb: [number, number, number], p: Point): [number, number, number, number] | null {
     const [wh, ww, wk] = weights(t, p);
-    if (wh < -0.01 || ww < -0.01 || wk < -0.01) return null;
-    const a = Math.max(0, wh), b = Math.max(0, ww);
-    return [a * hueRgb[0] + b * 255, a * hueRgb[1] + b * 255, a * hueRgb[2] + b * 255];
+    const altitude = (Math.hypot(t.hue.x - t.white.x, t.hue.y - t.white.y) * Math.sqrt(3)) / 2;
+    const coverage = clamp01(Math.min(wh, ww, wk) * altitude + 0.5);
+    if (!coverage) return null;
+    const a = clamp01(wh), b = clamp01(ww);
+    const sum = a + b + clamp01(wk) || 1;
+    return [(a * hueRgb[0] + b * 255) / sum, (a * hueRgb[1] + b * 255) / sum, (a * hueRgb[2] + b * 255) / sum, coverage * 255];
 }
