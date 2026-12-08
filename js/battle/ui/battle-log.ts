@@ -88,6 +88,7 @@ export function formatLogLine(entry, nameFor, isMine) {
         // dug into it" -- one sentence per source, all of them Showdown's.
         case '-damage': {
             const why = rest[3];
+            if (why === 'Frostbite') return div('log-dmg', `${who(ref)} is hurt by its frostbite!`, hpTail());
             const specific = (why && sd(why, 'damage', { item: why, move: why, ability: why }))
                 ?? bySource(why, { item: 'damageFromItem' });
             if (specific) return div('log-dmg', specific, hpTail());
@@ -135,6 +136,8 @@ export function formatLogLine(entry, nameFor, isMine) {
         // an item or Rest caused it.
         case '-status': {
             const why = rest[2];
+            // Frostbite (Legends: Arceus) runs as freeze in the engine, tagged
+            if (rest.includes('[frostbite]')) return div('log-status', `${who(ref)} got frostbite!`);
             const situation = toId(why) === 'rest' ? 'startFromRest'
                 : effectKind(why) === 'item' ? 'startFromItem' : 'start';
             return div('log-status',
@@ -145,6 +148,7 @@ export function formatLogLine(entry, nameFor, isMine) {
 
         case '-curestatus': {
             const why = rest[2];
+            if (rest.includes('[frostbite]')) return div('log-heal', `${who(ref)}'s frostbite healed.`);
             const situation = effectKind(why) === 'item' ? 'endFromItem'
                 : effectKind(why) === 'move' ? 'endFromMove' : 'end';
             return div('log-heal',

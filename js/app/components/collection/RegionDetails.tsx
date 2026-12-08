@@ -6,7 +6,7 @@ import { api, state } from '../../../core/app.ts';
 import { HelpTip } from '../HelpTip.tsx';
 import { ColorInput } from '../ColorInput.tsx';
 import {
-    POOL_ICON, POOL_KINDS, POOL_LABEL, REGION_COLORS, poolOf, poolSummary, regionDetailsStatus
+    POOL_ICON, POOL_KINDS, POOL_LABEL, REGION_COLORS, poolOf, poolSummary, regionDetailsStatus, setRegionGame
 } from '../../../features/regions.ts';
 import { Icon } from '../Icon.tsx';
 import { cropThen } from '../../dialogs/cropImage.tsx';
@@ -16,6 +16,8 @@ import { NotesField } from '../notes/NotesField.tsx';
 import { cleanDoodles, setRegionNotes } from '../../../features/notebook.ts';
 import { regionUniversal, universalSummary } from '../../../features/universal-moves.ts';
 import { openUniversalMoves } from '../../dialogs/universalMoves.tsx';
+import { GAMES, MECHANICS, rulesOf, rulesSummary, type GameKey } from '../../../features/game-rules.ts';
+import { Switch } from '../../pages/SettingsPage.tsx';
 
 /** The site's colour control, with the region colours as presets. */
 export function ColorSwatches({ colors, selected, onPick }: { colors: string[]; selected: string | null; onPick: (hex: string) => void }) {
@@ -27,6 +29,32 @@ const MODES: Array<[string, string]> = [['none', 'None'], ['natdex', 'National D
 
 function inRegion(list: any[] | undefined, region: Region) {
     return (list || []).filter(x => !x.pendingVanilla && api.entryInRegion(x, region.id)).length;
+}
+
+/** The game the region plays like, and the single mechanics it turns on (js/features/game-rules.ts). */
+function GameSection({ region }: { region: Region }) {
+    const rules = rulesOf(region);
+    return (
+        <section className="region-details-section">
+            <header><h3>Game and mechanics<HelpTip label="About the game and mechanics"><p>Which game {region.name} plays like. A game turns on its own mechanics, and you can turn each one on or off.</p><p>Battles and move PP follow these rules while {region.name} is open. In an online battle, a mechanic runs only when both players have it on.</p></HelpTip></h3></header>
+            <div className="region-pools">
+                <div className="region-pool-row">
+                    <span className="region-pool-icon"><Icon name="puzzle-piece" /></span>
+                    <span className="region-pool-name"><label htmlFor="region-game"><strong>Plays like</strong></label><small>{rulesSummary(rules)}</small></span>
+                    <select id="region-game" value={rules.game} onChange={e => setRegionGame({ game: e.target.value as GameKey })}>
+                        {GAMES.map(g => <option key={g.key} value={g.key}>{g.name}</option>)}
+                    </select>
+                </div>
+                {MECHANICS.map(m => (
+                    <div className="region-pool-row" key={m.key}>
+                        <span className="region-pool-icon"><Icon name={m.key === 'frostbite' ? 'sparkles' : 'bolt'} /></span>
+                        <span className="region-pool-name"><strong id={`region-mech-${m.key}`}>{m.name}</strong><small>{m.help}</small></span>
+                        <Switch checked={rules.mechanics[m.key]} labelledBy={`region-mech-${m.key}`} onChange={on => setRegionGame({ mechanic: m.key, on })} />
+                    </div>
+                ))}
+            </div>
+        </section>
+    );
 }
 
 export function RegionDetails({ region }: { region: Region }) {
@@ -99,6 +127,8 @@ export function RegionDetails({ region }: { region: Region }) {
                             })}
                         </div>
                     </section>
+
+                    <GameSection region={region} />
 
                     <section className="region-details-section">
                         <header><h3>Universal moves<HelpTip label="About universal moves"><p>The moves that almost every Pokémon in {region.name} can learn.</p><p>Browse Moves shows them as TMs.</p></HelpTip></h3></header>

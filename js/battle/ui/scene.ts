@@ -408,7 +408,7 @@ export class BattleScene {
             case '-damage': await this._doHPChange(rest[0], rest[1], rest[2], 'damage'); break;
             case '-heal': await this._doHPChange(rest[0], rest[1], rest[2], 'heal'); break;
             case 'faint': await this._doFaint(rest[0]); break;
-            case '-status': await this._doStatus(rest[0], rest[1]); break;
+            case '-status': await this._doStatus(rest[0], rest.includes('[frostbite]') ? 'frb' : rest[1]); break;
             case '-curestatus': await this._doCureStatus(rest[0]); break;
             case '-boost': await this._doBoost(rest[0], rest[1], Number(rest[2]), 1); break;
             case '-unboost': await this._doBoost(rest[0], rest[1], Number(rest[2]), -1); break;

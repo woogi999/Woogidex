@@ -134,7 +134,7 @@ const THROW_FROM = {
 // Status colours, matching the .status-* pills on the statbar.
 const STATUS_COLORS = {
     brn: 0xf97316, psn: 0xa855f7, tox: 0x9333ea,
-    par: 0xfacc15, slp: 0x94a3b8, frz: 0x67e8f9
+    par: 0xfacc15, slp: 0x94a3b8, frz: 0x67e8f9, frb: 0x67e8f9
 };
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');

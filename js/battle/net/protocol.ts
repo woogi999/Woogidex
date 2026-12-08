@@ -35,7 +35,10 @@ export function negotiateCaps(mine, theirs) {
     return {
         sdMoves: agree(mine?.moves, theirs?.moves),
         sdAbilities: agree(mine?.abilities, theirs?.abilities),
-        sdItems: agree(mine?.items, theirs?.items)
+        sdItems: agree(mine?.items, theirs?.items),
+        // game mechanics (js/features/game-rules.ts): on only when both have it on
+        frostbite: mine?.frostbite === true && theirs?.frostbite === true,
+        championsPP: mine?.championsPP === true && theirs?.championsPP === true
     };
 }
 

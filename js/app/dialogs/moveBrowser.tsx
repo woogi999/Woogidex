@@ -105,7 +105,7 @@ function MoveList({ items, layout, picked, onToggle, battle, sort, onSort }: {
                         <div className="mb-card-stats">
                             <span><small>BP</small>{it.m.basePower || '—'}</span>
                             <span><small>Acc</small>{accText(it.m)}</span>
-                            <span><small>PP</small>{it.m.pp || '—'}</span>
+                            <span><small>PP</small>{api.shownPP(it.m) || '—'}</span>
                             {!!it.m.priority && <span><small>Prio</small>{it.m.priority > 0 ? '+' : ''}{it.m.priority}</span>}
                         </div>
                         {it.reason && <div className="mb-card-why">{it.reason}</div>}
@@ -149,7 +149,7 @@ function MoveList({ items, layout, picked, onToggle, battle, sort, onSort }: {
                     <span className="ls-c ls-cat" role="cell"><CategoryBadge category={it.m.category} iconOnly /></span>
                     <span className="ls-c ls-num ls-bp" role="cell" data-label="BP">{Number(it.m.basePower) || '—'}</span>
                     <span className="ls-c ls-num ls-acc" role="cell" data-label="Acc">{accText(it.m)}</span>
-                    <span className="ls-c ls-num ls-pp" role="cell" data-label="PP">{it.m.pp || '—'}</span>
+                    <span className="ls-c ls-num ls-pp" role="cell" data-label="PP">{api.shownPP(it.m) || '—'}</span>
                     <span className="ls-c ls-num ls-prio" role="cell" data-label="Prio">{prioText(it.m.priority)}</span>
                     {why && <span className="ls-c mb-col-why" role="cell">{it.reason}</span>}
                     {keepCol && <span className="ls-c ls-x" role="cell">{keep(it)}</span>}

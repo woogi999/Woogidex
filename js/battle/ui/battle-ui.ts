@@ -962,6 +962,8 @@ function startBotBattleWithLead(pkg, leadIndex, seed, oppPkg) {
             // they wrote by hand is safe to run - it is their code, in their
             // own browser. A PvP battle never sets this: see sd-hooks.ts.
             trustLocalCode: true,
+            // the open region's game mechanics (js/features/game-rules.ts)
+            caps: { ...(api.activeGameRules?.().mechanics || {}) },
             sides: [packageToSide(pkg, 'p1', 'You', leadIndex), packageToSide(botPkg, 'p2', 'Bot')]
         });
     } catch (e: any) {
@@ -1252,6 +1254,8 @@ function sendHello() {
         moves: movesFingerprint(),
         abilities: abilitiesFingerprint(),
         items: itemsFingerprint(),
+        // the open region's game mechanics: each runs only when both players have it on
+        ...(api.activeGameRules?.().mechanics || {}),
         lead: Number(UI.meta.myLead) || 0
     };
     UI.meta.rtc?.send({ type: MSG.HELLO, ...UI.meta.myHello });

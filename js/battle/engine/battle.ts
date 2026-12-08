@@ -23,6 +23,7 @@ import { showdownItemHandlers } from './sd-items.ts';
 import { compileRawHooks, rawMoveEffects } from './sd-hooks.ts';
 import { showdownMoveEffects, runMoveHook, runConditionHook, DATA_FIELDS } from './sd-moves.ts';
 import { builtinItemHandlers } from './builtin-items.ts';
+import { ppFor } from '../../features/game-rules.ts';
 import {
     calcDamage, modify, boostStat, boostAccuracy, critDenominator,
     multihitCount, orderActions
@@ -41,7 +42,7 @@ import {
 //   4 - a custom move's Pivot flag switches its user out; the Knock Off,
 //       Pursuit and "not N times in a row" modifiers; flags from a move's
 //       "What this move does" blocks count.
-export const ENGINE_VERSION = 4;
+export const ENGINE_VERSION = 5;   // 5: Frostbite and Champions PP caps
 
 // Struggle: what a Pokemon does once it has nothing left to use. Nobody
 // carries it, so the engine supplies it rather than the dex. Showdown's own
@@ -210,7 +211,10 @@ export class Battle {
         this.caps = {
             sdMoves: caps?.sdMoves !== false,
             sdAbilities: caps?.sdAbilities !== false,
-            sdItems: caps?.sdItems !== false
+            sdItems: caps?.sdItems !== false,
+            // the region's game mechanics (js/features/game-rules.ts): off unless asked for
+            frostbite: caps?.frostbite === true,
+            championsPP: caps?.championsPP === true
         };
         // Whether hand-written code carried by a move, item or ability may be
         // compiled and run. True only for a battle whose every line came from
@@ -284,7 +288,8 @@ export class Battle {
 
         const moves = (set.moves || []).filter(Boolean).slice(0, 4).map(name => {
             const m = this.dex.getMove(name);
-            return { move: m, pp: m.pp, maxpp: m.pp, disabled: false };
+            const pp = ppFor(m.pp, m.id, this.caps);
+            return { move: m, pp, maxpp: pp, disabled: false };
         });
 
         const item = set.item ? this.dex.getItem(set.item) : null;
@@ -339,12 +344,19 @@ export class Battle {
         const next = {
             sdMoves: caps?.sdMoves !== false,
             sdAbilities: caps?.sdAbilities !== false,
-            sdItems: caps?.sdItems !== false
+            sdItems: caps?.sdItems !== false,
+            frostbite: caps?.frostbite === true,
+            championsPP: caps?.championsPP === true
         };
-        if (next.sdMoves === this.caps.sdMoves
-            && next.sdAbilities === this.caps.sdAbilities
-            && next.sdItems === this.caps.sdItems) return true;
+        if (Object.keys(next).every(k => next[k] === this.caps[k])) return true;
+        const ppChanged = next.championsPP !== this.caps.championsPP;
         this.caps = next;
+        // Champions PP changes every move's PP; nothing is spent before turn 1
+        if (ppChanged) {
+            for (const side of this.sides) for (const mon of side.team) for (const slot of mon.moves) {
+                slot.pp = slot.maxpp = ppFor(slot.move.pp, slot.move.id, next);
+            }
+        }
         this._moveFx.clear();
         for (const side of this.sides) {
             for (const mon of side.team) mon.abilityHandlers = this._compileAbility(mon.ability);
@@ -529,7 +541,9 @@ export class Battle {
         // deterministic stream rather than decided later.
         if (status === 'slp') target.statusData.duration = this.rng.range(1, 3);
         if (status === 'tox') target.statusData.stage = 1;
-        this.add('-status', this.ref(target), status, why || undefined);
+        // the tag lets the log and the scene say Frostbite in place of freeze
+        if (status === 'frz' && this.caps.frostbite) this.add('-status', this.ref(target), status, why || '', '[frostbite]');
+        else this.add('-status', this.ref(target), status, why || undefined);
         this.runEvent('setStatus', target, { status });
         return true;
     }
@@ -544,7 +558,8 @@ export class Battle {
         const had = target.status;
         target.status = null;
         target.statusData = {};
-        this.add('-curestatus', this.ref(target), had, why || undefined);
+        if (had === 'frz' && this.caps.frostbite) this.add('-curestatus', this.ref(target), had, why || '', '[frostbite]');
+        else this.add('-curestatus', this.ref(target), had, why || undefined);
     }
 
     setTypes(target, types, why = '', { quiet = false }: { quiet?: any } = {}) {
@@ -1182,7 +1197,8 @@ export class Battle {
                 return;
             }
         }
-        if (user.status === 'frz') {
+        // Frostbite (Legends: Arceus) takes the place of freeze and does not stop a move
+        if (user.status === 'frz' && !this.caps.frostbite) {
             if (this.rng.chance(20, 100)) this.cureStatus(user, 'frz');
             else { this.add('cant', this.ref(user), 'frz'); return; }
         }
@@ -1749,6 +1765,8 @@ export class Battle {
             // 0..15: mainline draws this and subtracts, giving 85%-100%.
             roll16: this.rng.random(16)
         });
+        // Frostbite halves special damage the way a burn halves physical damage
+        if (this.caps.frostbite && user.status === 'frz' && !physical) damage = Math.max(1, Math.floor(damage / 2));
 
         // Earthquake against something underground, Gust against something in
         // the air: the charging move's own condition doubles it.
@@ -1938,6 +1956,7 @@ export class Battle {
         for (const m of order) {
             if (m.fainted) continue;
             if (m.status === 'brn') this.damage(Math.floor(m.maxhp / 16), m, null, 'brn');
+            else if (m.status === 'frz' && this.caps.frostbite) this.damage(Math.floor(m.maxhp / 16), m, null, 'Frostbite');
             else if (m.status === 'psn') this.damage(Math.floor(m.maxhp / 8), m, null, 'psn');
             else if (m.status === 'tox') {
                 const stage = m.statusData.stage || 1;
@@ -2121,7 +2140,7 @@ export class Battle {
             mt: this._midTurn ? 1 : 0,
             // Part of the agreed ruleset, so a mismatch shows up in the very
             // first hash rather than whenever an effect happens to differ.
-            caps: [this.caps.sdMoves ? 1 : 0, this.caps.sdAbilities ? 1 : 0, this.caps.sdItems ? 1 : 0],
+            caps: [this.caps.sdMoves ? 1 : 0, this.caps.sdAbilities ? 1 : 0, this.caps.sdItems ? 1 : 0, this.caps.frostbite ? 1 : 0, this.caps.championsPP ? 1 : 0],
             rng: this.rng.getState(),
             field: { w: this.field.weather, wt: this.field.weatherTurns, t: this.field.terrain, tt: this.field.terrainTurns },
             ended: this.ended, winner: this.winner,
@@ -2160,7 +2179,7 @@ export class Battle {
         return {
             seed: fnv1a(String(this.seed)),
             leads: this.sides.map(s => s.activeIndex).join(','),
-            caps: `${this.caps.sdMoves ? 1 : 0}${this.caps.sdAbilities ? 1 : 0}${this.caps.sdItems ? 1 : 0}`,
+            caps: ['sdMoves', 'sdAbilities', 'sdItems', 'frostbite', 'championsPP'].map(k => this.caps[k] ? 1 : 0).join(''),
             teams: fnv1a(this.sides.map(side => side.team.map(m => [
                 m.name,
                 m.level,

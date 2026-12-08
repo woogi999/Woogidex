@@ -221,7 +221,7 @@ function MoveRow({ move, index, ghost, onAdd }: { move: any; index?: number; gho
             <span className="ls-c ls-cat" role="cell"><CategoryBadge category={move.category} iconOnly /></span>
             <span className="ls-c ls-num ls-bp" role="cell" data-label="BP">{Number(move.basePower) || '—'}</span>
             <span className="ls-c ls-num ls-acc" role="cell" data-label="Acc">{accuracyText(move.accuracy)}</span>
-            <span className="ls-c ls-num ls-pp" role="cell" data-label="PP">{move.pp || '—'}</span>
+            <span className="ls-c ls-num ls-pp" role="cell" data-label="PP">{api.shownPP(move) || '—'}</span>
             <span className="ls-c ls-num ls-prio" role="cell" data-label="Prio">{prioText(move.priority)}</span>
             <span className="ls-c ls-learn" role="cell">
                 {ghost
@@ -258,7 +258,7 @@ function MoveCard({ move, index, ghost, onAdd }: { move: any; index?: number; gh
             <span className="ls-card-nums">
                 <span><small>BP</small>{Number(move.basePower) || '—'}</span>
                 <span><small>Acc</small>{accuracyText(move.accuracy)}</span>
-                <span><small>PP</small>{move.pp || '—'}</span>
+                <span><small>PP</small>{api.shownPP(move) || '—'}</span>
                 {prio !== 0 && <span><small>Prio</small>{prioText(prio)}</span>}
             </span>
             <span className="ls-card-learn">

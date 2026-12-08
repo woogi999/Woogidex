@@ -29,6 +29,7 @@ import { MOVE_FLAG_OPTIONS } from '../editor/learnset-model.ts';
 import { entriesOf } from './collection-entries.ts';
 import { isSelected, selectedIds, selectionKind, selectionSize } from './selection.ts';
 import { scrollPageTo } from '../core/scroll-root.ts';
+import { ppFor, rulesForGame, rulesOf, type GameKey, type GameRules, type MechanicKey } from './game-rules.ts';
 
 export const REGION_TYPE = 'region' as const;
 const ACTIVE_KEY = 'woogidex.collection.region.v1';
@@ -690,6 +691,29 @@ export function setRegionDetailsColor(hex) {
     if (!region) return;
     region.color = hex;
     saveSoon();
+}
+
+/** The game the active region plays like (js/features/game-rules.ts). Off a region: the main series. */
+export function activeGameRules(): GameRules { return rulesOf(getActiveRegion()); }
+
+/** A move's PP as the active region plays it (Champions PP changes it), for lists and cards. */
+export function shownPP(move: { pp?: any; id?: any; name?: any } | null | undefined) {
+    const pp = Number(move?.pp);
+    if (!pp) return move?.pp;
+    const id = String(move?.name || move?.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return ppFor(pp, id, activeGameRules().mechanics);
+}
+
+/** Pick a game (its mechanics come with it), or turn one mechanic on or off. */
+export function setRegionGame(change: { game?: GameKey; mechanic?: MechanicKey; on?: boolean }) {
+    const region = getActiveRegion();
+    if (!region) return;
+    const rules = change.game ? rulesForGame(change.game) : rulesOf(region);
+    if (change.mechanic) rules.mechanics[change.mechanic] = !!change.on;
+    region.game = rules;
+    region.updatedAt = Date.now();
+    saveSoon();
+    renderRegionDetails();
 }
 
 export function setRegionPoolMode(kind, mode) {
