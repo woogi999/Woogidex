@@ -20,6 +20,8 @@
 .evolution-status { font-size:11px; color:var(--text-muted); margin-top:3px; }
 .evolution-toolbar { display:flex; gap:7px; flex-wrap:wrap; justify-content:flex-end; }
 .evolution-board { position:relative; width:100%; min-height:520px; height:520px; overflow:hidden; border-radius:var(--card-r); background:var(--bg-panel); background-image:radial-gradient(circle, color-mix(in srgb, var(--border) 60%, transparent) 1px, transparent 1px); background-size:20px 20px; }
+/* snap to grid with "Show the grid": real grid lines in place of the dots */
+.evolution-board.is-snapping { background-image:linear-gradient(to right, color-mix(in srgb, var(--border) 70%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--border) 70%, transparent) 1px, transparent 1px); }
 .evo-wires { position:absolute; inset:0; width:100%; height:100%; overflow:visible; color:var(--accent); pointer-events:none; z-index:1; }
 .evo-wire { fill:none; stroke:currentColor; stroke-width:2.2; opacity:.72; transition:stroke-width .12s ease, opacity .12s ease, color .12s ease; }
 .evo-wire-hit { fill:none; stroke:transparent; stroke-width:18; cursor:pointer; }

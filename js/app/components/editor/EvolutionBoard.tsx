@@ -255,11 +255,12 @@ export function EvolutionBoard() {
         top: Math.max(4, n.y || 20)
     });
     const pct = Math.round(view.s * 100);
-    // the dot grid: the snap grid while snapping shows it, else the board's own 20px
-    const dots = (snapOn() && gridShown() ? gridSize() : 20) * view.s;
+    // the board's own 20px dots, or the snap grid's lines while snapping shows them
+    const gridLines = snapOn() && gridShown();
+    const dots = (gridLines ? gridSize() : 20) * view.s;
 
     return (
-        <div id="evolution-board" className="evolution-board" ref={board} onPointerDown={startPan}
+        <div id="evolution-board" className={`evolution-board${gridLines ? ' is-snapping' : ''}`} ref={board} onPointerDown={startPan}
             style={{ backgroundPosition: `${view.x}px ${view.y}px`, backgroundSize: `${dots}px ${dots}px` }}>
             <div className="evo-zoom" role="group" aria-label="Zoom">
                 <button type="button" className="evo-zoom-btn" onClick={() => zoomCenter(1 / 1.25)} disabled={view.s <= MIN_ZOOM} title="Zoom out (Ctrl + wheel)" aria-label="Zoom out"><Icon name="minus" size={14} /></button>
