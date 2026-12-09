@@ -1,4 +1,5 @@
 import { loadHtml2canvas } from '../core/vendor.ts';
+import { savePng, pngErrorMessage } from '../core/save-png.ts';
 import { Zip } from './zip.ts';
 import { log } from '../core/log.ts';
 import { state, api } from '../core/app.ts';
@@ -477,13 +478,13 @@ import { multihitText, parseMultihitText } from '../features/multihit.ts';
                     windowWidth: PNG_EXPORT_WINDOW,
                     windowHeight: PNG_EXPORT_WINDOW
                 });
-                const link = document.createElement('a');
                 const name = form.name || 'fakemon';
-                link.download = `${name}-pokedex.png`;
-                link.href = canvas.toDataURL('image/png');
-                document.body.appendChild(link); link.click(); document.body.removeChild(link);
+                await savePng(canvas, `${name}-pokedex.png`);
                 api.showToast('PNG exported!', 'success');
-            } catch (err: any) { api.showToast('Export failed!', 'error'); }
+            } catch (err: any) {
+                log.error('EXPORT', 'PNG export failed', err);
+                api.showToast(pngErrorMessage(err), 'error');
+            }
             finally {
                 if (wrap) document.body.removeChild(wrap);
                 if (hiddenIcons) document.documentElement.classList.add('type-icons');

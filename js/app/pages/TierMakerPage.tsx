@@ -18,6 +18,7 @@ import { ColorInput } from '../components/ColorInput.tsx';
 import { Link } from '../components/Link.tsx';
 import { HelpTip } from '../components/HelpTip.tsx';
 import { loadHtml2canvas } from '../../core/vendor.ts';
+import { savePng, pngErrorMessage } from '../../core/save-png.ts';
 import { confirmDialog } from '../../core/confirm-dialog.ts';
 import { BANNER_PRESETS } from '../components/profile.tsx';
 import { TierBoard } from '../components/tier/TierBoard.tsx';
@@ -263,11 +264,8 @@ function TierMaker() {
         try {
             const html2canvas = await loadHtml2canvas();
             const canvas = await html2canvas(el, { backgroundColor: getComputedStyle(document.body).backgroundColor, scale: 2, useCORS: true });
-            const a = document.createElement('a');
-            a.href = canvas.toDataURL('image/png');
-            a.download = `${(list.title || 'tier-list').replace(/[^a-z0-9-]+/gi, '-').toLowerCase()}.png`;
-            a.click();
-        } catch { api.showToast?.('Couldn’t make the picture.', 'error'); }
+            await savePng(canvas, `${(list.title || 'tier-list').replace(/[^a-z0-9-]+/gi, '-').toLowerCase()}.png`);
+        } catch (err) { api.showToast?.(pngErrorMessage(err), 'error'); }
     };
     const send = async () => {
         if (!sendTo) { api.showToast?.('Pick a chat first.', 'warning'); return; }
