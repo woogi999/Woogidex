@@ -33,24 +33,47 @@ function loadTurnstile(): Promise<any> {
 export function Turnstile({ onToken, resetKey, action, className = 'ev-turnstile' }: { onToken: (t: string) => void; resetKey: number; action?: string; className?: string }) {
     const box = useRef<HTMLDivElement>(null);
     const [failed, setFailed] = useState(false);
+    // bumped by "Try again" to build a fresh widget
+    const [attempt, setAttempt] = useState(0);
     useEffect(() => {
         let id: string | null = null;
         let live = true;
+        let retries = 0;
+        let timer: ReturnType<typeof setTimeout> | undefined;
         onToken('');
+        setFailed(false);
         loadTurnstile().then(t => {
             if (!live || !box.current) return;
+            // After an error (300030 "widget hung" and the like) Turnstile stays
+            // in its failed state until the page resets it, which showed as a
+            // check that never finished or never appeared. Reset it a few times,
+            // then hand the person a button.
+            const recover = () => {
+                onToken('');
+                if (!live || id === null) return;
+                if (retries++ >= MAX_AUTO_RETRIES) { setFailed(true); return; }
+                clearTimeout(timer);
+                timer = setTimeout(() => { if (live && id !== null) t.reset(id); }, 1500);
+            };
             id = t.render(box.current, {
                 sitekey: TURNSTILE_SITE_KEY,
                 ...(action ? { action } : {}),
                 theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
-                callback: (token: string) => onToken(token),
+                // renew a token that expires while the form sits open
+                'refresh-expired': 'auto',
+                callback: (token: string) => { retries = 0; onToken(token); },
                 'expired-callback': () => onToken(''),
-                'error-callback': () => onToken('')
+                'timeout-callback': recover,
+                // true: handled here, so Turnstile does not also throw it
+                'error-callback': () => { recover(); return true; }
             });
         }).catch(() => setFailed(true));
-        return () => { live = false; if (id) (window as any).turnstile?.remove(id); };
-    }, [resetKey]);
+        return () => { live = false; clearTimeout(timer); if (id) (window as any).turnstile?.remove(id); };
+    }, [resetKey, attempt]);
     return failed
-        ? <p className="ev-error" role="alert">The anti-bot check could not load. Check your connection and reload the page.</p>
+        ? <p className="ev-error" role="alert">The anti-bot check did not finish. Check your connection, then{' '}
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAttempt(n => n + 1)}>try again</button></p>
         : <div className={className} ref={box} />;
 }
+
+const MAX_AUTO_RETRIES = 3;
