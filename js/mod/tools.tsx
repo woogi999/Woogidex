@@ -86,6 +86,21 @@ const CLEAR_BIO: Action = {
     title: 'Clear the bio', confirm: 'Clear bio', blurb: 'Their profile bio is emptied. They are told why and can write a new one.',
     rpc: (t, reason) => ['admin_reset_profile_text', { p_user_id: t.userId, p_field: 'bio', p_reason: reason }]
 };
+const REMOVE_AVATAR: Action = {
+    key: 'remove_avatar', label: 'Remove picture', icon: 'user-circle', needs: 'delete_content',
+    title: 'Remove the profile picture', confirm: 'Remove picture', blurb: 'Their picture is removed from their profile and from everything they posted. They are told why and can upload a new one.',
+    rpc: (t, reason) => ['admin_reset_profile_text', { p_user_id: t.userId, p_field: 'avatar', p_reason: reason }]
+};
+const REMOVE_BANNER: Action = {
+    key: 'remove_banner', label: 'Remove banner', icon: 'photo', needs: 'delete_content',
+    title: 'Remove the banner', confirm: 'Remove banner', blurb: 'Their banner image is removed. The banner colour stays. They are told why.',
+    rpc: (t, reason) => ['admin_reset_profile_text', { p_user_id: t.userId, p_field: 'banner', p_reason: reason }]
+};
+const CLEAR_DETAILS: Action = {
+    key: 'clear_details', label: 'Clear pronouns, location, website', icon: 'map-pin', needs: 'delete_content',
+    title: 'Clear the profile details', confirm: 'Clear details', blurb: 'Their pronouns, location and website are emptied. They are told why.',
+    rpc: (t, reason) => ['admin_reset_profile_text', { p_user_id: t.userId, p_field: 'details', p_reason: reason }]
+};
 
 /** Opens the menu at a point on the screen. */
 export function openModMenu(target: ModTarget, at: { x: number; y: number }) {
@@ -132,7 +147,8 @@ function ModMenu({ close, target, at }: DialogProps<{ target: ModTarget; at: { x
     const may = (a: Action) => !!p[a.needs] && !outranked;
     const banned = isActive(who?.banned_until), muted = isActive(who?.muted_until);
     const onContent = target.content ? [REMOVE[target.content.kind]].filter(may) : [];
-    const onUser = who ? [WARN, muted ? UNMUTE : MUTE, banned ? UNBAN : BAN, ...(who.display_name ? [RESET_NAME] : []), ...(who.bio ? [CLEAR_BIO] : [])].filter(may) : [];
+    const onUser = who ? [WARN, muted ? UNMUTE : MUTE, banned ? UNBAN : BAN, ...(who.display_name ? [RESET_NAME] : []), ...(who.bio ? [CLEAR_BIO] : []),
+        ...(who.has_avatar ? [REMOVE_AVATAR] : []), ...(who.has_banner ? [REMOVE_BANNER] : []), ...(who.has_details ? [CLEAR_DETAILS] : [])].filter(may) : [];
     const run = (a: Action) => { close(); openDialog('mod-ask', { action: a, target, name }); };
     const item = (a: Action) => (
         <button key={a.key} type="button" role="menuitem" className={a.danger ? 'is-danger' : ''} onClick={() => run(a)}><Icon name={a.icon} size={14} /> {a.label}</button>

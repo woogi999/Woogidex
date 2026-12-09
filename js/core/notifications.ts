@@ -105,6 +105,13 @@ function timeAgo(dateStr) {
     return new Date(dateStr).toLocaleDateString();
 }
 
+// admin_reset_profile_text: target_name is the field staff reset
+const PROFILE_EDITS: Record<string, string> = {
+    bio: 'cleared your profile bio', display_name: 'reset your display name',
+    avatar: 'removed your profile picture', banner: 'removed your profile banner',
+    details: 'cleared your pronouns, location and website'
+};
+
 /** What happened, after the actor's name: "commented on Emberpup". Plain text. */
 function notificationText(n) {
     if (n.type === 'mod_warning') return `issued you a warning${n.target_name ? ` for ${n.target_name}` : ''}`;
@@ -141,7 +148,7 @@ function notificationText(n) {
     if (n.type === 'comment_reaction') return 'reacted to your comment';
     if (n.type === 'comment_reply') return 'replied to your comment';
     if (n.type === 'mod_post_deleted') return 'removed one of your posts';
-    if (n.type === 'mod_profile_edited') return `${n.target_name === 'bio' ? 'cleared your profile bio' : 'reset your display name'}${n.preview ? '. Reason:' : ''}`;
+    if (n.type === 'mod_profile_edited') return `${PROFILE_EDITS[n.target_name] || 'reset your display name'}${n.preview ? '. Reason:' : ''}`;
     if (n.type === 'mod_event_deleted') return `deleted your event${n.target_name ? ` "${n.target_name}"` : ''}`;
     if (n.type === 'mod_event_unpublished') return `took your event${n.target_name ? ` "${n.target_name}"` : ''} off the site; it's a draft again`;
     return `commented on ${n.target_name || 'your Fakemon'}`;

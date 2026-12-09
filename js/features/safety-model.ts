@@ -38,7 +38,7 @@ export function historyLabel(action: string): string {
         warn: 'Warning', mute: 'Mute', ban: 'Suspension', unmute: 'Mute lifted', unban: 'Suspension lifted',
         automod_block: 'Blocked by the filter (strike)', case_remove: 'Content removed', case_restrict: 'Account limited',
         delete_comment: 'Comment removed', delete_post: 'Post removed', delete_mon: 'Fakémon removed',
-        reset_display_name: 'Display name reset', clear_bio: 'Bio cleared', account_limit: 'Account limited',
+        reset_display_name: 'Display name reset', clear_bio: 'Bio cleared', remove_avatar: 'Profile picture removed', remove_banner: 'Banner removed', clear_profile_details: 'Profile details cleared', account_limit: 'Account limited',
         account_limit_cleared: 'Limit lifted', appeal_reversed: 'Appeal won', appeal_upheld: 'Appeal turned down'
     } as Record<string, string>)[action] || action.replace(/_/g, ' ');
 }
